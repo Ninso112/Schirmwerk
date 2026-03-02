@@ -1,0 +1,16 @@
+# Dependencies & Build Artefakte
+node_modules
+dist
+
+# App-Daten
+data
+data/*
+!/data/.gitkeep
+
+# Umgebungsvariablen
+.env
+
+# Projekt-spezifische Dateien
+todo.md
+HTBAH Game Master Suite.md
+Regelwerk.pdf

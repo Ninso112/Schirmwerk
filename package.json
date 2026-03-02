@@ -1,0 +1,46 @@
+{
+  "name": "schirmwerk",
+  "version": "0.1.0",
+  "description": "Schirmwerk — Der digitale SL-Schirm für How to be a Hero. Kampagnen verwalten, Würfel werfen, Welten bauen — mit KI an deiner Seite.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "electron .",
+    "lint": "eslint src --ext .js,.jsx,.cjs,.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ninso112/Schirmwerk.git"
+  },
+  "keywords": [
+    "electron",
+    "vite",
+    "react",
+    "rpg",
+    "how-to-be-a-hero",
+    "game-master"
+  ],
+  "author": "",
+  "license": "GPL-3.0",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Ninso112/Schirmwerk/issues"
+  },
+  "homepage": "https://github.com/Ninso112/Schirmwerk#readme",
+  "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react-swc": "^5.0.0",
+    "electron": "^28.0.0",
+    "electron-builder": "^25.0.0",
+    "eslint": "^9.0.0",
+    "eslint-plugin-react": "^7.34.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "prettier": "^3.0.0",
+    "vite": "^6.0.0"
+  }
+}
