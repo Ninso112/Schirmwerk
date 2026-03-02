@@ -1,6 +1,8 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sendChatMessage } from './api.js';
+import { getPublicSettings, getSettings, loadSettings, saveSettings } from './settings.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -9,13 +11,188 @@ const __dirname = path.dirname(__filename);
 
 let mainWindow;
 
+function createAppMenu() {
+  const template = [
+    {
+      label: 'Datei',
+      submenu: [
+        {
+          label: 'Beenden',
+          accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q',
+          click: () => {
+            app.quit();
+          },
+        },
+      ],
+    },
+    {
+      label: 'Kampagne',
+      submenu: [
+        {
+          label: 'Neue Kampagne',
+          click: () => {
+            // Platzhalter-Handler
+            // Später durch echte Kampagnenlogik ersetzen
+          },
+        },
+        {
+          label: 'Kampagne öffnen',
+          click: () => {
+            // Platzhalter-Handler
+          },
+        },
+      ],
+    },
+    {
+      label: 'Einstellungen',
+      submenu: [
+        {
+          label: 'Einstellungen öffnen',
+          accelerator: process.platform === 'darwin' ? 'Cmd+,' : 'Ctrl+,',
+          click: () => {
+            mainWindow?.webContents?.send('app:openSettings');
+          },
+        },
+      ],
+    },
+    {
+      label: 'Hilfe',
+      submenu: [
+        {
+          label: 'Über Schirmwerk',
+          click: () => {
+            // Platzhalter-Handler
+          },
+        },
+      ],
+    },
+  ];
+
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
+}
+
+function registerIpcHandlers() {
+  ipcMain.handle('app:getVersion', () => app.getVersion());
+
+  ipcMain.on('ipc:ping', (event, message) => {
+    event.sender.send('ipc:pong', message);
+  });
+
+  ipcMain.handle('settings:get', () => getPublicSettings());
+
+  ipcMain.handle('settings:set', async (_event, payload) => {
+    return await saveSettings(payload);
+  });
+
+  ipcMain.handle('settings:testConnection', async (_event, payload) => {
+    const input = payload && typeof payload === 'object' ? payload : {};
+    const apiKey = typeof input.apiKey === 'string' && input.apiKey.trim() ? input.apiKey.trim() : getSettings().api.apiKey;
+    const model = typeof input.model === 'string' && input.model.trim() ? input.model.trim() : getSettings().api.model;
+    const temperature =
+      typeof input.temperature === 'number' && Number.isFinite(input.temperature)
+        ? input.temperature
+        : getSettings().api.temperature;
+    const maxTokens =
+      typeof input.maxTokens === 'number' && Number.isFinite(input.maxTokens)
+        ? input.maxTokens
+        : getSettings().api.maxTokens;
+
+    const startedAt = Date.now();
+    const content = await sendChatMessage(
+      [
+        { role: 'user', content: 'Bitte antworte mit genau einem Wort: OK' },
+      ],
+      undefined,
+      model,
+      temperature,
+      Math.min(maxTokens, 128),
+      { stream: false, apiKey },
+    );
+
+    return {
+      ok: true,
+      latencyMs: Date.now() - startedAt,
+      model,
+      preview: typeof content === 'string' ? content.slice(0, 120) : '',
+    };
+  });
+
+  ipcMain.handle('chat:sendMessage', async (event, payload) => {
+    const input = Array.isArray(payload) ? { messages: payload } : payload || {};
+
+    const requestId =
+      typeof input.requestId === 'string' && input.requestId.length > 0
+        ? input.requestId
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+    const messages = Array.isArray(input.messages) ? input.messages : [];
+    const tools = Array.isArray(input.tools) ? input.tools : undefined;
+    const settings = getSettings();
+    const model =
+      typeof input.model === 'string' && input.model.trim()
+        ? input.model.trim()
+        : settings.api.model;
+    const temperature =
+      typeof input.temperature === 'number' && Number.isFinite(input.temperature)
+        ? input.temperature
+        : settings.api.temperature;
+    const maxTokens =
+      typeof input.maxTokens === 'number' && Number.isFinite(input.maxTokens)
+        ? input.maxTokens
+        : settings.api.maxTokens;
+    const stream = input.stream !== false;
+    const apiKey =
+      typeof input.apiKey === 'string' && input.apiKey.trim()
+        ? input.apiKey.trim()
+        : settings.api.apiKey;
+
+    try {
+      const content = await sendChatMessage(
+        messages,
+        tools,
+        model,
+        temperature,
+        maxTokens,
+        stream
+          ? {
+              stream: true,
+              apiKey,
+              onDelta: (delta) => {
+                event.sender.send('chat:streamChunk', { requestId, delta });
+              },
+            }
+          : { stream: false, apiKey },
+      );
+
+      if (stream) {
+        event.sender.send('chat:streamChunk', { requestId, done: true });
+      }
+
+      return { requestId, content };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      event.sender.send('chat:streamChunk', { requestId, error: message, done: true });
+      throw err;
+    }
+  });
+}
+
 function createMainWindow() {
+  const iconPath = path.join(__dirname, 'assets', 'icon.png');
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 960,
     minHeight: 600,
     title: 'Schirmwerk',
+    icon: iconPath,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.js'),
+    },
   });
 
   if (isDev) {
@@ -23,10 +200,20 @@ function createMainWindow() {
   } else {
     mainWindow.loadFile(path.join(__dirname, '../../dist/renderer/index.html'));
   }
+
+  if (isDev) {
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
+  }
 }
 
 app.whenReady().then(() => {
-  createMainWindow();
+  loadSettings()
+    .catch(() => null)
+    .finally(() => {
+      createAppMenu();
+      registerIpcHandlers();
+      createMainWindow();
+    });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -40,4 +227,5 @@ app.on('window-all-closed', () => {
     app.quit();
   }
 });
+
 

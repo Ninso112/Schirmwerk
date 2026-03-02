@@ -1,0 +1,157 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import useChat from '../hooks/useChat.js';
+
+function formatTimestamp(timestamp) {
+  try {
+    const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
+    return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+export default function ChatPanel({ collapsed, onToggle }) {
+  const { messages, loading, error, sendMessage } = useChat();
+  const [inputValue, setInputValue] = useState('');
+
+  const endRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const canSend = useMemo(() => !loading && inputValue.trim().length > 0, [inputValue, loading]);
+
+  const scrollToBottom = useCallback(() => {
+    endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    if (!collapsed) scrollToBottom();
+  }, [collapsed, messages, loading, scrollToBottom]);
+
+  const handleSend = useCallback(async () => {
+    const content = inputValue;
+    if (!content.trim() || loading) return;
+    setInputValue('');
+    await sendMessage(content);
+    queueMicrotask(() => inputRef.current?.focus());
+  }, [inputValue, loading, sendMessage]);
+
+  const handleKeyDown = useCallback(
+    (event) => {
+      if (event.key !== 'Enter') return;
+      if (event.shiftKey) return;
+      event.preventDefault();
+      void handleSend();
+    },
+    [handleSend],
+  );
+
+  return (
+    <aside className={`chat-panel ${collapsed ? 'is-collapsed' : ''}`}>
+      <header className="chat-panel-header">
+        <button
+          type="button"
+          className="chat-panel-toggle"
+          onClick={onToggle}
+          aria-label={collapsed ? 'Chat-Panel öffnen' : 'Chat-Panel schließen'}
+        >
+          {collapsed ? '⮜ Chat öffnen' : '⮞ Chat einklappen'}
+        </button>
+        {!collapsed && <div className="chat-panel-title">KI-Chat</div>}
+      </header>
+
+      {!collapsed && (
+        <div className="chat-panel-body">
+          <div className="chat-messages" role="log" aria-label="Chat-Verlauf">
+            {messages.map((msg) => {
+              const isAssistant = msg.role === 'assistant';
+              const isUser = msg.role === 'user';
+              const isError = msg.role === 'error';
+
+              return (
+                <div
+                  key={msg.id}
+                  className={[
+                    'chat-message',
+                    isAssistant ? 'is-assistant' : '',
+                    isUser ? 'is-user' : '',
+                    isError ? 'is-error' : '',
+                  ].join(' ')}
+                >
+                  <div className="chat-message-meta">
+                    <span className="chat-message-role">
+                      {isUser ? 'Du' : isError ? 'Fehler' : 'KI'}
+                    </span>
+                    <span className="chat-message-time">{formatTimestamp(msg.timestamp)}</span>
+                  </div>
+
+                  <div className="chat-bubble">
+                    {isAssistant ? (
+                      <div className="chat-markdown">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                      </div>
+                    ) : (
+                      <div className="chat-plain">{msg.content}</div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {loading && messages[messages.length - 1]?.role !== 'assistant' && (
+              <div className="chat-message is-assistant is-loading">
+                <div className="chat-message-meta">
+                  <span className="chat-message-role">KI</span>
+                  <span className="chat-message-time">…</span>
+                </div>
+                <div className="chat-bubble">
+                  <div className="chat-loading-indicator" aria-label="KI antwortet">
+                    <span className="chat-loading-dot" />
+                    <span className="chat-loading-dot" />
+                    <span className="chat-loading-dot" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div ref={endRef} />
+          </div>
+
+          <form
+            className="chat-composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSend();
+            }}
+          >
+            <div className="chat-composer-row">
+              <label className="sr-only" htmlFor="chat-input">
+                Nachricht
+              </label>
+              <textarea
+                id="chat-input"
+                ref={inputRef}
+                className="chat-input"
+                placeholder="Schreibe an die KI…"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                rows={3}
+                disabled={loading}
+              />
+
+              <button className="chat-send-button" type="submit" disabled={!canSend}>
+                Senden
+              </button>
+            </div>
+
+            {error && <div className="chat-error-banner">Fehler: {error}</div>}
+            <div className="chat-hint">Enter = Senden · Shift+Enter = Neue Zeile</div>
+          </form>
+        </div>
+      )}
+    </aside>
+  );
+}
+

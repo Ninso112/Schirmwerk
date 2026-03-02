@@ -1,0 +1,271 @@
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+
+class OpenRouterError extends Error {
+  constructor(message, { status = null, retryAfterMs = null, cause = null } = {}) {
+    super(message);
+    this.name = 'OpenRouterError';
+    this.status = status;
+    this.retryAfterMs = retryAfterMs;
+    if (cause) this.cause = cause;
+  }
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getApiKey(explicitKey) {
+  const key =
+    explicitKey ||
+    process.env.OPENROUTER_API_KEY ||
+    process.env.OPENROUTER_KEY ||
+    process.env.OPENROUTER_TOKEN ||
+    '';
+  return typeof key === 'string' ? key.trim() : '';
+}
+
+async function readErrorBody(response) {
+  const contentType = response.headers.get('content-type') || '';
+
+  try {
+    if (contentType.includes('application/json')) {
+      const json = await response.json();
+      const message =
+        json?.error?.message ||
+        json?.message ||
+        json?.error ||
+        (typeof json === 'string' ? json : null);
+      return message ? String(message) : JSON.stringify(json);
+    }
+
+    const text = await response.text();
+    return text ? String(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getRetryAfterMs(response) {
+  const header = response.headers.get('retry-after');
+  if (!header) return null;
+
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+
+  const dateMs = Date.parse(header);
+  if (Number.isFinite(dateMs)) return Math.max(0, dateMs - Date.now());
+
+  return null;
+}
+
+function isRetryableStatus(status) {
+  return status === 429 || (status >= 500 && status <= 599);
+}
+
+function isRetryableError(err) {
+  if (err instanceof OpenRouterError) {
+    if (typeof err.status === 'number') return isRetryableStatus(err.status);
+    return false;
+  }
+
+  // Fetch wirft bei Netzwerkfehlern typischerweise TypeError (ohne Statuscode)
+  if (err instanceof TypeError) return true;
+
+  return false;
+}
+
+function normalizeMessages(messages) {
+  if (!Array.isArray(messages)) return [];
+
+  return messages
+    .filter(Boolean)
+    .map((m) => ({
+      role: m.role,
+      content: m.content,
+    }))
+    .filter((m) => typeof m.role === 'string' && typeof m.content === 'string' && m.content.length > 0);
+}
+
+async function postOpenRouterJson({ apiKey, body, extraHeaders = {}, signal }) {
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+    'HTTP-Referer': process.env.OPENROUTER_HTTP_REFERER || 'http://localhost',
+    'X-Title': process.env.OPENROUTER_APP_TITLE || 'Schirmwerk',
+    ...extraHeaders,
+  };
+
+  return fetch(OPENROUTER_URL, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+async function sendNonStreaming({ apiKey, body, signal }) {
+  const response = await postOpenRouterJson({ apiKey, body: { ...body, stream: false }, signal });
+
+  if (!response.ok) {
+    const details = await readErrorBody(response);
+    const retryAfterMs = getRetryAfterMs(response);
+    const hint =
+      response.status === 401 || response.status === 403
+        ? ' (API-Key ungültig oder nicht berechtigt)'
+        : response.status === 429
+          ? ' (Rate-Limit)'
+          : '';
+    throw new OpenRouterError(
+      `OpenRouter-Request fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
+      { status: response.status, retryAfterMs },
+    );
+  }
+
+  const json = await response.json();
+  const text = json?.choices?.[0]?.message?.content;
+  if (typeof text === 'string') return text;
+
+  return '';
+}
+
+async function sendStreaming({ apiKey, body, onDelta, signal }) {
+  const response = await postOpenRouterJson({ apiKey, body: { ...body, stream: true }, signal });
+
+  if (!response.ok) {
+    const details = await readErrorBody(response);
+    const retryAfterMs = getRetryAfterMs(response);
+    const hint =
+      response.status === 401 || response.status === 403
+        ? ' (API-Key ungültig oder nicht berechtigt)'
+        : response.status === 429
+          ? ' (Rate-Limit)'
+          : '';
+    throw new OpenRouterError(
+      `OpenRouter-Stream fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
+      { status: response.status, retryAfterMs },
+    );
+  }
+
+  if (!response.body) {
+    throw new OpenRouterError('OpenRouter-Stream: keine Response-Body erhalten.');
+  }
+
+  const decoder = new TextDecoder();
+  const reader = response.body.getReader();
+
+  let buffer = '';
+  let fullText = '';
+  let done = false;
+
+  while (!done) {
+    const { value, done: streamDone } = await reader.read();
+    if (streamDone) break;
+
+    buffer += decoder.decode(value, { stream: true });
+
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) continue;
+
+      const data = line.slice('data:'.length).trim();
+      if (!data) continue;
+      if (data === '[DONE]') {
+        done = true;
+        break;
+      }
+
+      let json;
+      try {
+        json = JSON.parse(data);
+      } catch {
+        continue;
+      }
+
+      const delta =
+        json?.choices?.[0]?.delta?.content ??
+        json?.choices?.[0]?.message?.content ??
+        json?.choices?.[0]?.text ??
+        '';
+
+      if (typeof delta === 'string' && delta.length > 0) {
+        fullText += delta;
+        onDelta?.(delta);
+      }
+    }
+  }
+
+  return fullText;
+}
+
+async function sendWithRetry(executor, { maxRetries, baseDelayMs }) {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return await executor();
+    } catch (err) {
+      if (!isRetryableError(err)) throw err;
+      if (attempt === maxRetries) throw err;
+
+      const backoff = Math.round(baseDelayMs * 2 ** attempt + Math.random() * 200);
+      const retryAfterMs = err instanceof OpenRouterError ? err.retryAfterMs : null;
+      const delay = typeof retryAfterMs === 'number' ? Math.max(backoff, retryAfterMs) : backoff;
+      await sleep(delay);
+    }
+  }
+
+  throw new Error('Unreachable: sendWithRetry konnte nicht terminieren.');
+}
+
+export async function sendChatMessage(
+  messages,
+  tools,
+  model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+  temperature = 0.7,
+  maxTokens = 4096,
+  options = {},
+) {
+  const normalized = normalizeMessages(messages);
+  const apiKey = getApiKey(options.apiKey);
+
+  if (!apiKey) {
+    throw new Error('OpenRouter API-Key fehlt. Hinterlege ihn in den Einstellungen oder setze `OPENROUTER_API_KEY` in der Umgebung.');
+  }
+
+  const body = {
+    model,
+    messages: normalized,
+    temperature,
+    max_tokens: maxTokens,
+    ...(Array.isArray(tools) && tools.length > 0 ? { tools } : {}),
+  };
+
+  const maxRetries = Number.isFinite(options.maxRetries) ? options.maxRetries : 3;
+  const baseDelayMs = Number.isFinite(options.baseDelayMs) ? options.baseDelayMs : 450;
+
+  const tryStreaming = Boolean(options.stream);
+  const onDelta = typeof options.onDelta === 'function' ? options.onDelta : null;
+
+  const executor = async () => {
+    if (tryStreaming && onDelta) {
+      return await sendStreaming({ apiKey, body, onDelta, signal: options.signal });
+    }
+
+    return await sendNonStreaming({ apiKey, body, signal: options.signal });
+  };
+
+  try {
+    return await sendWithRetry(executor, { maxRetries, baseDelayMs });
+  } catch (err) {
+    if (tryStreaming && onDelta && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
+      return await sendWithRetry(
+        async () => await sendNonStreaming({ apiKey, body, signal: options.signal }),
+        { maxRetries, baseDelayMs },
+      );
+    }
+
+    throw err;
+  }
+}
+
