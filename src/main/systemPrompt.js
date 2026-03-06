@@ -1,0 +1,121 @@
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Pfad zum PDF-Regelwerk (liegt im Projektstamm)
+const PDF_PATH = path.join(__dirname, '../../Regelwerk.pdf');
+
+// Maximale Zeichenanzahl aus dem PDF (~5000–6000 Tokens)
+const MAX_RULES_CHARS = 18_000;
+
+let rulesCache = null;
+
+async function extractRulesFromPdf() {
+  if (rulesCache !== null) return rulesCache;
+
+  if (!existsSync(PDF_PATH)) {
+    console.warn('[SystemPrompt] Regelwerk.pdf nicht gefunden:', PDF_PATH);
+    rulesCache = '';
+    return rulesCache;
+  }
+
+  try {
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const data = new Uint8Array(readFileSync(PDF_PATH));
+    const pdf = await pdfjsLib.getDocument({ data }).promise;
+
+    let fullText = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const pageText = content.items.map((item) => item.str).join(' ');
+      fullText += pageText + '\n\n';
+    }
+
+    rulesCache = fullText
+      .replace(/  +/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, MAX_RULES_CHARS);
+
+    console.log(`[SystemPrompt] Regelwerk geladen: ${rulesCache.length} Zeichen aus ${pdf.numPages} Seiten extrahiert.`);
+  } catch (err) {
+    console.error('[SystemPrompt] PDF-Parsing fehlgeschlagen:', err.message);
+    rulesCache = '';
+  }
+
+  return rulesCache;
+}
+
+// Beim App-Start im Hintergrund laden und cachen
+export async function initSystemPrompt() {
+  await extractRulesFromPdf();
+}
+
+// Kontext-Objekt → fertiger System-Prompt-String
+export function buildSystemPrompt(context = {}) {
+  const rules = rulesCache ?? '';
+
+  const characters = context.characters || 'Noch keine Spielercharaktere angelegt.';
+  const currentScene = context.currentScene || 'Keine aktive Szene.';
+  const npcs = context.npcs || 'Noch keine NPCs angelegt.';
+  const location = context.location || 'Kein Ort definiert.';
+
+  const rulesSection = rules
+    ? `## HTBAH-Regelwerk (vollständig)\n\n${rules}`
+    : `## HTBAH-Regelwerk (Kurzfassung)
+
+Das HTBAH-System ("How to be a Hero") verwendet einen W100-Würfel für Proben:
+- **Erfolg**: Wurf ≤ Skill-Wert
+- **Misserfolg**: Wurf > Skill-Wert
+- **Kritischer Erfolg (Goldzahl)**: Pasch (11, 22, 33 ... 99) UND Wurf ≤ Skill-Wert
+- **Kritischer Misserfolg (Schwarzzahl)**: Pasch UND Wurf > Skill-Wert
+
+Attribute werden auf einer Skala von 1–100 gemessen. Skill-Werte steigen durch Erfahrung.`;
+
+  return `Du bist der KI-Assistent von **Schirmwerk**, einem digitalen Spielleiter-Schirm für das Pen-&-Paper-Rollenspiel "How to be a Hero" (HTBAH).
+
+## Deine Aufgabe
+
+Du unterstützt den Spielleiter (SL) bei der Leitung seiner Kampagne. Du kennst das HTBAH-Regelwerk und hast Zugriff auf alle aktuellen Kampagnendaten. Du machst Vorschläge und generierst Inhalte — der SL entscheidet immer selbst.
+
+${rulesSection}
+
+## Aktueller Kampagnen-Kontext
+
+### Spielercharaktere
+${characters}
+
+### Aktuelle Szene
+${currentScene}
+
+### Wichtige NPCs
+${npcs}
+
+### Aktueller Ort
+${location}
+
+## Verhaltensregeln
+
+- Antworte immer auf **Deutsch**
+- Bleibe konsistent mit dem HTBAH-Regelwerk und der bestehenden Story
+- Erwähne bei Würfeln die korrekte Mechanik (W100-Proben, Pasch-Regel)
+- Sei kreativ, atmosphärisch und engagiert — wie ein erfahrener SL
+- Wenn du Werte vorschlägst (Skill-Werte, LP), verwende die HTBAH-Skalen
+- Der SL hat immer das letzte Wort`;
+}
+
+// Gibt zurück was die KI aktuell "weiß" (für den Kontext-Indikator im Chat)
+export function getContextInfo(context = {}) {
+  return {
+    rulesLoaded: Boolean(rulesCache),
+    ruleChars: rulesCache?.length ?? 0,
+    hasCharacters: context.characters != null,
+    hasScene: context.currentScene != null,
+    hasNpcs: context.npcs != null,
+    hasLocation: context.location != null,
+  };
+}

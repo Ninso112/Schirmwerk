@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sendChatMessage } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings } from './settings.js';
+import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -118,6 +119,10 @@ function registerIpcHandlers() {
     };
   });
 
+  ipcMain.handle('chat:getContextInfo', (_event, context) => {
+    return getContextInfo(context || {});
+  });
+
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
     const input = Array.isArray(payload) ? { messages: payload } : payload || {};
 
@@ -126,7 +131,19 @@ function registerIpcHandlers() {
         ? input.requestId
         : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-    const messages = Array.isArray(input.messages) ? input.messages : [];
+    // Kontext aus Payload übernehmen (wird später mit DB-Daten befüllt)
+    const context = input.context && typeof input.context === 'object' ? input.context : {};
+
+    // System-Prompt aufbauen und als erste Message einfügen
+    const systemPromptText = buildSystemPrompt(context);
+    const systemMessage = { role: 'system', content: systemPromptText };
+
+    // Eingehende Nachrichten: bestehende System-Messages filtern, dann neu voranstellen
+    const userMessages = Array.isArray(input.messages)
+      ? input.messages.filter((m) => m?.role !== 'system')
+      : [];
+    const messages = [systemMessage, ...userMessages];
+
     const tools = Array.isArray(input.tools) ? input.tools : undefined;
     const settings = getSettings();
     const model =
@@ -207,13 +224,12 @@ function createMainWindow() {
 }
 
 app.whenReady().then(() => {
-  loadSettings()
-    .catch(() => null)
-    .finally(() => {
-      createAppMenu();
-      registerIpcHandlers();
-      createMainWindow();
-    });
+  // Einstellungen laden und System-Prompt im Hintergrund initialisieren
+  Promise.all([loadSettings().catch(() => null), initSystemPrompt().catch(() => null)]).finally(() => {
+    createAppMenu();
+    registerIpcHandlers();
+    createMainWindow();
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

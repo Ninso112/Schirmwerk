@@ -238,11 +238,23 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
+.chat-panel-title-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .chat-panel-title {
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
+}
+
+.chat-context-indicator {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  opacity: 0.7;
 }
 
 .chat-panel-toggle {

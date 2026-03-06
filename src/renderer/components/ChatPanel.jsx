@@ -15,6 +15,13 @@ function formatTimestamp(timestamp) {
 export default function ChatPanel({ collapsed, onToggle }) {
   const { messages, loading, error, sendMessage } = useChat();
   const [inputValue, setInputValue] = useState('');
+  const [contextInfo, setContextInfo] = useState(null);
+
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    api.invoke('chat:getContextInfo', {}).then(setContextInfo).catch(() => null);
+  }, []);
 
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -58,7 +65,16 @@ export default function ChatPanel({ collapsed, onToggle }) {
         >
           {collapsed ? '⮜ Chat öffnen' : '⮞ Chat einklappen'}
         </button>
-        {!collapsed && <div className="chat-panel-title">KI-Chat</div>}
+        {!collapsed && (
+          <div className="chat-panel-title-row">
+            <div className="chat-panel-title">KI-Chat</div>
+            {contextInfo && (
+              <div className="chat-context-indicator" title="Aktiver KI-Kontext">
+                {contextInfo.rulesLoaded ? `📖 Regelwerk` : '⚠️ Kein Regelwerk'}
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {!collapsed && (
