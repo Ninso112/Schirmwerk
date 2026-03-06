@@ -79,11 +79,13 @@ function normalizeMessages(messages) {
 
   return messages
     .filter(Boolean)
-    .map((m) => ({
-      role: m.role,
-      content: m.content,
-    }))
-    .filter((m) => typeof m.role === 'string' && typeof m.content === 'string' && m.content.length > 0);
+    .map((m) => {
+      const msg = { role: m.role, content: m.content ?? '' };
+      if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) msg.tool_calls = m.tool_calls;
+      if (typeof m.tool_call_id === 'string') msg.tool_call_id = m.tool_call_id;
+      return msg;
+    })
+    .filter((m) => typeof m.role === 'string' && (typeof m.content === 'string' || Array.isArray(m.tool_calls)));
 }
 
 async function postOpenRouterJson({ apiKey, body, extraHeaders = {}, signal }) {
@@ -122,10 +124,12 @@ async function sendNonStreaming({ apiKey, body, signal }) {
   }
 
   const json = await response.json();
-  const text = json?.choices?.[0]?.message?.content;
-  if (typeof text === 'string') return text;
-
-  return '';
+  const message = json?.choices?.[0]?.message;
+  const toolCalls = message?.tool_calls;
+  if (Array.isArray(toolCalls) && toolCalls.length > 0) {
+    return { content: null, tool_calls: toolCalls };
+  }
+  return { content: message?.content ?? '', tool_calls: null };
 }
 
 async function sendStreaming({ apiKey, body, onDelta, signal }) {
@@ -156,6 +160,7 @@ async function sendStreaming({ apiKey, body, onDelta, signal }) {
   let buffer = '';
   let fullText = '';
   let done = false;
+  const toolCallsMap = {}; // index → { id, type, function: { name, arguments } }
 
   while (!done) {
     const { value, done: streamDone } = await reader.read();
@@ -194,10 +199,29 @@ async function sendStreaming({ apiKey, body, onDelta, signal }) {
         fullText += delta;
         onDelta?.(delta);
       }
+
+      const deltaToolCalls = json?.choices?.[0]?.delta?.tool_calls;
+      if (Array.isArray(deltaToolCalls)) {
+        for (const tc of deltaToolCalls) {
+          const idx = tc.index ?? 0;
+          if (!toolCallsMap[idx]) {
+            toolCallsMap[idx] = { id: tc.id ?? '', type: 'function', function: { name: tc.function?.name ?? '', arguments: '' } };
+          }
+          if (tc.function?.arguments) {
+            toolCallsMap[idx].function.arguments += tc.function.arguments;
+          }
+          if (tc.id && !toolCallsMap[idx].id) toolCallsMap[idx].id = tc.id;
+          if (tc.function?.name && !toolCallsMap[idx].function.name) toolCallsMap[idx].function.name = tc.function.name;
+        }
+      }
     }
   }
 
-  return fullText;
+  const accToolCalls = Object.values(toolCallsMap);
+  if (accToolCalls.length > 0 && fullText.trim() === '') {
+    return { content: null, tool_calls: accToolCalls };
+  }
+  return { content: fullText, tool_calls: null };
 }
 
 async function sendWithRetry(executor, { maxRetries, baseDelayMs }) {

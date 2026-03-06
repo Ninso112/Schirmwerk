@@ -14,8 +14,6 @@ import {
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { executeTool } from './toolExecutor.js';
-// TOOLS and executeTool are used by the tool-use loop (Phase 3.2)
-void TOOLS; void executeTool;
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -119,9 +117,6 @@ function registerIpcHandlers() {
     });
   }
 
-  // Suppress unused variable warning until tool-use loop is implemented
-  void requestConfirmation;
-
   ipcMain.handle('app:getVersion', () => app.getVersion());
 
   ipcMain.on('ipc:ping', (event, message) => {
@@ -148,7 +143,7 @@ function registerIpcHandlers() {
         : getSettings().api.maxTokens;
 
     const startedAt = Date.now();
-    const content = await sendChatMessage(
+    const result = await sendChatMessage(
       [
         { role: 'user', content: 'Bitte antworte mit genau einem Wort: OK' },
       ],
@@ -158,6 +153,7 @@ function registerIpcHandlers() {
       Math.min(maxTokens, 128),
       { stream: false, apiKey },
     );
+    const content = result?.content ?? result ?? '';
 
     return {
       ok: true,
@@ -245,7 +241,7 @@ function registerIpcHandlers() {
       : [];
     const messages = [systemMessage, ...userMessages];
 
-    const tools = Array.isArray(input.tools) ? input.tools : undefined;
+    const tools = Array.isArray(input.tools) ? input.tools : TOOLS;
     const settings = getSettings();
     const model =
       typeof input.model === 'string' && input.model.trim()
@@ -259,35 +255,81 @@ function registerIpcHandlers() {
       typeof input.maxTokens === 'number' && Number.isFinite(input.maxTokens)
         ? input.maxTokens
         : settings.api.maxTokens;
-    const stream = input.stream !== false;
     const apiKey =
       typeof input.apiKey === 'string' && input.apiKey.trim()
         ? input.apiKey.trim()
         : settings.api.apiKey;
 
     try {
-      const content = await sendChatMessage(
-        messages,
-        tools,
-        model,
-        temperature,
-        maxTokens,
-        stream
-          ? {
-              stream: true,
-              apiKey,
-              onDelta: (delta) => {
-                event.sender.send('chat:streamChunk', { requestId, delta });
-              },
-            }
-          : { stream: false, apiKey },
-      );
+      const MAX_TOOL_ITERATIONS = 5;
+      let iteration = 0;
+      let conversationMessages = [...messages];
 
-      if (stream) {
+      while (iteration < MAX_TOOL_ITERATIONS) {
+        iteration++;
+        const isLastIteration = iteration >= MAX_TOOL_ITERATIONS;
+
+        // Non-streaming call to detect tool_calls
+        const result = await sendChatMessage(conversationMessages, tools, model, temperature, maxTokens, { stream: false, apiKey });
+
+        if (result.tool_calls && result.tool_calls.length > 0 && !isLastIteration) {
+          // Add assistant message with tool_calls to conversation
+          conversationMessages.push({ role: 'assistant', content: result.content ?? '', tool_calls: result.tool_calls });
+
+          for (const tc of result.tool_calls) {
+            const toolName = tc.function.name;
+            let toolArgs = {};
+            try { toolArgs = JSON.parse(tc.function.arguments || '{}'); } catch { /* ignore parse errors */ }
+
+            // Notify renderer about tool use
+            event.sender.send('chat:streamChunk', { requestId, delta: `\n\n*[Tool: ${toolName}]*\n`, done: false });
+
+            let approved = true;
+            if (WRITE_TOOLS.has(toolName)) {
+              approved = await requestConfirmation(event.sender, toolName, toolArgs);
+              if (!approved) {
+                conversationMessages.push({
+                  role: 'tool',
+                  tool_call_id: tc.id,
+                  content: 'Tool-Ausführung vom Nutzer abgelehnt.',
+                });
+                continue;
+              }
+            }
+
+            const toolResult = executeTool(toolName, toolArgs);
+            conversationMessages.push({
+              role: 'tool',
+              tool_call_id: tc.id,
+              content: String(toolResult),
+            });
+          }
+
+          // Next iteration: AI sees tool results
+          continue;
+        }
+
+        // No tool call → send final answer via streaming
+        const finalResult = await sendChatMessage(
+          conversationMessages,
+          tools,
+          model,
+          temperature,
+          maxTokens,
+          {
+            stream: true,
+            apiKey,
+            onDelta: (delta) => { event.sender.send('chat:streamChunk', { requestId, delta }); },
+          }
+        );
+
         event.sender.send('chat:streamChunk', { requestId, done: true });
+        return { requestId, content: finalResult.content ?? '' };
       }
 
-      return { requestId, content };
+      // Fallback when MAX_TOOL_ITERATIONS reached
+      event.sender.send('chat:streamChunk', { requestId, done: true });
+      return { requestId, content: 'Maximale Tool-Iterationen erreicht.' };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       event.sender.send('chat:streamChunk', { requestId, error: message, done: true });
