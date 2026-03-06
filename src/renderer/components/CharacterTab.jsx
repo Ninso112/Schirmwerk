@@ -1,21 +1,552 @@
-import React from 'react';
+import { useState, useCallback } from 'react';
+import { useCharacters } from '../hooks/useDatabase';
+import '../styles/characters.css';
 
-export default function CharacterTab() {
+const SKILL_CATEGORIES = ['Wissen', 'Soziales', 'Handeln'];
+
+function emptySkills() {
+  return { Wissen: {}, Soziales: {}, Handeln: {} };
+}
+
+function emptyCharacter() {
+  return {
+    id: null,
+    name: '',
+    age: '',
+    profession: '',
+    background: '',
+    hp_current: 10,
+    hp_max: 10,
+    skills: emptySkills(),
+    inventory: [],
+    notes: '',
+    is_player_character: 1,
+  };
+}
+
+function parseCharacter(char) {
+  let skills = char.skills;
+  if (typeof skills === 'string') {
+    try { skills = JSON.parse(skills); } catch { skills = emptySkills(); }
+  }
+  if (!skills || typeof skills !== 'object') skills = emptySkills();
+  SKILL_CATEGORIES.forEach((cat) => {
+    if (!skills[cat] || typeof skills[cat] !== 'object') skills[cat] = {};
+  });
+
+  let inventory = char.inventory;
+  if (typeof inventory === 'string') {
+    try { inventory = JSON.parse(inventory); } catch { inventory = []; }
+  }
+  if (!Array.isArray(inventory)) inventory = [];
+
+  return {
+    ...char,
+    age: char.age ?? '',
+    profession: char.profession ?? '',
+    background: char.background ?? '',
+    notes: char.notes ?? '',
+    skills,
+    inventory,
+  };
+}
+
+function hpBarClass(current, max) {
+  if (max <= 0) return 'is-critical';
+  const pct = current / max;
+  if (pct > 0.5) return 'is-healthy';
+  if (pct > 0.25) return 'is-warning';
+  return 'is-critical';
+}
+
+function topSkills(skills, count = 3) {
+  const entries = [];
+  SKILL_CATEGORIES.forEach((cat) => {
+    if (skills[cat]) {
+      Object.entries(skills[cat]).forEach(([name, val]) => {
+        entries.push({ name, val });
+      });
+    }
+  });
+  entries.sort((a, b) => b.val - a.val);
+  return entries.slice(0, count);
+}
+
+// ---- Character Card ----
+
+function CharacterCard({ char, onClick }) {
+  const parsed = parseCharacter(char);
+  const hpPct = parsed.hp_max > 0 ? Math.round((parsed.hp_current / parsed.hp_max) * 100) : 0;
+  const barClass = hpBarClass(parsed.hp_current, parsed.hp_max);
+  const skills = topSkills(parsed.skills);
+
+  return (
+    <div className="char-card" onClick={onClick} role="button" tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}>
+      <div className="char-card-name">{parsed.name}</div>
+      {parsed.profession && (
+        <div className="char-card-profession">{parsed.profession}</div>
+      )}
+      <div className="char-hp-bar-wrapper">
+        <div
+          className={`char-hp-bar ${barClass}`}
+          style={{ width: `${hpPct}%` }}
+          title={`LP: ${parsed.hp_current} / ${parsed.hp_max}`}
+        />
+      </div>
+      <div className="char-card-hp-label">
+        LP {parsed.hp_current} / {parsed.hp_max}
+      </div>
+      {skills.length > 0 && (
+        <ul className="char-card-skills">
+          {skills.map((s) => (
+            <li key={s.name}>
+              <span>{s.name}</span>
+              <span>{s.val}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ---- Character Overview ----
+
+function CharacterOverview({ characters, onSelect, onNew }) {
   return (
     <section className="tab-page">
       <header className="tab-page-header">
-        <h1 className="tab-page-title">👥 Charaktere</h1>
-        <p className="tab-page-subtitle">
-          Verwaltung von Spielercharakteren mit Bögen, Skills und Inventar. Aktuell nur als
-          Platzhalter umgesetzt.
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)' }}>
+          <h1 className="tab-page-title">Charaktere</h1>
+          <button className="char-btn char-btn--primary" onClick={onNew}>
+            + Neuer Charakter
+          </button>
+        </div>
       </header>
 
-      <div className="tab-page-placeholder">
-        Später werden hier Charakterkarten, Detailbögen und Interaktionen mit der Datenbank verfügbar
-        sein.
-      </div>
+      {characters.length === 0 ? (
+        <div className="tab-page-placeholder">
+          Noch keine Charaktere. Erstelle deinen ersten Charakter!
+        </div>
+      ) : (
+        <div className="char-grid">
+          {characters.map((c) => (
+            <CharacterCard key={c.id} char={c} onClick={() => onSelect(c)} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
+// ---- HP Controls ----
+
+function HpControls({ current, max, onChange }) {
+  function adjust(field, delta) {
+    if (field === 'current') {
+      const next = Math.max(0, Math.min(current + delta, max));
+      onChange({ hp_current: next, hp_max: max });
+    } else {
+      const nextMax = Math.max(0, max + delta);
+      const nextCurrent = Math.min(current, nextMax);
+      onChange({ hp_current: nextCurrent, hp_max: nextMax });
+    }
+  }
+
+  return (
+    <div className="char-hp-controls">
+      <div className="char-hp-field">
+        <span className="char-hp-label">Aktuell</span>
+        <div className="char-hp-input-row">
+          <button className="char-stepper-btn" onClick={() => adjust('current', -1)} disabled={current <= 0}>−</button>
+          <input
+            type="number"
+            className="char-hp-input"
+            value={current}
+            min={0}
+            max={max}
+            onChange={(e) => {
+              const v = Math.max(0, Math.min(Number(e.target.value), max));
+              onChange({ hp_current: v, hp_max: max });
+            }}
+          />
+          <button className="char-stepper-btn" onClick={() => adjust('current', 1)} disabled={current >= max}>+</button>
+        </div>
+      </div>
+      <div className="char-hp-divider">/</div>
+      <div className="char-hp-field">
+        <span className="char-hp-label">Maximum</span>
+        <div className="char-hp-input-row">
+          <button className="char-stepper-btn" onClick={() => adjust('max', -1)} disabled={max <= 0}>−</button>
+          <input
+            type="number"
+            className="char-hp-input"
+            value={max}
+            min={0}
+            onChange={(e) => {
+              const nextMax = Math.max(0, Number(e.target.value));
+              const nextCurrent = Math.min(current, nextMax);
+              onChange({ hp_current: nextCurrent, hp_max: nextMax });
+            }}
+          />
+          <button className="char-stepper-btn" onClick={() => adjust('max', 1)}>+</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Skill Category ----
+
+function SkillCategory({ category, skills, onChange }) {
+  const [adding, setAdding] = useState(false);
+  const [newSkillName, setNewSkillName] = useState('');
+
+  function handleAdd() {
+    const trimmed = newSkillName.trim();
+    if (!trimmed) return;
+    onChange({ ...skills, [trimmed]: 50 });
+    setNewSkillName('');
+    setAdding(false);
+  }
+
+  function handleRemove(name) {
+    const next = { ...skills };
+    delete next[name];
+    onChange(next);
+  }
+
+  function handleValueChange(name, val) {
+    const num = Math.max(0, Math.min(100, Number(val)));
+    onChange({ ...skills, [name]: num });
+  }
+
+  return (
+    <div className="char-skill-category">
+      <div className="char-skill-category-header">{category}</div>
+      {Object.entries(skills).map(([name, val]) => (
+        <div className="char-skill-row" key={name}>
+          <span className="char-skill-name">{name}</span>
+          <input
+            type="number"
+            className="char-skill-input"
+            value={val}
+            min={0}
+            max={100}
+            onChange={(e) => handleValueChange(name, e.target.value)}
+          />
+          <button className="char-remove-btn" onClick={() => handleRemove(name)} title="Entfernen">
+            ×
+          </button>
+        </div>
+      ))}
+      {adding ? (
+        <div className="char-add-row">
+          <input
+            type="text"
+            className="char-add-input"
+            placeholder="Skill-Name"
+            value={newSkillName}
+            autoFocus
+            onChange={(e) => setNewSkillName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleAdd();
+              if (e.key === 'Escape') { setAdding(false); setNewSkillName(''); }
+            }}
+          />
+          <button className="char-btn char-btn--small" onClick={handleAdd}>Hinzufügen</button>
+          <button className="char-btn char-btn--ghost char-btn--small" onClick={() => { setAdding(false); setNewSkillName(''); }}>Abbrechen</button>
+        </div>
+      ) : (
+        <button className="char-add-skill-btn" onClick={() => setAdding(true)}>
+          + Skill hinzufügen
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---- Inventory Section ----
+
+function InventorySection({ inventory, onChange }) {
+  const [newItem, setNewItem] = useState('');
+
+  function handleAdd() {
+    const trimmed = newItem.trim();
+    if (!trimmed) return;
+    onChange([...inventory, trimmed]);
+    setNewItem('');
+  }
+
+  function handleRemove(idx) {
+    onChange(inventory.filter((_, i) => i !== idx));
+  }
+
+  return (
+    <div>
+      {inventory.map((item, idx) => (
+        <div className="char-inventory-row" key={idx}>
+          <span>{item}</span>
+          <button className="char-remove-btn" onClick={() => handleRemove(idx)} title="Entfernen">
+            ×
+          </button>
+        </div>
+      ))}
+      <div className="char-add-row">
+        <input
+          type="text"
+          className="char-add-input"
+          placeholder="Gegenstand hinzufügen..."
+          value={newItem}
+          onChange={(e) => setNewItem(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+        />
+        <button className="char-btn char-btn--small" onClick={handleAdd}>+ Gegenstand</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- Character Sheet (Detail View) ----
+
+function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
+  const isNew = !character.id;
+  const [form, setForm] = useState(() => parseCharacter(character));
+  const [saving, setSaving] = useState(false);
+
+  function setField(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function handleSkillCategoryChange(cat, newCatSkills) {
+    setForm((prev) => ({
+      ...prev,
+      skills: { ...prev.skills, [cat]: newCatSkills },
+    }));
+  }
+
+  const handleSave = useCallback(async () => {
+    if (!form.name.trim()) {
+      alert('Bitte einen Namen eingeben.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const data = {
+        name: form.name.trim(),
+        age: form.age !== '' ? Number(form.age) : null,
+        profession: form.profession,
+        background: form.background,
+        hp_current: form.hp_current,
+        hp_max: form.hp_max,
+        skills: form.skills,
+        inventory: form.inventory,
+        notes: form.notes,
+        is_player_character: form.is_player_character,
+      };
+      if (isNew) {
+        await onCreate(data);
+      } else {
+        await onUpdate(form.id, data);
+      }
+      onBack();
+    } finally {
+      setSaving(false);
+    }
+  }, [form, isNew, onCreate, onUpdate, onBack]);
+
+  const handleDelete = useCallback(async () => {
+    if (!window.confirm(`Charakter "${form.name}" wirklich löschen?`)) return;
+    await onDelete(form.id);
+    onBack();
+  }, [form.id, form.name, onDelete, onBack]);
+
+  const hpPct = form.hp_max > 0 ? Math.round((form.hp_current / form.hp_max) * 100) : 0;
+  const barClass = hpBarClass(form.hp_current, form.hp_max);
+
+  return (
+    <div className="char-sheet">
+      <div className="char-sheet-topbar">
+        <button className="char-back-btn" onClick={onBack}>
+          ← Zurück zur Übersicht
+        </button>
+        <div className="char-sheet-actions">
+          <button className="char-btn char-btn--primary" onClick={handleSave} disabled={saving}>
+            {saving ? 'Speichern...' : 'Speichern'}
+          </button>
+          {!isNew && (
+            <button className="char-btn char-btn--danger" onClick={handleDelete} disabled={saving}>
+              Löschen
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Grunddaten */}
+      <div className="char-sheet-section">
+        <div className="char-sheet-section-title">Grunddaten</div>
+        <div className="char-sheet-fields">
+          <div className="char-field">
+            <label className="char-label">Name *</label>
+            <input
+              type="text"
+              className="char-input"
+              value={form.name}
+              onChange={(e) => setField('name', e.target.value)}
+              placeholder="Charaktername"
+              required
+            />
+          </div>
+          <div className="char-field">
+            <label className="char-label">Alter</label>
+            <input
+              type="number"
+              className="char-input"
+              value={form.age}
+              onChange={(e) => setField('age', e.target.value)}
+              placeholder="—"
+              min={0}
+            />
+          </div>
+          <div className="char-field char-field--wide">
+            <label className="char-label">Beruf</label>
+            <input
+              type="text"
+              className="char-input"
+              value={form.profession}
+              onChange={(e) => setField('profession', e.target.value)}
+              placeholder="z.B. Detektivin"
+            />
+          </div>
+          <div className="char-field char-field--full">
+            <label className="char-label">Hintergrundgeschichte</label>
+            <textarea
+              className="char-textarea"
+              value={form.background}
+              onChange={(e) => setField('background', e.target.value)}
+              placeholder="Woher kommt der Charakter? Was prägt ihn?"
+              rows={4}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* LP */}
+      <div className="char-sheet-section">
+        <div className="char-sheet-section-title">Lebenspunkte</div>
+        <div className="char-hp-bar-wrapper" style={{ marginBottom: 'var(--space-md)' }}>
+          <div
+            className={`char-hp-bar ${barClass}`}
+            style={{ width: `${hpPct}%` }}
+          />
+        </div>
+        <HpControls
+          current={form.hp_current}
+          max={form.hp_max}
+          onChange={({ hp_current, hp_max }) => {
+            setField('hp_current', hp_current);
+            setField('hp_max', hp_max);
+          }}
+        />
+      </div>
+
+      {/* Skills */}
+      <div className="char-sheet-section">
+        <div className="char-sheet-section-title">Skills</div>
+        <div className="char-skills-grid">
+          {SKILL_CATEGORIES.map((cat) => (
+            <SkillCategory
+              key={cat}
+              category={cat}
+              skills={form.skills[cat] || {}}
+              onChange={(newCatSkills) => handleSkillCategoryChange(cat, newCatSkills)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Inventar */}
+      <div className="char-sheet-section">
+        <div className="char-sheet-section-title">Inventar</div>
+        <InventorySection
+          inventory={form.inventory}
+          onChange={(inv) => setField('inventory', inv)}
+        />
+      </div>
+
+      {/* Notizen */}
+      <div className="char-sheet-section">
+        <div className="char-sheet-section-title">Notizen</div>
+        <textarea
+          className="char-textarea"
+          value={form.notes}
+          onChange={(e) => setField('notes', e.target.value)}
+          placeholder="Freie Notizen zum Charakter..."
+          rows={5}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ---- Root Component ----
+
+export default function CharacterTab() {
+  const { characters, loading, error, createCharacter, updateCharacter, deleteCharacter } = useCharacters();
+  const [view, setView] = useState('overview'); // 'overview' | 'sheet'
+  const [selected, setSelected] = useState(null);
+
+  function handleSelectChar(char) {
+    setSelected(parseCharacter(char));
+    setView('sheet');
+  }
+
+  function handleNewChar() {
+    setSelected(emptyCharacter());
+    setView('sheet');
+  }
+
+  function handleBack() {
+    setSelected(null);
+    setView('overview');
+  }
+
+  if (loading) {
+    return (
+      <section className="tab-page">
+        <div className="tab-page-placeholder">Lade Charaktere...</div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="tab-page">
+        <div className="tab-page-placeholder" style={{ borderColor: 'rgba(220,53,69,0.4)', color: 'rgba(255,182,190,0.9)' }}>
+          Fehler: {error}
+        </div>
+      </section>
+    );
+  }
+
+  if (view === 'sheet' && selected !== null) {
+    return (
+      <CharacterSheet
+        character={selected}
+        onBack={handleBack}
+        onCreate={createCharacter}
+        onUpdate={updateCharacter}
+        onDelete={deleteCharacter}
+      />
+    );
+  }
+
+  return (
+    <CharacterOverview
+      characters={characters}
+      onSelect={handleSelectChar}
+      onNew={handleNewChar}
+    />
+  );
+}
