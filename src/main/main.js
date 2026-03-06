@@ -4,6 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { sendChatMessage } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings } from './settings.js';
 import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
+import {
+  initDatabase,
+  closeDatabase,
+  getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
+  getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
+  buildContext,
+} from './database.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -123,6 +130,23 @@ function registerIpcHandlers() {
     return getContextInfo(context || {});
   });
 
+  // --- Charakter-Handler ---
+  ipcMain.handle('characters:getAll', () => getAllCharacters());
+  ipcMain.handle('characters:getById', (_e, id) => getCharacterById(id));
+  ipcMain.handle('characters:create', (_e, data) => createCharacter(data));
+  ipcMain.handle('characters:update', (_e, { id, data }) => updateCharacter(id, data));
+  ipcMain.handle('characters:delete', (_e, id) => deleteCharacter(id));
+
+  // --- NPC-Handler ---
+  ipcMain.handle('npcs:getAll', (_e, filters) => getAllNpcs(filters || {}));
+  ipcMain.handle('npcs:getById', (_e, id) => getNpcById(id));
+  ipcMain.handle('npcs:create', (_e, data) => createNpc(data));
+  ipcMain.handle('npcs:update', (_e, { id, data }) => updateNpc(id, data));
+  ipcMain.handle('npcs:delete', (_e, id) => deleteNpc(id));
+
+  // --- Context-Handler ---
+  ipcMain.handle('context:build', () => buildContext());
+
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
     const input = Array.isArray(payload) ? { messages: payload } : payload || {};
 
@@ -223,9 +247,12 @@ function createMainWindow() {
   }
 }
 
+app.on('before-quit', () => closeDatabase());
+
 app.whenReady().then(() => {
   // Einstellungen laden und System-Prompt im Hintergrund initialisieren
   Promise.all([loadSettings().catch(() => null), initSystemPrompt().catch(() => null)]).finally(() => {
+    initDatabase('default');
     createAppMenu();
     registerIpcHandlers();
     createMainWindow();
