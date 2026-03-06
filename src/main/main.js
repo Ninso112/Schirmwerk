@@ -155,8 +155,13 @@ function registerIpcHandlers() {
         ? input.requestId
         : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-    // Kontext aus Payload übernehmen (wird später mit DB-Daten befüllt)
-    const context = input.context && typeof input.context === 'object' ? input.context : {};
+    // Kontext aus DB holen (buildContext() läuft synchron)
+    let context = {};
+    try {
+      context = buildContext();
+    } catch {
+      // DB noch nicht bereit (z.B. beim ersten Start)
+    }
 
     // System-Prompt aufbauen und als erste Message einfügen
     const systemPromptText = buildSystemPrompt(context);

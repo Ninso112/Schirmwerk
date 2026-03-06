@@ -20,7 +20,21 @@ export default function ChatPanel({ collapsed, onToggle }) {
   useEffect(() => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
-    api.invoke('chat:getContextInfo', {}).then(setContextInfo).catch(() => null);
+
+    // Kontext laden
+    const loadContext = async () => {
+      try {
+        const ctx = await api.invoke('context:build');
+        setContextInfo(ctx);
+      } catch {
+        // DB noch nicht bereit
+      }
+    };
+
+    loadContext();
+    // Alle 30 Sekunden aktualisieren (falls Charaktere/NPCs geändert wurden)
+    const interval = setInterval(loadContext, 30_000);
+    return () => clearInterval(interval);
   }, []);
 
   const endRef = useRef(null);
@@ -70,7 +84,12 @@ export default function ChatPanel({ collapsed, onToggle }) {
             <div className="chat-panel-title">KI-Chat</div>
             {contextInfo && (
               <div className="chat-context-indicator" title="Aktiver KI-Kontext">
-                {contextInfo.rulesLoaded ? `📖 Regelwerk` : '⚠️ Kein Regelwerk'}
+                {[
+                  contextInfo.rulesLoaded && '📖 Regelwerk',
+                  `👥 ${contextInfo.characters?.length ?? 0} Chars`,
+                  `⚔️ ${contextInfo.npcs?.length ?? 0} NPCs`,
+                  contextInfo.currentScene && `🎭 ${contextInfo.currentScene.title}`,
+                ].filter(Boolean).join(' · ')}
               </div>
             )}
           </div>

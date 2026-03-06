@@ -59,10 +59,35 @@ export async function initSystemPrompt() {
 export function buildSystemPrompt(context = {}) {
   const rules = rulesCache ?? '';
 
-  const characters = context.characters || 'Noch keine Spielercharaktere angelegt.';
-  const currentScene = context.currentScene || 'Keine aktive Szene.';
-  const npcs = context.npcs || 'Noch keine NPCs angelegt.';
-  const location = context.location || 'Kein Ort definiert.';
+  // Charaktere formatieren
+  const charactersText = context.characters?.length
+    ? context.characters.map(c => {
+        const topSkills = Object.entries(c.skills || {})
+          .flatMap(([, skills]) => Object.entries(skills))
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([name, val]) => `${name}: ${val}`)
+          .join(', ');
+        return `- ${c.name} (${c.profession || 'Beruf unbekannt'}): LP ${c.hp_current}/${c.hp_max}${topSkills ? `, Skills: ${topSkills}` : ''}`;
+      }).join('\n')
+    : 'Noch keine Spielercharaktere angelegt.';
+
+  // NPCs formatieren
+  const npcsText = context.npcs?.length
+    ? context.npcs.map(n =>
+        `- ${n.name} (${n.role || n.category || 'NPC'}): ${n.disposition}, LP ${n.hp_current}/${n.hp_max}`
+      ).join('\n')
+    : 'Noch keine NPCs angelegt.';
+
+  // Szene formatieren
+  const sceneText = context.currentScene
+    ? `${context.currentScene.title}: ${context.currentScene.description}`
+    : 'Keine aktive Szene.';
+
+  // Ort formatieren
+  const locationText = context.location
+    ? `${context.location.name}: ${context.location.description}`
+    : 'Kein Ort definiert.';
 
   const rulesSection = rules
     ? `## HTBAH-Regelwerk (vollständig)\n\n${rules}`
@@ -87,16 +112,16 @@ ${rulesSection}
 ## Aktueller Kampagnen-Kontext
 
 ### Spielercharaktere
-${characters}
+${charactersText}
 
 ### Aktuelle Szene
-${currentScene}
+${sceneText}
 
 ### Wichtige NPCs
-${npcs}
+${npcsText}
 
 ### Aktueller Ort
-${location}
+${locationText}
 
 ## Verhaltensregeln
 

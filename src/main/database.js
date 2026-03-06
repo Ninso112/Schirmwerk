@@ -401,14 +401,16 @@ export function deleteNpc(id) {
 // ---------------------------------------------------------------------------
 
 export function buildContext() {
-  const database = getDb();
+  if (!db) return {};
+  const database = db;
 
   const characters = database
-    .prepare(`SELECT id, name, profession, hp_current, hp_max FROM characters`)
-    .all();
+    .prepare(`SELECT id, name, profession, hp_current, hp_max, skills FROM characters`)
+    .all()
+    .map((row) => parseJsonFields(row, ['skills']));
 
   const npcs = database
-    .prepare(`SELECT id, name, role, disposition, faction FROM npcs`)
+    .prepare(`SELECT id, name, role, category, disposition, faction, hp_current, hp_max FROM npcs`)
     .all();
 
   const currentScene = database
