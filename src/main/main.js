@@ -7,10 +7,15 @@ import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPro
 import {
   initDatabase,
   closeDatabase,
+  getDb,
   getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
   getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
   buildContext,
 } from './database.js';
+import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
+import { executeTool } from './toolExecutor.js';
+// TOOLS and executeTool are used by the tool-use loop (Phase 3.2)
+void TOOLS; void executeTool;
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -81,6 +86,42 @@ function createAppMenu() {
 }
 
 function registerIpcHandlers() {
+  // Pending-Bestätigungen (requestId → resolve-Funktion)
+  const pendingConfirms = new Map();
+
+  ipcMain.handle('tool:confirmResponse', (_e, { requestId, approved }) => {
+    const resolve = pendingConfirms.get(requestId);
+    if (resolve) {
+      pendingConfirms.delete(requestId);
+      resolve(Boolean(approved));
+    }
+  });
+
+  async function requestConfirmation(senderWebContents, toolName, toolArgs) {
+    const requestId = `confirm-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const humanDescription = getToolHumanDescription(toolName, toolArgs);
+    return new Promise((resolve) => {
+      pendingConfirms.set(requestId, resolve);
+      senderWebContents.send('tool:confirmRequest', {
+        requestId,
+        toolName,
+        toolArgs,
+        isWrite: WRITE_TOOLS.has(toolName),
+        humanDescription,
+      });
+      // Timeout nach 120 Sekunden → auto-ablehnen
+      setTimeout(() => {
+        if (pendingConfirms.has(requestId)) {
+          pendingConfirms.delete(requestId);
+          resolve(false);
+        }
+      }, 120_000);
+    });
+  }
+
+  // Suppress unused variable warning until tool-use loop is implemented
+  void requestConfirmation;
+
   ipcMain.handle('app:getVersion', () => app.getVersion());
 
   ipcMain.on('ipc:ping', (event, message) => {
@@ -146,6 +187,37 @@ function registerIpcHandlers() {
 
   // --- Context-Handler ---
   ipcMain.handle('context:build', () => buildContext());
+
+  // --- Changelog-Handler ---
+  ipcMain.handle('changelog:getAll', () => {
+    try {
+      return getDb().prepare(`SELECT * FROM changelog ORDER BY timestamp DESC LIMIT 200`).all();
+    } catch { return []; }
+  });
+
+  ipcMain.handle('changelog:undo', (_e, id) => {
+    try {
+      const db = getDb();
+      const entry = db.prepare(`SELECT * FROM changelog WHERE id = ?`).get(id);
+      if (!entry || !entry.old_value) return { ok: false, message: 'Kein Undo-Eintrag gefunden.' };
+      const oldVal = JSON.parse(entry.old_value);
+      if (entry.action === 'update') {
+        db.prepare(`UPDATE ${entry.entity_type}s SET ${Object.keys(oldVal).map(k => `${k} = ?`).join(', ')} WHERE id = ?`)
+          .run(...Object.values(oldVal), entry.entity_id);
+      } else if (entry.action === 'delete') {
+        // Wiederherstellung nur für bekannte Tabellen
+        const table = entry.entity_type === 'character' ? 'characters' : entry.entity_type === 'npc' ? 'npcs' : null;
+        if (table) {
+          const cols = Object.keys(oldVal).join(', ');
+          const placeholders = Object.keys(oldVal).map(() => '?').join(', ');
+          db.prepare(`INSERT OR REPLACE INTO ${table} (${cols}) VALUES (${placeholders})`).run(...Object.values(oldVal));
+        }
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, message: e.message };
+    }
+  });
 
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
     const input = Array.isArray(payload) ? { messages: payload } : payload || {};

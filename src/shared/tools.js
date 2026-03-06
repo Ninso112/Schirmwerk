@@ -1,0 +1,381 @@
+// src/shared/tools.js
+
+// Alle Tool-Schemas im OpenRouter/OpenAI-Format
+export const TOOLS = [
+  // --- LESE-TOOLS (kein Bestätigungsdialog) ---
+  {
+    type: 'function',
+    function: {
+      name: 'read_all_characters',
+      description: 'Gibt alle Spielercharaktere zurück.',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_character',
+      description: 'Gibt einen Spielercharakter anhand seines Namens zurück.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des Charakters' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_all_npcs',
+      description: 'Gibt alle NPCs und Gegner zurück.',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_npc',
+      description: 'Gibt einen NPC anhand seines Namens zurück.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des NPCs' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_current_scene',
+      description: 'Gibt die aktuell aktive Szene zurück.',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_story_outline',
+      description: 'Gibt alle Szenen der Story als Übersicht zurück.',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'roll_dice',
+      description: 'Würfelt eine Würfelformel, z.B. "3W6+5" oder "W100". W = Würfel.',
+      parameters: {
+        type: 'object',
+        properties: {
+          formula: { type: 'string', description: 'Würfelformel z.B. "2W6+3", "W100", "3W20"' },
+        },
+        required: ['formula'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'roll_skill_check',
+      description: 'Führt eine W100-Probe für einen Charakter auf einen Skill durch.',
+      parameters: {
+        type: 'object',
+        properties: {
+          character: { type: 'string', description: 'Name des Charakters' },
+          skill: { type: 'string', description: 'Name des Skills (z.B. "Klettern")' },
+        },
+        required: ['character', 'skill'],
+      },
+    },
+  },
+
+  // --- SCHREIB-TOOLS (Bestätigungsdialog erforderlich) ---
+  {
+    type: 'function',
+    function: {
+      name: 'create_character',
+      description: 'Erstellt einen neuen Spielercharakter.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des Charakters' },
+          profession: { type: 'string', description: 'Beruf' },
+          background: { type: 'string', description: 'Hintergrundgeschichte' },
+          hp: { type: 'number', description: 'Maximale Lebenspunkte' },
+          skills: {
+            type: 'object',
+            description: 'Skills als { "Wissen": { "SkillName": Wert }, "Soziales": {}, "Handeln": {} }',
+          },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_character_hp',
+      description: 'Ändert die aktuellen Lebenspunkte eines Charakters um einen Wert (negativ = Schaden).',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des Charakters' },
+          change: { type: 'number', description: 'LP-Änderung (z.B. -10 für 10 Schaden, +5 für Heilung)' },
+        },
+        required: ['name', 'change'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_character_skill',
+      description: 'Setzt den Wert eines Skill eines Charakters.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des Charakters' },
+          skill: { type: 'string', description: 'Name des Skills' },
+          value: { type: 'number', description: 'Neuer Skill-Wert (0–100)' },
+        },
+        required: ['name', 'skill', 'value'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_to_inventory',
+      description: 'Fügt einen Gegenstand zum Inventar eines Charakters hinzu.',
+      parameters: {
+        type: 'object',
+        properties: {
+          character: { type: 'string', description: 'Name des Charakters' },
+          item: { type: 'string', description: 'Name des Gegenstands' },
+        },
+        required: ['character', 'item'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'remove_from_inventory',
+      description: 'Entfernt einen Gegenstand aus dem Inventar eines Charakters.',
+      parameters: {
+        type: 'object',
+        properties: {
+          character: { type: 'string', description: 'Name des Charakters' },
+          item: { type: 'string', description: 'Name des Gegenstands (oder Teilstring)' },
+        },
+        required: ['character', 'item'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_npc',
+      description: 'Erstellt einen neuen NPC oder Gegner.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des NPCs' },
+          role: { type: 'string', description: 'Rolle (z.B. "Händlerin", "Bandit")' },
+          description: { type: 'string', description: 'Beschreibung' },
+          disposition: {
+            type: 'string',
+            enum: ['Freundlich', 'Neutral', 'Feindlich', 'Unbekannt'],
+            description: 'Einstellung gegenüber den Spielern',
+          },
+          category: {
+            type: 'string',
+            enum: ['Story-NPC', 'Gegner', 'Statist'],
+            description: 'Kategorie des NPCs',
+          },
+          hp: { type: 'number', description: 'Maximale Lebenspunkte' },
+          skills: { type: 'object', description: 'Skills als { "SkillName": Wert }' },
+          attacks: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                formula: { type: 'string', description: 'Schadenswürfel z.B. 2W6+3' },
+              },
+            },
+            description: 'Liste von Angriffen',
+          },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_npc',
+      description: 'Aktualisiert Felder eines NPCs.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des NPCs' },
+          fields: {
+            type: 'object',
+            description: 'Felder die geändert werden sollen: hp_current, hp_max, disposition, notes, etc.',
+          },
+        },
+        required: ['name', 'fields'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_npc',
+      description: 'Löscht einen NPC aus der Datenbank.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des NPCs' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_scene',
+      description: 'Erstellt eine neue Szene in der Story.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Titel der Szene' },
+          description: { type: 'string', description: 'Beschreibung' },
+          act: { type: 'number', description: 'Akt-Nummer (Default: 1)' },
+          chapter: { type: 'number', description: 'Kapitel-Nummer (Default: 1)' },
+        },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_scene_status',
+      description: 'Ändert den Status einer Szene (Geplant / Aktiv / Abgeschlossen).',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Titel der Szene' },
+          status: {
+            type: 'string',
+            enum: ['Geplant', 'Aktiv', 'Abgeschlossen'],
+          },
+        },
+        required: ['title', 'status'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_plot_hook',
+      description: 'Fügt einen offenen Handlungsfaden (Plot-Hook) hinzu.',
+      parameters: {
+        type: 'object',
+        properties: {
+          description: { type: 'string', description: 'Beschreibung des Plot-Hooks' },
+        },
+        required: ['description'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'resolve_plot_hook',
+      description: 'Markiert einen Plot-Hook als aufgelöst.',
+      parameters: {
+        type: 'object',
+        properties: {
+          description: { type: 'string', description: 'Beschreibung des Plot-Hooks (Teilstring reicht)' },
+        },
+        required: ['description'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_location',
+      description: 'Erstellt einen neuen Ort in der Datenbank.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name des Ortes' },
+          description: { type: 'string', description: 'Beschreibung' },
+          type: { type: 'string', description: 'Typ z.B. Stadt, Dungeon, Wildnis, Gebäude' },
+          atmosphere: { type: 'string', description: 'Atmosphäre-Text für Spieler' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+];
+
+// Set der Schreib-Tools die Bestätigung brauchen
+export const WRITE_TOOLS = new Set([
+  'create_character',
+  'update_character_hp',
+  'update_character_skill',
+  'add_to_inventory',
+  'remove_from_inventory',
+  'create_npc',
+  'update_npc',
+  'delete_npc',
+  'create_scene',
+  'update_scene_status',
+  'add_plot_hook',
+  'resolve_plot_hook',
+  'create_location',
+]);
+
+// Menschenlesbare Beschreibung für den Bestätigungsdialog
+export function getToolHumanDescription(name, args) {
+  switch (name) {
+    case 'create_character':
+      return `Charakter "${args.name}" erstellen`;
+    case 'update_character_hp':
+      return `LP von "${args.name}" um ${args.change > 0 ? '+' : ''}${args.change} ändern`;
+    case 'update_character_skill':
+      return `Skill "${args.skill}" von "${args.name}" auf ${args.value} setzen`;
+    case 'add_to_inventory':
+      return `"${args.item}" zu Inventar von "${args.character}" hinzufügen`;
+    case 'remove_from_inventory':
+      return `"${args.item}" aus Inventar von "${args.character}" entfernen`;
+    case 'create_npc':
+      return `NPC "${args.name}" erstellen`;
+    case 'update_npc':
+      return `NPC "${args.name}" aktualisieren: ${JSON.stringify(args.fields)}`;
+    case 'delete_npc':
+      return `NPC "${args.name}" löschen`;
+    case 'create_scene':
+      return `Szene "${args.title}" erstellen`;
+    case 'update_scene_status':
+      return `Status von Szene "${args.title}" auf "${args.status}" setzen`;
+    case 'add_plot_hook':
+      return `Plot-Hook hinzufügen: "${args.description?.slice(0, 60)}..."`;
+    case 'resolve_plot_hook':
+      return `Plot-Hook auflösen: "${args.description?.slice(0, 60)}..."`;
+    case 'create_location':
+      return `Ort "${args.name}" erstellen`;
+    default:
+      return `${name}(${JSON.stringify(args)})`;
+  }
+}
