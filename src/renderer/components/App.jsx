@@ -8,6 +8,7 @@ import EnemyTab from './EnemyTab.jsx';
 import MapTab from './MapTab.jsx';
 import LogTab from './LogTab.jsx';
 import SettingsDialog from './SettingsDialog.jsx';
+import ConfirmToolDialog from './ConfirmToolDialog.jsx';
 
 const TABS = [
   { id: 'story', label: 'Story', icon: '📖' },
@@ -114,6 +115,7 @@ export default function App() {
       </div>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <ConfirmToolDialog />
     </div>
   );
 }
