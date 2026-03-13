@@ -1,20 +1,368 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 export default function LogTab() {
+  const [activeSubTab, setActiveSubTab] = useState('sessions');
+
+  // Sessions state
+  const [sessions, setSessions] = useState([]);
+  const [selectedSessionId, setSelectedSessionId] = useState(null);
+  const [sessionEdit, setSessionEdit] = useState(null);
+  const [savingSession, setSavingSession] = useState(false);
+  const [generatingRecap, setGeneratingRecap] = useState(false);
+
+  // Notes state
+  const [notes, setNotes] = useState([]);
+  const [folders, setFolders] = useState(['Allgemein']);
+  const [activeFolder, setActiveFolder] = useState(null);
+  const [selectedNoteId, setSelectedNoteId] = useState(null);
+  const [noteEdit, setNoteEdit] = useState(null);
+  const [noteSearch, setNoteSearch] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+  const [notePreview, setNotePreview] = useState(false);
+
+  const ipc = window?.electron?.ipc;
+
+  const loadSessions = useCallback(async () => {
+    if (!ipc?.invoke) return;
+    try {
+      const s = await ipc.invoke('sessions:getAll').catch(() => []);
+      setSessions(s || []);
+    } catch {}
+  }, [ipc]);
+
+  const loadNotes = useCallback(async () => {
+    if (!ipc?.invoke) return;
+    try {
+      const filters = {};
+      if (activeFolder) filters.folder = activeFolder;
+      if (noteSearch.trim()) filters.search = noteSearch.trim();
+      const n = await ipc.invoke('notes:getAll', filters).catch(() => []);
+      setNotes(n || []);
+      // Extract unique folders
+      const allNotes = await ipc.invoke('notes:getAll', {}).catch(() => []);
+      const uniqueFolders = [...new Set((allNotes || []).map(n => n.folder || 'Allgemein'))];
+      setFolders(uniqueFolders.length > 0 ? uniqueFolders : ['Allgemein']);
+    } catch {}
+  }, [ipc, activeFolder, noteSearch]);
+
+  useEffect(() => { loadSessions(); }, [loadSessions]);
+  useEffect(() => { loadNotes(); }, [loadNotes]);
+
+  const selectedSession = sessions.find(s => s.id === selectedSessionId) || null;
+  const selectedNote = notes.find(n => n.id === selectedNoteId) || null;
+
+  useEffect(() => {
+    if (selectedSession) setSessionEdit({ ...selectedSession });
+  }, [selectedSessionId, sessions]);
+
+  useEffect(() => {
+    if (selectedNote) setNoteEdit({ ...selectedNote });
+  }, [selectedNoteId, notes]);
+
+  // Sessions handlers
+  const handleNewSession = () => {
+    const nextNumber = sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1;
+    setSelectedSessionId(null);
+    setSessionEdit({
+      session_number: nextNumber,
+      date: new Date().toISOString().slice(0, 10),
+      players_present: [],
+      summary: '',
+      decisions: '',
+      cliffhanger: '',
+      linked_scene_ids: [],
+    });
+  };
+
+  const handleSaveSession = async () => {
+    if (!sessionEdit || !ipc?.invoke) return;
+    setSavingSession(true);
+    try {
+      if (sessionEdit.id) {
+        await ipc.invoke('sessions:update', { id: sessionEdit.id, data: sessionEdit });
+      } else {
+        const newId = await ipc.invoke('sessions:create', sessionEdit);
+        setSelectedSessionId(newId);
+      }
+      await loadSessions();
+    } finally {
+      setSavingSession(false);
+    }
+  };
+
+  const handleDeleteSession = async () => {
+    if (!selectedSessionId || !ipc?.invoke) return;
+    if (!window.confirm('Session wirklich löschen?')) return;
+    await ipc.invoke('sessions:delete', selectedSessionId);
+    setSelectedSessionId(null);
+    setSessionEdit(null);
+    await loadSessions();
+  };
+
+  const handleGenerateRecap = async (style = 'Neutral') => {
+    if (!ipc?.invoke) return;
+    setGeneratingRecap(true);
+    try {
+      const allSessions = sessions.slice(-5);
+      const prompt = `Erstelle eine "Was bisher geschah"-Zusammenfassung der letzten Sessions im Stil "${style}". Sessions:\n${allSessions.map(s => `Session ${s.session_number}: ${s.summary || 'keine Zusammenfassung'}`).join('\n')}`;
+      await ipc.invoke('chat:sendMessage', { messages: [{ role: 'user', content: prompt }] });
+    } finally {
+      setGeneratingRecap(false);
+    }
+  };
+
+  // Notes handlers
+  const handleNewNote = () => {
+    setSelectedNoteId(null);
+    setNoteEdit({
+      title: '',
+      content: '',
+      folder: activeFolder || 'Allgemein',
+      tags: [],
+    });
+  };
+
+  const handleSaveNote = async () => {
+    if (!noteEdit || !ipc?.invoke) return;
+    setSavingNote(true);
+    try {
+      if (noteEdit.id) {
+        await ipc.invoke('notes:update', { id: noteEdit.id, data: noteEdit });
+      } else {
+        const newId = await ipc.invoke('notes:create', noteEdit);
+        setSelectedNoteId(newId);
+      }
+      await loadNotes();
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteNote = async () => {
+    if (!selectedNoteId || !ipc?.invoke) return;
+    if (!window.confirm('Notiz wirklich löschen?')) return;
+    await ipc.invoke('notes:delete', selectedNoteId);
+    setSelectedNoteId(null);
+    setNoteEdit(null);
+    await loadNotes();
+  };
+
+  const handleNewFolder = () => {
+    const name = window.prompt('Ordnername:');
+    if (!name?.trim()) return;
+    setFolders(prev => [...new Set([...prev, name.trim()])]);
+    setActiveFolder(name.trim());
+  };
+
   return (
-    <section className="tab-page">
-      <header className="tab-page-header">
-        <h1 className="tab-page-title">📝 Log &amp; Notizen</h1>
-        <p className="tab-page-subtitle">
-          Session-Logs, freie Notizen und Zusammenfassungen. Diese Ansicht ist aktuell eine einfache
-          Platzhalter-Shell.
-        </p>
+    <section className="tab-page log-tab">
+      <header className="log-header">
+        <h1 className="tab-page-title">📝 Log & Notizen</h1>
+        <div className="log-subtabs">
+          <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>Sessions</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>Notizen</button>
+        </div>
       </header>
 
-      <div className="tab-page-placeholder">
-        Hier entsteht später das vollständige Log-Tab mit Sessions, Notizen und KI-Zusammenfassungen.
-      </div>
+      {activeSubTab === 'sessions' ? (
+        <div className="log-body">
+          {/* Sessions sidebar */}
+          <aside className="log-sidebar">
+            <div className="log-sidebar-header">
+              <span>Sessions ({sessions.length})</span>
+              <button type="button" className="log-add-btn" onClick={handleNewSession}>+</button>
+            </div>
+            <div className="log-session-list">
+              {sessions.sort((a, b) => (b.session_number || 0) - (a.session_number || 0)).map(session => (
+                <button
+                  key={session.id}
+                  type="button"
+                  className={`log-session-item ${session.id === selectedSessionId ? 'is-selected' : ''}`}
+                  onClick={() => setSelectedSessionId(session.id)}
+                >
+                  <span className="log-session-number">#{session.session_number || '?'}</span>
+                  <span className="log-session-date">{session.date || 'kein Datum'}</span>
+                  {session.cliffhanger && <span className="log-session-cliff" title={session.cliffhanger}>🎭</span>}
+                </button>
+              ))}
+              {sessions.length === 0 && <div className="log-empty">Noch keine Sessions.</div>}
+            </div>
+
+            <div className="log-recap-section">
+              <div className="log-recap-title">Was bisher geschah…</div>
+              <div className="log-recap-btns">
+                <button type="button" className="log-recap-btn" onClick={() => handleGenerateRecap('Neutral')} disabled={generatingRecap || sessions.length === 0}>Neutral</button>
+                <button type="button" className="log-recap-btn" onClick={() => handleGenerateRecap('Episch')} disabled={generatingRecap || sessions.length === 0}>Episch</button>
+                <button type="button" className="log-recap-btn" onClick={() => handleGenerateRecap('NPC-Perspektive')} disabled={generatingRecap || sessions.length === 0}>NPC</button>
+              </div>
+              {generatingRecap && <div className="log-generating">KI generiert…</div>}
+            </div>
+          </aside>
+
+          {/* Session detail */}
+          <main className="log-main">
+            {sessionEdit ? (
+              <div className="log-editor">
+                <div className="log-editor-header">
+                  <h2 className="log-section-title">{sessionEdit.id ? `Session #${sessionEdit.session_number}` : 'Neue Session'}</h2>
+                  <div className="log-editor-actions">
+                    {sessionEdit.id && <button type="button" className="log-btn log-btn--danger" onClick={handleDeleteSession}>Löschen</button>}
+                    <button type="button" className="log-btn log-btn--primary" onClick={handleSaveSession} disabled={savingSession}>
+                      {savingSession ? 'Speichere…' : 'Speichern'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="log-editor-form">
+                  <div className="log-field-row">
+                    <div className="log-field">
+                      <label className="log-label">Session #</label>
+                      <input className="log-input log-input--small" type="number" min={1} value={sessionEdit.session_number || ''} onChange={e => setSessionEdit(d => ({ ...d, session_number: Number(e.target.value) }))} />
+                    </div>
+                    <div className="log-field">
+                      <label className="log-label">Datum</label>
+                      <input className="log-input" type="date" value={sessionEdit.date || ''} onChange={e => setSessionEdit(d => ({ ...d, date: e.target.value }))} />
+                    </div>
+                  </div>
+
+                  <div className="log-field">
+                    <label className="log-label">Anwesende Spieler (kommagetrennt)</label>
+                    <input
+                      className="log-input"
+                      value={Array.isArray(sessionEdit.players_present) ? sessionEdit.players_present.join(', ') : ''}
+                      onChange={e => setSessionEdit(d => ({ ...d, players_present: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }))}
+                      placeholder="Anna, Bob, Carol…"
+                    />
+                  </div>
+
+                  <div className="log-field">
+                    <label className="log-label">Zusammenfassung</label>
+                    <textarea className="log-textarea" rows={5} value={sessionEdit.summary || ''} onChange={e => setSessionEdit(d => ({ ...d, summary: e.target.value }))} placeholder="Was ist passiert?" />
+                  </div>
+
+                  <div className="log-field">
+                    <label className="log-label">Wichtige Entscheidungen</label>
+                    <textarea className="log-textarea" rows={3} value={sessionEdit.decisions || ''} onChange={e => setSessionEdit(d => ({ ...d, decisions: e.target.value }))} placeholder="Welche Entscheidungen haben die Spieler getroffen?" />
+                  </div>
+
+                  <div className="log-field">
+                    <label className="log-label">Cliffhanger</label>
+                    <textarea className="log-textarea" rows={2} value={sessionEdit.cliffhanger || ''} onChange={e => setSessionEdit(d => ({ ...d, cliffhanger: e.target.value }))} placeholder="Womit endet die Session?" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="log-placeholder">
+                <div className="log-placeholder-icon">📋</div>
+                <p>Wähle eine Session aus oder erstelle eine neue.</p>
+              </div>
+            )}
+          </main>
+        </div>
+      ) : (
+        <div className="log-body">
+          {/* Notes sidebar */}
+          <aside className="log-sidebar">
+            <div className="log-sidebar-header">
+              <span>Ordner</span>
+              <button type="button" className="log-add-btn" onClick={handleNewFolder}>+</button>
+            </div>
+            <div className="log-folder-list">
+              <button type="button" className={`log-folder-item ${activeFolder === null ? 'is-active' : ''}`} onClick={() => setActiveFolder(null)}>
+                📁 Alle Notizen
+              </button>
+              {folders.map(folder => (
+                <button key={folder} type="button" className={`log-folder-item ${activeFolder === folder ? 'is-active' : ''}`} onClick={() => setActiveFolder(folder)}>
+                  📁 {folder}
+                </button>
+              ))}
+            </div>
+
+            <div className="log-notes-section">
+              <div className="log-sidebar-header">
+                <span>Notizen</span>
+                <button type="button" className="log-add-btn" onClick={handleNewNote}>+</button>
+              </div>
+              <div className="log-search-row">
+                <input className="log-search" placeholder="Suchen…" value={noteSearch} onChange={e => setNoteSearch(e.target.value)} />
+              </div>
+              <div className="log-note-list">
+                {notes.map(note => (
+                  <button
+                    key={note.id}
+                    type="button"
+                    className={`log-note-item ${note.id === selectedNoteId ? 'is-selected' : ''}`}
+                    onClick={() => setSelectedNoteId(note.id)}
+                  >
+                    <span className="log-note-title">{note.title || '(unbenannt)'}</span>
+                    <span className="log-note-folder">{note.folder}</span>
+                  </button>
+                ))}
+                {notes.length === 0 && <div className="log-empty">Keine Notizen.</div>}
+              </div>
+            </div>
+          </aside>
+
+          {/* Note editor */}
+          <main className="log-main">
+            {noteEdit ? (
+              <div className="log-editor">
+                <div className="log-editor-header">
+                  <h2 className="log-section-title">{noteEdit.id ? 'Notiz bearbeiten' : 'Neue Notiz'}</h2>
+                  <div className="log-editor-actions">
+                    <button type="button" className={`log-btn ${notePreview ? 'log-btn--active' : ''}`} onClick={() => setNotePreview(p => !p)}>
+                      {notePreview ? 'Bearbeiten' : 'Vorschau'}
+                    </button>
+                    {noteEdit.id && <button type="button" className="log-btn log-btn--danger" onClick={handleDeleteNote}>Löschen</button>}
+                    <button type="button" className="log-btn log-btn--primary" onClick={handleSaveNote} disabled={savingNote}>
+                      {savingNote ? 'Speichere…' : 'Speichern'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="log-editor-form">
+                  <div className="log-field-row">
+                    <div className="log-field" style={{ flex: 2 }}>
+                      <label className="log-label">Titel</label>
+                      <input className="log-input" value={noteEdit.title || ''} onChange={e => setNoteEdit(d => ({ ...d, title: e.target.value }))} placeholder="Notizname…" />
+                    </div>
+                    <div className="log-field">
+                      <label className="log-label">Ordner</label>
+                      <input className="log-input" list="note-folders" value={noteEdit.folder || 'Allgemein'} onChange={e => setNoteEdit(d => ({ ...d, folder: e.target.value }))} />
+                      <datalist id="note-folders">
+                        {folders.map(f => <option key={f} value={f} />)}
+                      </datalist>
+                    </div>
+                  </div>
+
+                  {notePreview ? (
+                    <div className="log-preview">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{noteEdit.content || '*Kein Inhalt*'}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    <div className="log-field">
+                      <label className="log-label">Inhalt (Markdown)</label>
+                      <textarea
+                        className="log-textarea log-textarea--tall"
+                        value={noteEdit.content || ''}
+                        onChange={e => setNoteEdit(d => ({ ...d, content: e.target.value }))}
+                        placeholder="# Titel&#10;&#10;Notizinhalt…"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="log-placeholder">
+                <div className="log-placeholder-icon">📝</div>
+                <p>Wähle eine Notiz aus oder erstelle eine neue.</p>
+              </div>
+            )}
+          </main>
+        </div>
+      )}
     </section>
   );
 }
-

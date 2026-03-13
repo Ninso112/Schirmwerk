@@ -9,6 +9,9 @@ import MapTab from './MapTab.jsx';
 import LogTab from './LogTab.jsx';
 import SettingsDialog from './SettingsDialog.jsx';
 import ConfirmToolDialog from './ConfirmToolDialog.jsx';
+import CombatTracker from './CombatTracker.jsx';
+import CampaignDialog from './CampaignDialog.jsx';
+import Toast from './Toast.jsx';
 
 const TABS = [
   { id: 'story', label: 'Story', icon: '📖' },
@@ -18,6 +21,8 @@ const TABS = [
   { id: 'map', label: 'Karte', icon: '🗺️' },
   { id: 'log', label: 'Log', icon: '📝' },
 ];
+
+const TAB_IDS = TABS.map(t => t.id);
 
 function renderActiveTab(id) {
   switch (id) {
@@ -43,16 +48,44 @@ export default function App() {
   const [chatCollapsed, setChatCollapsed] = useState(false);
   const [chatWidth, setChatWidth] = useState(360);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [combatOpen, setCombatOpen] = useState(false);
+  const [campaignOpen, setCampaignOpen] = useState(false);
+  const [activeCampaign, setActiveCampaign] = useState('default');
 
   const handleToggleChat = useCallback(() => {
     setChatCollapsed((prev) => !prev);
   }, []);
 
+  // IPC listeners for menu events
   useEffect(() => {
     const api = window?.electron?.ipc;
     if (!api?.on) return;
-    const off = api.on('app:openSettings', () => setSettingsOpen(true));
-    return () => off?.();
+    const offs = [
+      api.on('app:openSettings', () => setSettingsOpen(true)),
+      api.on('campaign:new', () => setCampaignOpen(true)),
+      api.on('campaign:open', () => setCampaignOpen(true)),
+      api.on('campaign:switched', (name) => setActiveCampaign(name)),
+    ];
+    return () => offs.forEach(off => off?.());
+  }, []);
+
+  // Keyboard shortcuts: Ctrl+1-6 for tabs, Ctrl+K for combat
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      const num = parseInt(e.key, 10);
+      if (num >= 1 && num <= 6) {
+        e.preventDefault();
+        setActiveTab(TAB_IDS[num - 1]);
+        return;
+      }
+      if (e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        setCombatOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const handleResizeStart = useCallback(
@@ -85,11 +118,29 @@ export default function App() {
         <div className="app-header-row">
           <div>
             <div className="app-header-title">Schirmwerk</div>
-            <div className="app-header-subtitle">HTBAH Spielleitungs-Assistent (Basislayout)</div>
+            <div className="app-header-subtitle">HTBAH Spielleitungs-Assistent</div>
           </div>
-          <button type="button" className="app-header-button" onClick={() => setSettingsOpen(true)}>
-            Einstellungen
-          </button>
+          <div className="app-header-actions">
+            <button
+              type="button"
+              className="app-header-button app-header-button--combat"
+              onClick={() => setCombatOpen(true)}
+              title="Kampf-Tracker öffnen (Ctrl+K)"
+            >
+              ⚔️ Kampf
+            </button>
+            <button
+              type="button"
+              className="app-header-button"
+              onClick={() => setCampaignOpen(true)}
+              title={`Aktive Kampagne: ${activeCampaign}`}
+            >
+              📁 {activeCampaign}
+            </button>
+            <button type="button" className="app-header-button" onClick={() => setSettingsOpen(true)}>
+              Einstellungen
+            </button>
+          </div>
         </div>
       </header>
 
@@ -115,8 +166,14 @@ export default function App() {
       </div>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <CampaignDialog
+        open={campaignOpen}
+        onClose={() => setCampaignOpen(false)}
+        onSwitch={setActiveCampaign}
+      />
       <ConfirmToolDialog />
+      <CombatTracker open={combatOpen} onClose={() => setCombatOpen(false)} />
+      <Toast />
     </div>
   );
 }
-

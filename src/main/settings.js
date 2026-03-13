@@ -15,6 +15,14 @@ const DEFAULT_SETTINGS = {
     maxTokens: 4096,
     apiKeyEncrypted: '',
     apiKeyEncryption: '',
+    apiBackend: 'openrouter',
+    ollamaEndpoint: 'http://localhost:11434',
+  },
+  systemPrompt: '',
+  useCustomPrompt: false,
+  ui: {
+    theme: 'dark',
+    fontSize: 13,
   },
 };
 
@@ -44,11 +52,22 @@ function normalizeSettings(raw) {
   next.api.model = typeof api.model === 'string' && api.model.trim() ? api.model.trim() : next.api.model;
   next.api.temperature = normalizeNumber(api.temperature, next.api.temperature, { min: 0, max: 1 });
   next.api.maxTokens = Math.round(normalizeNumber(api.maxTokens, next.api.maxTokens, { min: 1, max: 200000 }));
+  next.api.apiBackend = api.apiBackend === 'ollama' ? 'ollama' : 'openrouter';
+  next.api.ollamaEndpoint = typeof api.ollamaEndpoint === 'string' && api.ollamaEndpoint.trim() ? api.ollamaEndpoint.trim() : next.api.ollamaEndpoint;
 
   next.api.apiKeyEncrypted =
     typeof api.apiKeyEncrypted === 'string' ? api.apiKeyEncrypted : typeof api.apiKey === 'string' ? api.apiKey : '';
   next.api.apiKeyEncryption =
     typeof api.apiKeyEncryption === 'string' ? api.apiKeyEncryption : typeof api.apiKeyEnc === 'string' ? api.apiKeyEnc : '';
+
+  next.systemPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : '';
+  next.useCustomPrompt = Boolean(raw.useCustomPrompt);
+
+  const ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
+  next.ui = {
+    theme: typeof ui.theme === 'string' ? ui.theme : 'dark',
+    fontSize: normalizeNumber(ui.fontSize, 13, { min: 11, max: 18 }),
+  };
 
   next.version = SETTINGS_VERSION;
   return next;
@@ -167,6 +186,8 @@ export function getSettings() {
       model: cachedSettings.api.model,
       temperature: cachedSettings.api.temperature,
       maxTokens: cachedSettings.api.maxTokens,
+      apiBackend: cachedSettings.api.apiBackend || 'openrouter',
+      ollamaEndpoint: cachedSettings.api.ollamaEndpoint || 'http://localhost:11434',
     },
   };
 }
@@ -179,7 +200,12 @@ export function getPublicSettings() {
       temperature: cachedSettings.api.temperature,
       maxTokens: cachedSettings.api.maxTokens,
       encryption: cachedSettings.api.apiKeyEncryption || (safeStorage?.isEncryptionAvailable?.() ? 'safeStorage' : 'local'),
+      apiBackend: cachedSettings.api.apiBackend || 'openrouter',
+      ollamaEndpoint: cachedSettings.api.ollamaEndpoint || 'http://localhost:11434',
     },
+    systemPrompt: cachedSettings.systemPrompt || '',
+    useCustomPrompt: cachedSettings.useCustomPrompt || false,
+    ui: cachedSettings.ui || { theme: 'dark', fontSize: 13 },
   };
 }
 
@@ -191,6 +217,8 @@ export async function saveSettings(next) {
   const model = typeof api.model === 'string' && api.model.trim() ? api.model.trim() : current.api.model;
   const temperature = normalizeNumber(api.temperature, current.api.temperature, { min: 0, max: 1 });
   const maxTokens = Math.round(normalizeNumber(api.maxTokens, current.api.maxTokens, { min: 1, max: 200000 }));
+  const apiBackend = api.apiBackend === 'ollama' ? 'ollama' : (api.apiBackend === 'openrouter' ? 'openrouter' : current.api.apiBackend);
+  const ollamaEndpoint = typeof api.ollamaEndpoint === 'string' && api.ollamaEndpoint.trim() ? api.ollamaEndpoint.trim() : current.api.ollamaEndpoint;
 
   const apiKeyCandidate = typeof api.apiKey === 'string' ? api.apiKey : typeof api.apiKeyPlaintext === 'string' ? api.apiKeyPlaintext : null;
   const apiKey =
@@ -216,6 +244,11 @@ export async function saveSettings(next) {
     }
   }
 
+  // Preserve non-API settings
+  const systemPrompt = typeof input.systemPrompt === 'string' ? input.systemPrompt : (cachedSettings.systemPrompt || '');
+  const useCustomPrompt = input.useCustomPrompt !== undefined ? Boolean(input.useCustomPrompt) : (cachedSettings.useCustomPrompt || false);
+  const ui = input.ui && typeof input.ui === 'object' ? input.ui : (cachedSettings.ui || { theme: 'dark', fontSize: 13 });
+
   cachedApiKey = apiKey;
   cachedSettings = {
     version: SETTINGS_VERSION,
@@ -225,7 +258,12 @@ export async function saveSettings(next) {
       maxTokens,
       apiKeyEncrypted,
       apiKeyEncryption,
+      apiBackend,
+      ollamaEndpoint,
     },
+    systemPrompt,
+    useCustomPrompt,
+    ui,
   };
 
   const configPath = getConfigPath();

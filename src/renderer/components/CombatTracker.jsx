@@ -1,0 +1,276 @@
+import React, { useState, useEffect, useCallback } from 'react';
+
+const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
+const STATUS_ICONS = { Vergiftet: '☠️', Betäubt: '💫', Blutend: '🩸', Verlangsamt: '🐢', Geblendet: '👁️' };
+
+function rollD10() { return Math.floor(Math.random() * 10) + 1; }
+
+export default function CombatTracker({ open, onClose }) {
+  const [phase, setPhase] = useState('setup'); // 'setup' | 'combat'
+  const [characters, setCharacters] = useState([]);
+  const [npcs, setNpcs] = useState([]);
+  const [participants, setParticipants] = useState([]);
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
+  const [round, setRound] = useState(1);
+  const [combatLog, setCombatLog] = useState([]);
+
+  const ipc = window?.electron?.ipc;
+
+  useEffect(() => {
+    if (!open || !ipc?.invoke) return;
+    Promise.all([
+      ipc.invoke('characters:getAll').catch(() => []),
+      ipc.invoke('npcs:getAll').catch(() => []),
+    ]).then(([chars, npcList]) => {
+      setCharacters(chars || []);
+      setNpcs(npcList || []);
+    });
+  }, [open, ipc]);
+
+  const addParticipant = useCallback((entity, isPlayer) => {
+    const existing = participants.find(p => p.id === entity.id && p.isPlayer === isPlayer);
+    if (existing) return;
+    setParticipants(prev => [...prev, {
+      id: entity.id,
+      isPlayer,
+      name: entity.name,
+      hp_current: entity.hp_current,
+      hp_max: entity.hp_max,
+      initiative: 0,
+      statusEffects: [],
+    }]);
+  }, [participants]);
+
+  const removeParticipant = useCallback((key) => {
+    setParticipants(prev => prev.filter(p => `${p.isPlayer}-${p.id}` !== key));
+  }, []);
+
+  const handleRollInitiative = useCallback((key) => {
+    const roll = rollD10();
+    setParticipants(prev => prev.map(p =>
+      `${p.isPlayer}-${p.id}` === key ? { ...p, initiative: roll } : p
+    ));
+  }, []);
+
+  const handleSetInitiative = useCallback((key, value) => {
+    setParticipants(prev => prev.map(p =>
+      `${p.isPlayer}-${p.id}` === key ? { ...p, initiative: Number(value) } : p
+    ));
+  }, []);
+
+  const startCombat = useCallback(() => {
+    if (participants.length === 0) return;
+    const sorted = [...participants].sort((a, b) => b.initiative - a.initiative);
+    setParticipants(sorted);
+    setCurrentTurnIndex(0);
+    setRound(1);
+    setCombatLog([`⚔️ Kampf beginnt! Runde 1`]);
+    setPhase('combat');
+  }, [participants]);
+
+  const nextTurn = useCallback(() => {
+    const nextIdx = (currentTurnIndex + 1) % participants.length;
+    if (nextIdx === 0) {
+      setRound(r => r + 1);
+      setCombatLog(prev => [...prev, `--- Runde ${round + 1} ---`]);
+    }
+    setCurrentTurnIndex(nextIdx);
+    const next = participants[nextIdx];
+    setCombatLog(prev => [...prev, `➡️ ${next?.name} ist dran`]);
+  }, [currentTurnIndex, participants, round]);
+
+  const changeHp = useCallback((key, delta) => {
+    let logEntry = '';
+    setParticipants(prev => prev.map(p => {
+      if (`${p.isPlayer}-${p.id}` !== key) return p;
+      const newHp = Math.max(0, Math.min(p.hp_max, p.hp_current + delta));
+      logEntry = `${p.name}: LP ${p.hp_current} → ${newHp} (${delta > 0 ? '+' : ''}${delta})`;
+      return { ...p, hp_current: newHp };
+    }));
+    if (logEntry) setCombatLog(prev => [...prev, logEntry]);
+  }, []);
+
+  const toggleStatus = useCallback((key, effect) => {
+    setParticipants(prev => prev.map(p => {
+      if (`${p.isPlayer}-${p.id}` !== key) return p;
+      const has = p.statusEffects.includes(effect);
+      return { ...p, statusEffects: has ? p.statusEffects.filter(e => e !== effect) : [...p.statusEffects, effect] };
+    }));
+  }, []);
+
+  const endCombat = useCallback(async () => {
+    // Persist HP changes back to DB
+    if (ipc?.invoke) {
+      for (const p of participants) {
+        if (p.isPlayer) {
+          await ipc.invoke('characters:update', { id: p.id, data: { hp_current: p.hp_current } }).catch(() => {});
+        } else {
+          await ipc.invoke('npcs:update', { id: p.id, data: { hp_current: p.hp_current } }).catch(() => {});
+        }
+      }
+    }
+    setPhase('setup');
+    setParticipants([]);
+    setRound(1);
+    setCombatLog([]);
+    setCurrentTurnIndex(0);
+    onClose?.();
+  }, [participants, ipc, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="combat-overlay" role="dialog" aria-modal="true" aria-label="Kampf-Tracker">
+      <div className="combat-dialog">
+        <header className="combat-header">
+          <div className="combat-title-row">
+            <h2 className="combat-title">⚔️ Kampf-Tracker</h2>
+            {phase === 'combat' && <div className="combat-round-badge">Runde {round}</div>}
+          </div>
+          <button type="button" className="combat-close" onClick={onClose} aria-label="Schließen">✕</button>
+        </header>
+
+        {phase === 'setup' ? (
+          <div className="combat-setup">
+            <div className="combat-setup-cols">
+              {/* Participant selection */}
+              <div className="combat-selector">
+                <div className="combat-selector-title">Charaktere</div>
+                {characters.map(char => (
+                  <button
+                    key={char.id}
+                    type="button"
+                    className={`combat-selector-item ${participants.find(p => p.id === char.id && p.isPlayer) ? 'is-selected' : ''}`}
+                    onClick={() => participants.find(p => p.id === char.id && p.isPlayer) ? removeParticipant(`true-${char.id}`) : addParticipant(char, true)}
+                  >
+                    👤 {char.name} (LP {char.hp_current}/{char.hp_max})
+                  </button>
+                ))}
+                {characters.length === 0 && <div className="combat-empty">Keine Charaktere.</div>}
+              </div>
+
+              <div className="combat-selector">
+                <div className="combat-selector-title">NPCs / Gegner</div>
+                {npcs.map(npc => (
+                  <button
+                    key={npc.id}
+                    type="button"
+                    className={`combat-selector-item ${participants.find(p => p.id === npc.id && !p.isPlayer) ? 'is-selected' : ''}`}
+                    onClick={() => participants.find(p => p.id === npc.id && !p.isPlayer) ? removeParticipant(`false-${npc.id}`) : addParticipant(npc, false)}
+                  >
+                    ⚔️ {npc.name} (LP {npc.hp_current}/{npc.hp_max})
+                  </button>
+                ))}
+                {npcs.length === 0 && <div className="combat-empty">Keine NPCs.</div>}
+              </div>
+
+              {/* Initiative */}
+              <div className="combat-initiative-setup">
+                <div className="combat-selector-title">Initiative</div>
+                {participants.map(p => {
+                  const key = `${p.isPlayer}-${p.id}`;
+                  return (
+                    <div key={key} className="combat-init-row">
+                      <span className="combat-init-name">{p.name}</span>
+                      <input
+                        type="number"
+                        className="combat-init-input"
+                        value={p.initiative}
+                        onChange={e => handleSetInitiative(key, e.target.value)}
+                        min={0}
+                        max={20}
+                      />
+                      <button type="button" className="combat-init-roll" onClick={() => handleRollInitiative(key)} title="W10 würfeln">🎲</button>
+                      <button type="button" className="combat-init-remove" onClick={() => removeParticipant(key)}>✕</button>
+                    </div>
+                  );
+                })}
+                {participants.length === 0 && <div className="combat-empty">Wähle links Teilnehmer aus.</div>}
+              </div>
+            </div>
+
+            <div className="combat-setup-footer">
+              <button type="button" className="combat-btn" onClick={onClose}>Abbrechen</button>
+              <button type="button" className="combat-btn combat-btn--primary" onClick={startCombat} disabled={participants.length === 0}>
+                ⚔️ Kampf starten!
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="combat-active">
+            <div className="combat-active-cols">
+              {/* Initiative list */}
+              <div className="combat-initiative-list">
+                {participants.map((p, idx) => {
+                  const key = `${p.isPlayer}-${p.id}`;
+                  const isActive = idx === currentTurnIndex;
+                  const hpPct = p.hp_max > 0 ? (p.hp_current / p.hp_max) * 100 : 0;
+                  const hpColor = hpPct > 60 ? '#2ecc71' : hpPct > 30 ? '#f39c12' : '#e74c3c';
+
+                  return (
+                    <div key={key} className={`combat-participant ${isActive ? 'is-active' : ''} ${p.hp_current <= 0 ? 'is-dead' : ''}`}>
+                      <div className="combat-participant-header">
+                        <div className="combat-participant-name">
+                          {isActive && <span className="combat-active-arrow">▶ </span>}
+                          {p.isPlayer ? '👤' : '⚔️'} {p.name}
+                          {p.hp_current <= 0 && <span className="combat-dead-badge"> ☠️ KO</span>}
+                        </div>
+                        <div className="combat-participant-init">Ini: {p.initiative}</div>
+                      </div>
+
+                      <div className="combat-hp-row">
+                        <div className="combat-hp-bar">
+                          <div className="combat-hp-fill" style={{ width: `${hpPct}%`, background: hpColor }} />
+                        </div>
+                        <span className="combat-hp-text">{p.hp_current}/{p.hp_max} LP</span>
+                      </div>
+
+                      <div className="combat-hp-controls">
+                        <button type="button" className="combat-hp-btn combat-hp-btn--heal" onClick={() => changeHp(key, 1)} title="+1 LP">+1</button>
+                        <button type="button" className="combat-hp-btn combat-hp-btn--heal" onClick={() => changeHp(key, 5)} title="+5 LP">+5</button>
+                        <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHp(key, -1)} title="-1 LP">-1</button>
+                        <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHp(key, -5)} title="-5 LP">-5</button>
+                        <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHp(key, -10)} title="-10 LP">-10</button>
+                      </div>
+
+                      <div className="combat-status-effects">
+                        {STATUS_EFFECTS.map(effect => (
+                          <button
+                            key={effect}
+                            type="button"
+                            className={`combat-status-btn ${p.statusEffects.includes(effect) ? 'is-active' : ''}`}
+                            onClick={() => toggleStatus(key, effect)}
+                            title={effect}
+                          >
+                            {STATUS_ICONS[effect]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Combat log */}
+              <div className="combat-log">
+                <div className="combat-log-title">Kampf-Log</div>
+                <div className="combat-log-entries">
+                  {combatLog.map((entry, idx) => (
+                    <div key={idx} className="combat-log-entry">{entry}</div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="combat-active-footer">
+              <button type="button" className="combat-btn combat-btn--danger" onClick={endCombat}>Kampf beenden & LP speichern</button>
+              <button type="button" className="combat-btn combat-btn--primary" onClick={nextTurn}>
+                Nächster Zug ➡
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

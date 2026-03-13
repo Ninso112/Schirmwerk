@@ -3,11 +3,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
   { value: 'openai/gpt-4o-mini', label: 'GPT-4o mini (OpenAI)' },
-  { value: 'anthropic/claude-4-sonnet', label: 'Claude 4 Sonnet (Anthropic)' },
+  { value: 'anthropic/claude-sonnet-4-6', label: 'Claude Sonnet 4.6 (Anthropic)' },
   { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet (Anthropic)' },
   { value: 'meta-llama/llama-3.1-70b-instruct', label: 'Llama 3.1 70B Instruct (Meta)' },
   { value: 'mistralai/mistral-large', label: 'Mistral Large (Mistral)' },
 ];
+
+const DEFAULT_SYSTEM_PROMPT_HINT = `Verfügbare Variablen:
+{{characters}} — Spielercharaktere
+{{npcs}} — NPCs
+{{current_scene}} — Aktive Szene
+{{location}} — Aktueller Ort
+{{rules}} — HTBAH-Regelwerk`;
 
 function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
@@ -19,19 +26,30 @@ export default function SettingsDialog({ open, onClose }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
+  // API tab
   const [apiKey, setApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [apiKeyPresent, setApiKeyPresent] = useState(false);
-
   const [model, setModel] = useState(MODEL_OPTIONS[1]?.value ?? 'openai/gpt-4o-mini');
   const [temperature, setTemperature] = useState(0.7);
   const [maxTokens, setMaxTokens] = useState(4096);
+  const [testResult, setTestResult] = useState(null);
+  const [apiBackend, setApiBackend] = useState('openrouter');
+  const [ollamaEndpoint, setOllamaEndpoint] = useState('http://localhost:11434');
+  const [ollamaModels, setOllamaModels] = useState([]);
+  const [loadingOllamaModels, setLoadingOllamaModels] = useState(false);
+
+  // System-Prompt tab
+  const [customSystemPrompt, setCustomSystemPrompt] = useState('');
+  const [useCustomPrompt, setUseCustomPrompt] = useState(false);
+
+  // Darstellung tab
+  const [theme, setTheme] = useState('dark');
+  const [fontSize, setFontSize] = useState(13);
 
   const [status, setStatus] = useState('');
-  const [testResult, setTestResult] = useState(null);
 
   const ipc = window?.electron?.ipc;
-
   const canInteract = useMemo(() => Boolean(ipc?.invoke), [ipc]);
 
   const load = useCallback(async () => {
@@ -56,13 +74,30 @@ export default function SettingsDialog({ open, onClose }) {
       setMaxTokens(
         typeof api.maxTokens === 'number' && Number.isFinite(api.maxTokens) ? Math.max(1, Math.round(api.maxTokens)) : 4096,
       );
+
+      // Load backend settings
+      setApiBackend(api.apiBackend || 'openrouter');
+      setOllamaEndpoint(api.ollamaEndpoint || 'http://localhost:11434');
+
+      // Load custom system prompt
+      if (res?.systemPrompt !== undefined) {
+        setCustomSystemPrompt(res.systemPrompt || '');
+        setUseCustomPrompt(Boolean(res.useCustomPrompt));
+      }
+
+      // Load theme
+      if (res?.ui) {
+        setTheme(res.ui.theme || 'dark');
+        setFontSize(res.ui.fontSize || 13);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setStatus(`Konnte Einstellungen nicht laden: ${message}`);
     } finally {
       setLoading(false);
     }
-  }, [ipc, model]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ipc]);
 
   useEffect(() => {
     if (!open) return;
@@ -78,6 +113,16 @@ export default function SettingsDialog({ open, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
+  // Apply theme
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  // Apply font size
+  useEffect(() => {
+    document.documentElement.style.setProperty('--font-size-base', `${fontSize}px`);
+  }, [fontSize]);
+
   const handleSave = useCallback(async () => {
     if (!ipc?.invoke) return;
     setSaving(true);
@@ -91,7 +136,12 @@ export default function SettingsDialog({ open, onClose }) {
           model,
           temperature,
           maxTokens,
+          apiBackend,
+          ollamaEndpoint,
         },
+        systemPrompt: customSystemPrompt,
+        useCustomPrompt,
+        ui: { theme, fontSize },
       };
 
       const res = await ipc.invoke('settings:set', payload);
@@ -105,7 +155,25 @@ export default function SettingsDialog({ open, onClose }) {
     } finally {
       setSaving(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature]);
+  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, fontSize, apiBackend, ollamaEndpoint]);
+
+  const handleLoadOllamaModels = useCallback(async () => {
+    if (!ipc?.invoke) return;
+    setLoadingOllamaModels(true);
+    setStatus('');
+    try {
+      const models = await ipc.invoke('settings:getOllamaModels', ollamaEndpoint);
+      setOllamaModels(Array.isArray(models) ? models : []);
+      if (models?.length > 0 && !models.includes(model)) {
+        setModel(models[0]);
+      }
+      setStatus(`${models?.length ?? 0} Ollama-Modelle gefunden.`);
+    } catch (err) {
+      setStatus(`Ollama-Verbindung fehlgeschlagen: ${err.message}`);
+    } finally {
+      setLoadingOllamaModels(false);
+    }
+  }, [ipc, ollamaEndpoint, model]);
 
   const handleTest = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -119,6 +187,8 @@ export default function SettingsDialog({ open, onClose }) {
         model,
         temperature,
         maxTokens,
+        apiBackend,
+        ollamaEndpoint,
       });
       setTestResult(res);
       setStatus('Verbindung erfolgreich.');
@@ -129,7 +199,7 @@ export default function SettingsDialog({ open, onClose }) {
     } finally {
       setTesting(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature]);
+  }, [apiKey, ipc, maxTokens, model, temperature, apiBackend, ollamaEndpoint]);
 
   if (!open) return null;
 
@@ -154,49 +224,112 @@ export default function SettingsDialog({ open, onClose }) {
 
         <div className="settings-body">
           <nav className="settings-tabs" aria-label="Settings Tabs">
-            <button
-              type="button"
-              className={`settings-tab ${activeTab === 'api' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('api')}
-            >
-              API-Konfiguration
-            </button>
+            {[
+              { id: 'api', label: 'API' },
+              { id: 'prompt', label: 'System-Prompt' },
+              { id: 'ui', label: 'Darstellung' },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`settings-tab ${activeTab === tab.id ? 'is-active' : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </nav>
 
           <section className="settings-panel">
             {activeTab === 'api' && (
               <div className="settings-form">
                 <div className="settings-field">
-                  <label className="settings-label" htmlFor="api-key">
-                    OpenRouter API-Key
-                  </label>
-                  <div className="settings-row">
-                    <input
-                      id="api-key"
-                      className="settings-input"
-                      type={showApiKey ? 'text' : 'password'}
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                      placeholder={apiKeyPresent ? '•••••••• (gespeichert)' : 'sk-or-v1…'}
-                      autoComplete="off"
-                      spellCheck={false}
-                      disabled={!canInteract || loading || saving}
-                    />
-                    <button
-                      type="button"
-                      className="settings-button"
-                      onClick={() => setShowApiKey((p) => !p)}
-                      disabled={!canInteract || loading || saving}
-                    >
-                      {showApiKey ? 'Verbergen' : 'Anzeigen'}
-                    </button>
-                  </div>
-                  <div className="settings-help">
-                    {apiKeyPresent && !apiKey.trim()
-                      ? 'Ein API-Key ist gespeichert. Leer lassen, um ihn beizubehalten.'
-                      : 'Der Key wird verschlüsselt gespeichert.'}
+                  <label className="settings-label">API-Backend</label>
+                  <div className="settings-theme-row">
+                    <label className="settings-theme-option">
+                      <input
+                        type="radio"
+                        name="apiBackend"
+                        value="openrouter"
+                        checked={apiBackend === 'openrouter'}
+                        onChange={() => setApiBackend('openrouter')}
+                        disabled={!canInteract || loading || saving}
+                      />
+                      <span className="settings-theme-preview">☁️ OpenRouter</span>
+                    </label>
+                    <label className="settings-theme-option">
+                      <input
+                        type="radio"
+                        name="apiBackend"
+                        value="ollama"
+                        checked={apiBackend === 'ollama'}
+                        onChange={() => setApiBackend('ollama')}
+                        disabled={!canInteract || loading || saving}
+                      />
+                      <span className="settings-theme-preview">🦙 Ollama (lokal)</span>
+                    </label>
                   </div>
                 </div>
+
+                {apiBackend === 'ollama' && (
+                  <div className="settings-field">
+                    <label className="settings-label" htmlFor="ollama-endpoint">Ollama-Endpunkt</label>
+                    <div className="settings-row">
+                      <input
+                        id="ollama-endpoint"
+                        className="settings-input"
+                        type="text"
+                        value={ollamaEndpoint}
+                        onChange={e => setOllamaEndpoint(e.target.value)}
+                        placeholder="http://localhost:11434"
+                        disabled={!canInteract || loading || saving}
+                      />
+                      <button
+                        type="button"
+                        className="settings-button"
+                        onClick={handleLoadOllamaModels}
+                        disabled={!canInteract || loading || saving || loadingOllamaModels}
+                      >
+                        {loadingOllamaModels ? 'Lade…' : 'Modelle laden'}
+                      </button>
+                    </div>
+                    <div className="settings-help">Standard: http://localhost:11434 — Ollama muss laufen.</div>
+                  </div>
+                )}
+
+                {apiBackend === 'openrouter' && (
+                  <div className="settings-field">
+                    <label className="settings-label" htmlFor="api-key">
+                      OpenRouter API-Key
+                    </label>
+                    <div className="settings-row">
+                      <input
+                        id="api-key"
+                        className="settings-input"
+                        type={showApiKey ? 'text' : 'password'}
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
+                        placeholder={apiKeyPresent ? '•••••••• (gespeichert)' : 'sk-or-v1…'}
+                        autoComplete="off"
+                        spellCheck={false}
+                        disabled={!canInteract || loading || saving}
+                      />
+                      <button
+                        type="button"
+                        className="settings-button"
+                        onClick={() => setShowApiKey((p) => !p)}
+                        disabled={!canInteract || loading || saving}
+                      >
+                        {showApiKey ? 'Verbergen' : 'Anzeigen'}
+                      </button>
+                    </div>
+                    <div className="settings-help">
+                      {apiKeyPresent && !apiKey.trim()
+                        ? 'Ein API-Key ist gespeichert. Leer lassen, um ihn beizubehalten.'
+                        : 'Der Key wird verschlüsselt gespeichert.'}
+                    </div>
+                  </div>
+                )}
 
                 <div className="settings-field">
                   <label className="settings-label" htmlFor="model">
@@ -209,13 +342,19 @@ export default function SettingsDialog({ open, onClose }) {
                     onChange={(e) => setModel(e.target.value)}
                     disabled={!canInteract || loading || saving}
                   >
-                    {MODEL_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
+                    {apiBackend === 'ollama' ? (
+                      ollamaModels.length > 0
+                        ? ollamaModels.map(m => <option key={m} value={m}>{m}</option>)
+                        : <option value={model}>{model || '— Modelle laden —'}</option>
+                    ) : (
+                      MODEL_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))
+                    )}
                   </select>
-                  <div className="settings-help">Hardcoded-Liste (kann später dynamisch geladen werden).</div>
+                  {apiBackend === 'ollama' && ollamaModels.length === 0 && (
+                    <div className="settings-help">Klicke auf "Modelle laden" um verfügbare Ollama-Modelle abzurufen.</div>
+                  )}
                 </div>
 
                 <div className="settings-field">
@@ -296,6 +435,108 @@ export default function SettingsDialog({ open, onClose }) {
                 )}
               </div>
             )}
+
+            {activeTab === 'prompt' && (
+              <div className="settings-form">
+                <div className="settings-field">
+                  <label className="settings-label">
+                    <input
+                      type="checkbox"
+                      checked={useCustomPrompt}
+                      onChange={e => setUseCustomPrompt(e.target.checked)}
+                      style={{ marginRight: 8 }}
+                    />
+                    Benutzerdefinierten System-Prompt verwenden
+                  </label>
+                  <div className="settings-help">Wenn aktiviert, ersetzt dieser Prompt den Standard-System-Prompt.</div>
+                </div>
+
+                <div className="settings-field">
+                  <label className="settings-label" htmlFor="custom-prompt">System-Prompt</label>
+                  <textarea
+                    id="custom-prompt"
+                    className="settings-textarea"
+                    rows={12}
+                    value={customSystemPrompt}
+                    onChange={e => setCustomSystemPrompt(e.target.value)}
+                    placeholder="Du bist ein Spielleiter-Assistent für das HTBAH-System…"
+                    disabled={!useCustomPrompt}
+                  />
+                </div>
+
+                <div className="settings-field">
+                  <div className="settings-label">Verfügbare Variablen</div>
+                  <pre className="settings-prompt-hint">{DEFAULT_SYSTEM_PROMPT_HINT}</pre>
+                </div>
+
+                <div className="settings-actions">
+                  <button
+                    type="button"
+                    className="settings-button settings-button--secondary"
+                    onClick={() => { setCustomSystemPrompt(''); setUseCustomPrompt(false); }}
+                  >
+                    Zurücksetzen
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-button settings-button--primary"
+                    onClick={handleSave}
+                    disabled={saving}
+                  >
+                    {saving ? 'Speichere…' : 'Speichern'}
+                  </button>
+                </div>
+                {status && <div className="settings-status">{status}</div>}
+              </div>
+            )}
+
+            {activeTab === 'ui' && (
+              <div className="settings-form">
+                <div className="settings-field">
+                  <label className="settings-label">Farbschema</label>
+                  <div className="settings-theme-row">
+                    <label className="settings-theme-option">
+                      <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => setTheme('dark')} />
+                      <span className="settings-theme-preview settings-theme-preview--dark">🌙 Dunkel</span>
+                    </label>
+                    <label className="settings-theme-option">
+                      <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => setTheme('light')} />
+                      <span className="settings-theme-preview settings-theme-preview--light">☀️ Hell</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="settings-field">
+                  <div className="settings-row settings-row--between">
+                    <label className="settings-label" htmlFor="font-size">Schriftgröße</label>
+                    <span className="settings-value">{fontSize}px</span>
+                  </div>
+                  <input
+                    id="font-size"
+                    className="settings-slider"
+                    type="range"
+                    min="11"
+                    max="18"
+                    step="1"
+                    value={fontSize}
+                    onChange={e => setFontSize(Number(e.target.value))}
+                  />
+                  <div className="settings-help">11px – 18px</div>
+                </div>
+
+                <div className="settings-actions">
+                  <button
+                    type="button"
+                    className="settings-button settings-button--primary"
+                    onClick={handleSave}
+                    disabled={saving}
+                  >
+                    {saving ? 'Speichere…' : 'Speichern'}
+                  </button>
+                </div>
+                {status && <div className="settings-status">{status}</div>}
+              </div>
+            )}
           </section>
         </div>
 
@@ -308,4 +549,3 @@ export default function SettingsDialog({ open, onClose }) {
     </div>
   );
 }
-

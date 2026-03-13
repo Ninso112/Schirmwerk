@@ -327,6 +327,74 @@ export const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'create_session_log',
+      description: 'Erstellt einen Session-Log-Eintrag nach einer Spielsitzung.',
+      parameters: {
+        type: 'object',
+        properties: {
+          session_number: { type: 'number', description: 'Session-Nummer' },
+          date: { type: 'string', description: 'Datum im Format YYYY-MM-DD' },
+          summary: { type: 'string', description: 'Zusammenfassung der Session' },
+          decisions: { type: 'string', description: 'Wichtige Entscheidungen der Spieler' },
+          cliffhanger: { type: 'string', description: 'Cliffhanger am Ende der Session' },
+        },
+        required: ['session_number', 'summary'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_session_note',
+      description: 'Fügt eine Notiz zur aktuellen Kampagne hinzu.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Titel der Notiz' },
+          content: { type: 'string', description: 'Inhalt der Notiz (Markdown)' },
+          folder: { type: 'string', description: 'Ordner für die Notiz (Default: Allgemein)' },
+        },
+        required: ['title', 'content'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'link_npc_to_location',
+      description: 'Verknüpft einen NPC mit einem Ort.',
+      parameters: {
+        type: 'object',
+        properties: {
+          npc_name: { type: 'string', description: 'Name des NPCs' },
+          location_name: { type: 'string', description: 'Name des Ortes' },
+        },
+        required: ['npc_name', 'location_name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'generate_recap',
+      description: 'Generiert eine "Was bisher geschah"-Zusammenfassung der letzten Sessions.',
+      parameters: {
+        type: 'object',
+        properties: {
+          style: {
+            type: 'string',
+            enum: ['Neutral', 'Episch', 'NPC-Perspektive'],
+            description: 'Stil der Zusammenfassung',
+          },
+          max_sessions: { type: 'number', description: 'Maximale Anzahl Sessions (Default: 5)' },
+        },
+        required: [],
+      },
+    },
+  },
 ];
 
 // Set der Schreib-Tools die Bestätigung brauchen
@@ -344,6 +412,9 @@ export const WRITE_TOOLS = new Set([
   'add_plot_hook',
   'resolve_plot_hook',
   'create_location',
+  'create_session_log',
+  'add_session_note',
+  'link_npc_to_location',
 ]);
 
 // Menschenlesbare Beschreibung für den Bestätigungsdialog
@@ -375,6 +446,14 @@ export function getToolHumanDescription(name, args) {
       return `Plot-Hook auflösen: "${args.description?.slice(0, 60)}..."`;
     case 'create_location':
       return `Ort "${args.name}" erstellen`;
+    case 'create_session_log':
+      return `Session #${args.session_number} speichern`;
+    case 'add_session_note':
+      return `Notiz "${args.title}" erstellen`;
+    case 'link_npc_to_location':
+      return `NPC "${args.npc_name}" mit Ort "${args.location_name}" verknüpfen`;
+    case 'generate_recap':
+      return `Zusammenfassung im Stil "${args.style || 'Neutral'}" generieren`;
     default:
       return `${name}(${JSON.stringify(args)})`;
   }

@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getSettings } from './settings.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +58,25 @@ export async function initSystemPrompt() {
 
 // Kontext-Objekt → fertiger System-Prompt-String
 export function buildSystemPrompt(context = {}) {
+  // Check if user has a custom system prompt
+  try {
+    const settings = getSettings();
+    if (settings?.useCustomPrompt && settings?.systemPrompt?.trim()) {
+      // Replace template variables in custom prompt
+      let customPrompt = settings.systemPrompt;
+      const chars = context.characters?.map(c => `- ${c.name} (${c.profession || '?'}): LP ${c.hp_current}/${c.hp_max}`).join('\n') || 'Keine Charaktere.';
+      const npcsText = context.npcs?.map(n => `- ${n.name} (${n.role || n.category}): ${n.disposition}`).join('\n') || 'Keine NPCs.';
+      customPrompt = customPrompt
+        .replace('{{characters}}', chars)
+        .replace('{{npcs}}', npcsText)
+        .replace('{{current_scene}}', context.currentScene ? `${context.currentScene.title}: ${context.currentScene.description}` : 'Keine aktive Szene.')
+        .replace('{{location}}', context.location ? `${context.location.name}: ${context.location.description}` : 'Kein Ort.')
+        .replace('{{rules}}', rulesCache ? '[Regelwerk geladen]' : '[Regelwerk nicht verfügbar]');
+      return customPrompt;
+    }
+  } catch {
+    // Fall through to default prompt
+  }
   const rules = rulesCache ?? '';
 
   // Charaktere formatieren
@@ -138,9 +158,9 @@ export function getContextInfo(context = {}) {
   return {
     rulesLoaded: Boolean(rulesCache),
     ruleChars: rulesCache?.length ?? 0,
-    hasCharacters: context.characters != null,
-    hasScene: context.currentScene != null,
-    hasNpcs: context.npcs != null,
+    characters: context.characters ?? [],
+    npcs: context.npcs ?? [],
+    currentScene: context.currentScene ?? null,
     hasLocation: context.location != null,
   };
 }

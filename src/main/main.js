@@ -1,7 +1,7 @@
-import { app, BrowserWindow, Menu, ipcMain } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sendChatMessage } from './api.js';
+import { sendChatMessage, getOllamaModels } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings } from './settings.js';
 import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
 import {
@@ -10,10 +10,16 @@ import {
   getDb,
   getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
   getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
+  getAllStoryScenes, getSceneById, createScene, updateScene, deleteScene,
+  getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook,
+  getAllLocations, getLocationById, createLocation, updateLocation, deleteLocation,
+  getAllSessions, getSessionById, createSession, updateSession, deleteSession,
+  getAllNotes, getNoteById, createNote, updateNote, deleteNote,
   buildContext,
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { executeTool } from './toolExecutor.js';
+import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign } from './filemanager.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -42,14 +48,13 @@ function createAppMenu() {
         {
           label: 'Neue Kampagne',
           click: () => {
-            // Platzhalter-Handler
-            // Später durch echte Kampagnenlogik ersetzen
+            mainWindow?.webContents?.send('campaign:new');
           },
         },
         {
           label: 'Kampagne öffnen',
           click: () => {
-            // Platzhalter-Handler
+            mainWindow?.webContents?.send('campaign:open');
           },
         },
       ],
@@ -72,7 +77,7 @@ function createAppMenu() {
         {
           label: 'Über Schirmwerk',
           click: () => {
-            // Platzhalter-Handler
+            // Platzhalter
           },
         },
       ],
@@ -142,6 +147,9 @@ function registerIpcHandlers() {
         ? input.maxTokens
         : getSettings().api.maxTokens;
 
+    const apiBackend = input.apiBackend || getSettings().api.apiBackend || 'openrouter';
+    const ollamaEndpoint = input.ollamaEndpoint || getSettings().api.ollamaEndpoint || 'http://localhost:11434';
+
     const startedAt = Date.now();
     const result = await sendChatMessage(
       [
@@ -151,7 +159,7 @@ function registerIpcHandlers() {
       model,
       temperature,
       Math.min(maxTokens, 128),
-      { stream: false, apiKey },
+      { stream: false, apiKey, apiBackend, ollamaEndpoint },
     );
     const content = result?.content ?? result ?? '';
 
@@ -163,8 +171,24 @@ function registerIpcHandlers() {
     };
   });
 
+  ipcMain.handle('settings:getOllamaModels', async (_event, endpoint) => {
+    const ep = typeof endpoint === 'string' && endpoint.trim() ? endpoint.trim() : getSettings().api.ollamaEndpoint;
+    return await getOllamaModels(ep);
+  });
+
   ipcMain.handle('chat:getContextInfo', (_event, context) => {
     return getContextInfo(context || {});
+  });
+
+  // --- Dialog handler ---
+  ipcMain.handle('dialog:openFile', async (_e, options = {}) => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: options.title || 'Datei öffnen',
+      filters: options.filters || [{ name: 'Alle Dateien', extensions: ['*'] }],
+      properties: ['openFile'],
+    });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    return result.filePaths[0];
   });
 
   // --- Charakter-Handler ---
@@ -180,6 +204,40 @@ function registerIpcHandlers() {
   ipcMain.handle('npcs:create', (_e, data) => createNpc(data));
   ipcMain.handle('npcs:update', (_e, { id, data }) => updateNpc(id, data));
   ipcMain.handle('npcs:delete', (_e, id) => deleteNpc(id));
+
+  // --- Story-Handler ---
+  ipcMain.handle('story:getAll', (_e, filters) => getAllStoryScenes(filters || {}));
+  ipcMain.handle('story:getById', (_e, id) => getSceneById(id));
+  ipcMain.handle('story:create', (_e, data) => createScene(data));
+  ipcMain.handle('story:update', (_e, { id, data }) => updateScene(id, data));
+  ipcMain.handle('story:delete', (_e, id) => deleteScene(id));
+
+  // --- Plot-Hook-Handler ---
+  ipcMain.handle('plotHooks:getAll', (_e, filters) => getAllPlotHooks(filters || {}));
+  ipcMain.handle('plotHooks:create', (_e, data) => createPlotHook(data));
+  ipcMain.handle('plotHooks:resolve', (_e, id) => resolvePlotHook(id));
+  ipcMain.handle('plotHooks:delete', (_e, id) => deletePlotHook(id));
+
+  // --- Location-Handler ---
+  ipcMain.handle('locations:getAll', (_e, filters) => getAllLocations(filters || {}));
+  ipcMain.handle('locations:getById', (_e, id) => getLocationById(id));
+  ipcMain.handle('locations:create', (_e, data) => createLocation(data));
+  ipcMain.handle('locations:update', (_e, { id, data }) => updateLocation(id, data));
+  ipcMain.handle('locations:delete', (_e, id) => deleteLocation(id));
+
+  // --- Session-Handler ---
+  ipcMain.handle('sessions:getAll', () => getAllSessions());
+  ipcMain.handle('sessions:getById', (_e, id) => getSessionById(id));
+  ipcMain.handle('sessions:create', (_e, data) => createSession(data));
+  ipcMain.handle('sessions:update', (_e, { id, data }) => updateSession(id, data));
+  ipcMain.handle('sessions:delete', (_e, id) => deleteSession(id));
+
+  // --- Notizen-Handler ---
+  ipcMain.handle('notes:getAll', (_e, filters) => getAllNotes(filters || {}));
+  ipcMain.handle('notes:getById', (_e, id) => getNoteById(id));
+  ipcMain.handle('notes:create', (_e, data) => createNote(data));
+  ipcMain.handle('notes:update', (_e, { id, data }) => updateNote(id, data));
+  ipcMain.handle('notes:delete', (_e, id) => deleteNote(id));
 
   // --- Context-Handler ---
   ipcMain.handle('context:build', () => buildContext());
@@ -201,7 +259,6 @@ function registerIpcHandlers() {
         db.prepare(`UPDATE ${entry.entity_type}s SET ${Object.keys(oldVal).map(k => `${k} = ?`).join(', ')} WHERE id = ?`)
           .run(...Object.values(oldVal), entry.entity_id);
       } else if (entry.action === 'delete') {
-        // Wiederherstellung nur für bekannte Tabellen
         const table = entry.entity_type === 'character' ? 'characters' : entry.entity_type === 'npc' ? 'npcs' : null;
         if (table) {
           const cols = Object.keys(oldVal).join(', ');
@@ -213,6 +270,68 @@ function registerIpcHandlers() {
     } catch (e) {
       return { ok: false, message: e.message };
     }
+  });
+
+  // --- Kampagnen-Handler ---
+  ipcMain.handle('campaign:list', async () => listCampaigns());
+
+  ipcMain.handle('campaign:create', async (_e, name) => {
+    const safeName = await createCampaign(name);
+    closeDatabase();
+    initDatabase(safeName);
+    mainWindow?.webContents?.send('campaign:switched', safeName);
+    return safeName;
+  });
+
+  ipcMain.handle('campaign:switch', async (_e, name) => {
+    closeDatabase();
+    initDatabase(name);
+    mainWindow?.webContents?.send('campaign:switched', name);
+    return name;
+  });
+
+  ipcMain.handle('campaign:export', async (_e, campaignName) => {
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Kampagne exportieren',
+      defaultPath: `${campaignName}.db`,
+      filters: [
+        { name: 'Schirmwerk Kampagne', extensions: ['db'] },
+        { name: 'Alle Dateien', extensions: ['*'] },
+      ],
+    });
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true };
+    await exportCampaign(campaignName, result.filePath);
+    return { ok: true, path: result.filePath };
+  });
+
+  ipcMain.handle('campaign:import', async () => {
+    const openResult = await dialog.showOpenDialog(mainWindow, {
+      title: 'Kampagne importieren',
+      filters: [
+        { name: 'Schirmwerk Kampagne', extensions: ['db'] },
+        { name: 'Alle Dateien', extensions: ['*'] },
+      ],
+      properties: ['openFile'],
+    });
+    if (openResult.canceled || openResult.filePaths.length === 0) return { ok: false, canceled: true };
+
+    const srcPath = openResult.filePaths[0];
+    const baseName = path.basename(srcPath, '.db');
+
+    const safeName = await importCampaign(srcPath, baseName);
+    closeDatabase();
+    initDatabase(safeName);
+    mainWindow?.webContents?.send('campaign:switched', safeName);
+    return { ok: true, name: safeName };
+  });
+
+  ipcMain.handle('campaign:delete', async (_e, name) => {
+    // Switch to 'default' before deleting
+    closeDatabase();
+    await deleteCampaign(name);
+    initDatabase('default');
+    mainWindow?.webContents?.send('campaign:switched', 'default');
+    return { ok: true };
   });
 
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
@@ -259,6 +378,8 @@ function registerIpcHandlers() {
       typeof input.apiKey === 'string' && input.apiKey.trim()
         ? input.apiKey.trim()
         : settings.api.apiKey;
+    const apiBackend = settings.api.apiBackend || 'openrouter';
+    const ollamaEndpoint = settings.api.ollamaEndpoint || 'http://localhost:11434';
 
     try {
       const MAX_TOOL_ITERATIONS = 5;
@@ -270,7 +391,7 @@ function registerIpcHandlers() {
         const isLastIteration = iteration >= MAX_TOOL_ITERATIONS;
 
         // Non-streaming call to detect tool_calls
-        const result = await sendChatMessage(conversationMessages, tools, model, temperature, maxTokens, { stream: false, apiKey });
+        const result = await sendChatMessage(conversationMessages, tools, model, temperature, maxTokens, { stream: false, apiKey, apiBackend, ollamaEndpoint });
 
         if (result.tool_calls && result.tool_calls.length > 0 && !isLastIteration) {
           // Add assistant message with tool_calls to conversation
@@ -319,6 +440,8 @@ function registerIpcHandlers() {
           {
             stream: true,
             apiKey,
+            apiBackend,
+            ollamaEndpoint,
             onDelta: (delta) => { event.sender.send('chat:streamChunk', { requestId, delta }); },
           }
         );
@@ -389,5 +512,3 @@ app.on('window-all-closed', () => {
     app.quit();
   }
 });
-
-

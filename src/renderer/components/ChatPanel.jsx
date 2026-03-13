@@ -2,6 +2,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import useChat from '../hooks/useChat.js';
+import ChangelogViewer from './ChangelogViewer.jsx';
+
+const QUICK_PROMPTS = [
+  { icon: '🎭', label: 'Szene', prompt: 'Beschreibe die aktuelle Szene atmosphärisch für die Spieler.' },
+  { icon: '🗣️', label: 'NPC', prompt: 'Lass den wichtigsten NPC der aktuellen Szene sprechen.' },
+  { icon: '⚡', label: 'Encounter', prompt: 'Erstelle einen spannenden Zufallsencounter passend zur aktuellen Szene.' },
+  { icon: '💡', label: 'Hint', prompt: 'Gib einen subtilen Hinweis für die Spieler auf den nächsten Handlungsstrang.' },
+  { icon: '📝', label: 'Zusammenfassung', prompt: 'Fasse die bisherigen Ereignisse kurz zusammen.' },
+  { icon: '🏠', label: 'Ort', prompt: 'Beschreibe den aktuellen Ort detailliert mit Atmosphäre und wichtigen Details.' },
+  { icon: '⚔️', label: 'Gegner', prompt: 'Erstelle einen interessanten Gegner passend zum aktuellen Spiellevel.' },
+];
 
 function formatTimestamp(timestamp) {
   try {
@@ -16,12 +27,12 @@ export default function ChatPanel({ collapsed, onToggle }) {
   const { messages, loading, error, sendMessage } = useChat();
   const [inputValue, setInputValue] = useState('');
   const [contextInfo, setContextInfo] = useState(null);
+  const [changelogOpen, setChangelogOpen] = useState(false);
 
   useEffect(() => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
 
-    // Kontext laden
     const loadContext = async () => {
       try {
         const ctx = await api.invoke('context:build');
@@ -32,7 +43,6 @@ export default function ChatPanel({ collapsed, onToggle }) {
     };
 
     loadContext();
-    // Alle 30 Sekunden aktualisieren (falls Charaktere/NPCs geändert wurden)
     const interval = setInterval(loadContext, 30_000);
     return () => clearInterval(interval);
   }, []);
@@ -50,11 +60,11 @@ export default function ChatPanel({ collapsed, onToggle }) {
     if (!collapsed) scrollToBottom();
   }, [collapsed, messages, loading, scrollToBottom]);
 
-  const handleSend = useCallback(async () => {
-    const content = inputValue;
-    if (!content.trim() || loading) return;
-    setInputValue('');
-    await sendMessage(content);
+  const handleSend = useCallback(async (content) => {
+    const text = content ?? inputValue;
+    if (!text.trim() || loading) return;
+    if (!content) setInputValue('');
+    await sendMessage(text);
     queueMicrotask(() => inputRef.current?.focus());
   }, [inputValue, loading, sendMessage]);
 
@@ -68,6 +78,10 @@ export default function ChatPanel({ collapsed, onToggle }) {
     [handleSend],
   );
 
+  const handleQuickPrompt = useCallback((prompt) => {
+    void handleSend(prompt);
+  }, [handleSend]);
+
   return (
     <aside className={`chat-panel ${collapsed ? 'is-collapsed' : ''}`}>
       <header className="chat-panel-header">
@@ -80,19 +94,29 @@ export default function ChatPanel({ collapsed, onToggle }) {
           {collapsed ? '⮜ Chat öffnen' : '⮞ Chat einklappen'}
         </button>
         {!collapsed && (
-          <div className="chat-panel-title-row">
-            <div className="chat-panel-title">KI-Chat</div>
-            {contextInfo && (
-              <div className="chat-context-indicator" title="Aktiver KI-Kontext">
-                {[
-                  contextInfo.rulesLoaded && '📖 Regelwerk',
-                  `👥 ${contextInfo.characters?.length ?? 0} Chars`,
-                  `⚔️ ${contextInfo.npcs?.length ?? 0} NPCs`,
-                  contextInfo.currentScene && `🎭 ${contextInfo.currentScene.title}`,
-                ].filter(Boolean).join(' · ')}
-              </div>
-            )}
-          </div>
+          <>
+            <div className="chat-panel-title-row">
+              <div className="chat-panel-title">KI-Chat</div>
+              {contextInfo && (
+                <div className="chat-context-indicator" title="Aktiver KI-Kontext">
+                  {[
+                    contextInfo.rulesLoaded && '📖 Regelwerk',
+                    `👥 ${contextInfo.characters?.length ?? 0} Chars`,
+                    `⚔️ ${contextInfo.npcs?.length ?? 0} NPCs`,
+                    contextInfo.currentScene && `🎭 ${contextInfo.currentScene.title}`,
+                  ].filter(Boolean).join(' · ')}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="chat-changelog-btn"
+              onClick={() => setChangelogOpen(true)}
+              title="Änderungsprotokoll anzeigen"
+            >
+              📋
+            </button>
+          </>
         )}
       </header>
 
@@ -153,6 +177,22 @@ export default function ChatPanel({ collapsed, onToggle }) {
             <div ref={endRef} />
           </div>
 
+          {/* Quick-Prompts */}
+          <div className="chat-quick-prompts" aria-label="Schnell-Prompts">
+            {QUICK_PROMPTS.map((qp) => (
+              <button
+                key={qp.label}
+                type="button"
+                className="chat-quick-btn"
+                onClick={() => handleQuickPrompt(qp.prompt)}
+                disabled={loading}
+                title={qp.prompt}
+              >
+                {qp.icon} {qp.label}
+              </button>
+            ))}
+          </div>
+
           <form
             className="chat-composer"
             onSubmit={(e) => {
@@ -186,7 +226,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
           </form>
         </div>
       )}
+      <ChangelogViewer open={changelogOpen} onClose={() => setChangelogOpen(false)} />
     </aside>
   );
 }
-

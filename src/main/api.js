@@ -1,5 +1,13 @@
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
+function getChatUrl(options) {
+  if (options?.apiBackend === 'ollama') {
+    const base = (options?.ollamaEndpoint || 'http://localhost:11434').replace(/\/$/, '');
+    return `${base}/v1/chat/completions`;
+  }
+  return OPENROUTER_URL;
+}
+
 class OpenRouterError extends Error {
   constructor(message, { status = null, retryAfterMs = null, cause = null } = {}) {
     super(message);
@@ -88,16 +96,22 @@ function normalizeMessages(messages) {
     .filter((m) => typeof m.role === 'string' && (typeof m.content === 'string' || Array.isArray(m.tool_calls)));
 }
 
-async function postOpenRouterJson({ apiKey, body, extraHeaders = {}, signal }) {
+async function postChatJson({ apiKey, body, extraHeaders = {}, signal, apiBackend, ollamaEndpoint }) {
+  const url = getChatUrl({ apiBackend, ollamaEndpoint });
+  const isOllama = apiBackend === 'ollama';
+
   const headers = {
-    Authorization: `Bearer ${apiKey}`,
     'Content-Type': 'application/json',
-    'HTTP-Referer': process.env.OPENROUTER_HTTP_REFERER || 'http://localhost',
-    'X-Title': process.env.OPENROUTER_APP_TITLE || 'Schirmwerk',
     ...extraHeaders,
   };
 
-  return fetch(OPENROUTER_URL, {
+  if (!isOllama) {
+    headers['Authorization'] = `Bearer ${apiKey}`;
+    headers['HTTP-Referer'] = process.env.OPENROUTER_HTTP_REFERER || 'http://localhost';
+    headers['X-Title'] = process.env.OPENROUTER_APP_TITLE || 'Schirmwerk';
+  }
+
+  return fetch(url, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
@@ -105,8 +119,8 @@ async function postOpenRouterJson({ apiKey, body, extraHeaders = {}, signal }) {
   });
 }
 
-async function sendNonStreaming({ apiKey, body, signal }) {
-  const response = await postOpenRouterJson({ apiKey, body: { ...body, stream: false }, signal });
+async function sendNonStreaming({ apiKey, body, signal, apiBackend, ollamaEndpoint }) {
+  const response = await postChatJson({ apiKey, body: { ...body, stream: false }, signal, apiBackend, ollamaEndpoint });
 
   if (!response.ok) {
     const details = await readErrorBody(response);
@@ -118,7 +132,7 @@ async function sendNonStreaming({ apiKey, body, signal }) {
           ? ' (Rate-Limit)'
           : '';
     throw new OpenRouterError(
-      `OpenRouter-Request fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
+      `API-Request fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
       { status: response.status, retryAfterMs },
     );
   }
@@ -132,8 +146,8 @@ async function sendNonStreaming({ apiKey, body, signal }) {
   return { content: message?.content ?? '', tool_calls: null };
 }
 
-async function sendStreaming({ apiKey, body, onDelta, signal }) {
-  const response = await postOpenRouterJson({ apiKey, body: { ...body, stream: true }, signal });
+async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollamaEndpoint }) {
+  const response = await postChatJson({ apiKey, body: { ...body, stream: true }, signal, apiBackend, ollamaEndpoint });
 
   if (!response.ok) {
     const details = await readErrorBody(response);
@@ -145,7 +159,7 @@ async function sendStreaming({ apiKey, body, onDelta, signal }) {
           ? ' (Rate-Limit)'
           : '';
     throw new OpenRouterError(
-      `OpenRouter-Stream fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
+      `API-Stream fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
       { status: response.status, retryAfterMs },
     );
   }
@@ -270,13 +284,15 @@ export async function sendChatMessage(
 
   const tryStreaming = Boolean(options.stream);
   const onDelta = typeof options.onDelta === 'function' ? options.onDelta : null;
+  const apiBackend = options.apiBackend || 'openrouter';
+  const ollamaEndpoint = options.ollamaEndpoint || 'http://localhost:11434';
 
   const executor = async () => {
     if (tryStreaming && onDelta) {
-      return await sendStreaming({ apiKey, body, onDelta, signal: options.signal });
+      return await sendStreaming({ apiKey, body, onDelta, signal: options.signal, apiBackend, ollamaEndpoint });
     }
 
-    return await sendNonStreaming({ apiKey, body, signal: options.signal });
+    return await sendNonStreaming({ apiKey, body, signal: options.signal, apiBackend, ollamaEndpoint });
   };
 
   try {
@@ -284,12 +300,22 @@ export async function sendChatMessage(
   } catch (err) {
     if (tryStreaming && onDelta && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
       return await sendWithRetry(
-        async () => await sendNonStreaming({ apiKey, body, signal: options.signal }),
+        async () => await sendNonStreaming({ apiKey, body, signal: options.signal, apiBackend, ollamaEndpoint }),
         { maxRetries, baseDelayMs },
       );
     }
 
     throw err;
   }
+}
+
+export async function getOllamaModels(ollamaEndpoint = 'http://localhost:11434') {
+  const base = String(ollamaEndpoint || 'http://localhost:11434').replace(/\/$/, '');
+  const response = await fetch(`${base}/api/tags`, { method: 'GET' });
+  if (!response.ok) {
+    throw new Error(`Ollama antwortet nicht (${response.status}). Läuft Ollama auf ${base}?`);
+  }
+  const json = await response.json();
+  return (json?.models || []).map(m => m.name || m.model || String(m));
 }
 

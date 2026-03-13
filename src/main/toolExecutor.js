@@ -3,6 +3,9 @@ import {
   getAllCharacters,
   createCharacter, updateCharacter,
   getAllNpcs, createNpc, updateNpc, deleteNpc,
+  getAllSessions, createSession,
+  createNote,
+  getAllLocations, updateLocation,
 } from './database.js';
 
 // Würfelformel parsen: "3W6+5", "W100", "2W10-2"
@@ -281,6 +284,59 @@ export function executeTool(toolName, toolArgs) {
         const result = db.prepare(`INSERT INTO locations (name, description, atmosphere, type) VALUES (?, ?, ?, ?)`)
           .run(toolArgs.name, toolArgs.description || '', toolArgs.atmosphere || '', toolArgs.type || 'Ort');
         return `Ort "${toolArgs.name}" erstellt (ID: ${result.lastInsertRowid}).`;
+      }
+
+      case 'create_session_log': {
+        const sessions = getAllSessions();
+        const nextNumber = toolArgs.session_number || (sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1);
+        const id = createSession({
+          session_number: nextNumber,
+          date: toolArgs.date || new Date().toISOString().slice(0, 10),
+          summary: toolArgs.summary || '',
+          decisions: toolArgs.decisions || '',
+          cliffhanger: toolArgs.cliffhanger || '',
+          players_present: [],
+          linked_scene_ids: [],
+        });
+        return `Session #${nextNumber} gespeichert (ID: ${id}).`;
+      }
+
+      case 'add_session_note': {
+        const id = createNote({
+          title: toolArgs.title,
+          content: toolArgs.content || '',
+          folder: toolArgs.folder || 'Allgemein',
+          tags: [],
+        });
+        return `Notiz "${toolArgs.title}" erstellt (ID: ${id}).`;
+      }
+
+      case 'link_npc_to_location': {
+        const db = getDb();
+        const npc = db.prepare(`SELECT * FROM npcs WHERE lower(name) = lower(?) LIMIT 1`).get(toolArgs.npc_name);
+        if (!npc) return `NPC "${toolArgs.npc_name}" nicht gefunden.`;
+        const loc = db.prepare(`SELECT * FROM locations WHERE lower(name) = lower(?) LIMIT 1`).get(toolArgs.location_name);
+        if (!loc) return `Ort "${toolArgs.location_name}" nicht gefunden.`;
+        // Update NPC's location_id
+        db.prepare(`UPDATE npcs SET location_id = ? WHERE id = ?`).run(loc.id, npc.id);
+        // Update location's linked_npc_ids
+        let linkedIds = [];
+        try { linkedIds = JSON.parse(loc.linked_npc_ids || '[]'); } catch {}
+        if (!linkedIds.includes(npc.id)) {
+          linkedIds.push(npc.id);
+          updateLocation(loc.id, { linked_npc_ids: linkedIds });
+        }
+        return `NPC "${npc.name}" mit Ort "${loc.name}" verknüpft.`;
+      }
+
+      case 'generate_recap': {
+        const sessions = getAllSessions();
+        const maxSessions = toolArgs.max_sessions || 5;
+        const recentSessions = sessions.slice(-maxSessions);
+        if (!recentSessions.length) return 'Noch keine Sessions vorhanden.';
+        const style = toolArgs.style || 'Neutral';
+        const summaries = recentSessions.map(s => `Session ${s.session_number || '?'} (${s.date || 'unbekannt'}): ${s.summary || 'keine Zusammenfassung'}`).join('\n');
+        return `[Generiere eine "${style}"-Zusammenfassung der folgenden Sessions:\n${summaries}]`;
       }
 
       default:

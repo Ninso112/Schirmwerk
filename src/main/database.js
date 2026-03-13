@@ -85,7 +85,8 @@ CREATE TABLE IF NOT EXISTS locations (
   marker_y REAL,
   secrets TEXT DEFAULT '',
   linked_npc_ids TEXT DEFAULT '[]',
-  created_at TEXT DEFAULT (datetime('now'))
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -98,7 +99,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   cliffhanger TEXT DEFAULT '',
   linked_scene_ids TEXT DEFAULT '[]',
   chat_history TEXT DEFAULT '[]',
-  created_at TEXT DEFAULT (datetime('now'))
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS dice_log (
@@ -135,6 +137,16 @@ CREATE TABLE IF NOT EXISTS changelog (
   new_value TEXT,
   source TEXT DEFAULT 'manual'
 );
+
+CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  folder TEXT DEFAULT 'Allgemein',
+  title TEXT NOT NULL,
+  content TEXT DEFAULT '',
+  tags TEXT DEFAULT '[]',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `;
 
 // ---------------------------------------------------------------------------
@@ -161,6 +173,15 @@ export function initDatabase(campaignName = 'default') {
     db.prepare(stmt).run();
   }
 
+  // Migrations: add columns to older databases that might not have them
+  const migrations = [
+    `ALTER TABLE locations ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
+    `ALTER TABLE sessions ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
+  ];
+  for (const sql of migrations) {
+    try { db.prepare(sql).run(); } catch { /* column already exists */ }
+  }
+
   activeCampaign = campaignName;
   return db;
 }
@@ -179,11 +200,6 @@ export function closeDatabase() {
 // JSON helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Parse JSON fields in a database row.
- * jsonFields is an array of field names that contain JSON strings.
- * Falls back to {} for objects and [] for arrays on parse errors.
- */
 function parseJsonFields(row, jsonFields) {
   if (!row || !jsonFields || jsonFields.length === 0) return row;
 
@@ -193,7 +209,6 @@ function parseJsonFields(row, jsonFields) {
     try {
       result[field] = JSON.parse(result[field]);
     } catch {
-      // Determine fallback by inspecting the raw string start character
       const raw = String(result[field]).trimStart();
       result[field] = raw.startsWith('[') ? [] : {};
     }
@@ -201,9 +216,6 @@ function parseJsonFields(row, jsonFields) {
   return result;
 }
 
-/**
- * Stringify JSON fields in a data object before writing to the database.
- */
 function stringifyJsonFields(data, jsonFields) {
   if (!jsonFields || jsonFields.length === 0) return { ...data };
 
@@ -293,10 +305,9 @@ export function dbInsert(table, data, jsonFields = [], entityType = null) {
   return newId;
 }
 
-export function dbUpdate(table, id, data, jsonFields = [], entityType = null) {
+export function dbUpdate(table, id, data, jsonFields = [], entityType = null, withTimestamp = true) {
   const database = getDb();
 
-  // Fetch old value for changelog before mutating
   let oldValue = null;
   if (entityType) {
     oldValue = database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
@@ -304,18 +315,15 @@ export function dbUpdate(table, id, data, jsonFields = [], entityType = null) {
 
   const prepared = stringifyJsonFields(data, jsonFields);
 
-  // Always update updated_at if the column exists (characters, npcs, story_scenes)
-  const withTimestamp = { ...prepared, updated_at: "datetime('now')" };
-
-  // Build SET clause – updated_at gets a special SQL expression, not a parameter
   const cols = Object.keys(prepared);
   const setClauses = cols.map((c) => `${c} = ?`);
-  setClauses.push(`updated_at = datetime('now')`);
+  if (withTimestamp) {
+    setClauses.push(`updated_at = datetime('now')`);
+  }
 
   const values = cols.map((c) => prepared[c]);
   values.push(id);
 
-  // Avoid "no columns" edge case
   if (cols.length === 0) return 0;
 
   const stmt = database.prepare(
@@ -324,9 +332,6 @@ export function dbUpdate(table, id, data, jsonFields = [], entityType = null) {
   const result = stmt.run(...values);
 
   writeChangelog(entityType, id, 'update', oldValue, data);
-
-  // Suppress unused variable lint warning
-  void withTimestamp;
 
   return result.changes;
 }
@@ -397,6 +402,158 @@ export function deleteNpc(id) {
 }
 
 // ---------------------------------------------------------------------------
+// Story Scene helpers
+// ---------------------------------------------------------------------------
+
+const SCENE_JSON_FIELDS = ['linked_npc_ids'];
+
+export function getAllStoryScenes(filters = {}) {
+  const database = getDb();
+  let sql = 'SELECT * FROM story_scenes';
+  const params = [];
+  if (filters.status) {
+    sql += ' WHERE status = ?';
+    params.push(filters.status);
+  }
+  sql += ' ORDER BY act, chapter, sort_order';
+  return database.prepare(sql).all(...params).map(row => parseJsonFields(row, SCENE_JSON_FIELDS));
+}
+
+export function getSceneById(id) {
+  return dbGetById('story_scenes', id, SCENE_JSON_FIELDS);
+}
+
+export function createScene(data) {
+  return dbInsert('story_scenes', data, SCENE_JSON_FIELDS, 'scene');
+}
+
+export function updateScene(id, data) {
+  return dbUpdate('story_scenes', id, data, SCENE_JSON_FIELDS, 'scene');
+}
+
+export function deleteScene(id) {
+  return dbDelete('story_scenes', id, 'scene');
+}
+
+// ---------------------------------------------------------------------------
+// Plot Hook helpers
+// ---------------------------------------------------------------------------
+
+export function getAllPlotHooks(filters = {}) {
+  const database = getDb();
+  let sql = 'SELECT * FROM plot_hooks';
+  const params = [];
+  if (filters.resolved !== undefined) {
+    sql += ' WHERE resolved = ?';
+    params.push(filters.resolved ? 1 : 0);
+  }
+  sql += ' ORDER BY created_at DESC';
+  return database.prepare(sql).all(...params).map(row => parseJsonFields(row, ['linked_scene_ids']));
+}
+
+export function createPlotHook(data) {
+  return dbInsert('plot_hooks', { description: data.description || '', resolved: 0, linked_scene_ids: '[]' }, [], 'plot_hook');
+}
+
+export function resolvePlotHook(id) {
+  getDb().prepare(`UPDATE plot_hooks SET resolved = 1 WHERE id = ?`).run(id);
+  writeChangelog('plot_hook', id, 'update', null, { resolved: 1 });
+}
+
+export function deletePlotHook(id) {
+  return dbDelete('plot_hooks', id, 'plot_hook');
+}
+
+// ---------------------------------------------------------------------------
+// Location helpers
+// ---------------------------------------------------------------------------
+
+const LOCATION_JSON_FIELDS = ['linked_npc_ids'];
+
+export function getAllLocations(filters = {}) {
+  return dbGetAll('locations', filters, LOCATION_JSON_FIELDS);
+}
+
+export function getLocationById(id) {
+  return dbGetById('locations', id, LOCATION_JSON_FIELDS);
+}
+
+export function createLocation(data) {
+  return dbInsert('locations', data, LOCATION_JSON_FIELDS, 'location');
+}
+
+export function updateLocation(id, data) {
+  return dbUpdate('locations', id, data, LOCATION_JSON_FIELDS, 'location');
+}
+
+export function deleteLocation(id) {
+  return dbDelete('locations', id, 'location');
+}
+
+// ---------------------------------------------------------------------------
+// Session helpers
+// ---------------------------------------------------------------------------
+
+const SESSION_JSON_FIELDS = ['players_present', 'linked_scene_ids', 'chat_history'];
+
+export function getAllSessions() {
+  return dbGetAll('sessions', {}, SESSION_JSON_FIELDS);
+}
+
+export function getSessionById(id) {
+  return dbGetById('sessions', id, SESSION_JSON_FIELDS);
+}
+
+export function createSession(data) {
+  return dbInsert('sessions', data, SESSION_JSON_FIELDS, 'session');
+}
+
+export function updateSession(id, data) {
+  return dbUpdate('sessions', id, data, SESSION_JSON_FIELDS, 'session');
+}
+
+export function deleteSession(id) {
+  return dbDelete('sessions', id, 'session');
+}
+
+// ---------------------------------------------------------------------------
+// Note helpers
+// ---------------------------------------------------------------------------
+
+const NOTE_JSON_FIELDS = ['tags'];
+
+export function getAllNotes(filters = {}) {
+  const database = getDb();
+  let sql = 'SELECT * FROM notes';
+  const params = [];
+  const conditions = [];
+  if (filters.folder) { conditions.push('folder = ?'); params.push(filters.folder); }
+  if (filters.search) {
+    conditions.push('(title LIKE ? OR content LIKE ?)');
+    params.push(`%${filters.search}%`, `%${filters.search}%`);
+  }
+  if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
+  sql += ' ORDER BY updated_at DESC';
+  return database.prepare(sql).all(...params).map(row => parseJsonFields(row, NOTE_JSON_FIELDS));
+}
+
+export function getNoteById(id) {
+  return dbGetById('notes', id, NOTE_JSON_FIELDS);
+}
+
+export function createNote(data) {
+  return dbInsert('notes', data, NOTE_JSON_FIELDS, 'note');
+}
+
+export function updateNote(id, data) {
+  return dbUpdate('notes', id, data, NOTE_JSON_FIELDS, 'note');
+}
+
+export function deleteNote(id) {
+  return dbDelete('notes', id, 'note');
+}
+
+// ---------------------------------------------------------------------------
 // Context builder for AI system prompt
 // ---------------------------------------------------------------------------
 
@@ -424,11 +581,16 @@ export function buildContext() {
       .get(currentScene.linked_location_id) || null;
   }
 
+  const lastSession = database
+    .prepare(`SELECT id, session_number, date, summary, cliffhanger FROM sessions ORDER BY created_at DESC LIMIT 1`)
+    .get() || null;
+
   return {
     characters,
     npcs,
     currentScene,
     location,
+    lastSession,
     activeCampaign,
   };
 }
