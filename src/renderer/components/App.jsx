@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
+import DashboardTab from './DashboardTab.jsx';
 import StoryTab from './StoryTab.jsx';
 import DiceTab from './DiceTab.jsx';
 import CharacterTab from './CharacterTab.jsx';
@@ -14,6 +15,7 @@ import CampaignDialog from './CampaignDialog.jsx';
 import Toast from './Toast.jsx';
 
 const TABS = [
+  { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
   { id: 'story', label: 'Story', icon: '📖' },
   { id: 'dice', label: 'Würfel', icon: '🎲' },
   { id: 'characters', label: 'Charaktere', icon: '👥' },
@@ -26,6 +28,8 @@ const TAB_IDS = TABS.map(t => t.id);
 
 function renderActiveTab(id) {
   switch (id) {
+    case 'dashboard':
+      return <DashboardTab />;
     case 'story':
       return <StoryTab />;
     case 'dice':
@@ -44,7 +48,7 @@ function renderActiveTab(id) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('story');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [chatCollapsed, setChatCollapsed] = useState(false);
   const [chatWidth, setChatWidth] = useState(360);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -74,7 +78,7 @@ export default function App() {
     const handleKeyDown = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       const num = parseInt(e.key, 10);
-      if (num >= 1 && num <= 6) {
+      if (num >= 1 && num <= 7) {
         e.preventDefault();
         setActiveTab(TAB_IDS[num - 1]);
         return;

@@ -15,6 +15,8 @@ import {
   getAllLocations, getLocationById, createLocation, updateLocation, deleteLocation,
   getAllSessions, getSessionById, createSession, updateSession, deleteSession,
   getAllNotes, getNoteById, createNote, updateNote, deleteNote,
+  getAllQuests, getQuestById, createQuest, updateQuest, deleteQuest,
+  getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
   buildContext,
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
@@ -238,6 +240,20 @@ function registerIpcHandlers() {
   ipcMain.handle('notes:create', (_e, data) => createNote(data));
   ipcMain.handle('notes:update', (_e, { id, data }) => updateNote(id, data));
   ipcMain.handle('notes:delete', (_e, id) => deleteNote(id));
+
+  // --- Quest-Handler ---
+  ipcMain.handle('quests:getAll', (_e, filters) => getAllQuests(filters || {}));
+  ipcMain.handle('quests:getById', (_e, id) => getQuestById(id));
+  ipcMain.handle('quests:create', (_e, data) => createQuest(data));
+  ipcMain.handle('quests:update', (_e, { id, data }) => updateQuest(id, data));
+  ipcMain.handle('quests:delete', (_e, id) => deleteQuest(id));
+
+  // --- Fraktionen-Handler ---
+  ipcMain.handle('factions:getAll', (_e, filters) => getAllFactions(filters || {}));
+  ipcMain.handle('factions:getById', (_e, id) => getFactionById(id));
+  ipcMain.handle('factions:create', (_e, data) => createFaction(data));
+  ipcMain.handle('factions:update', (_e, { id, data }) => updateFaction(id, data));
+  ipcMain.handle('factions:delete', (_e, id) => deleteFaction(id));
 
   // --- Context-Handler ---
   ipcMain.handle('context:build', () => buildContext());

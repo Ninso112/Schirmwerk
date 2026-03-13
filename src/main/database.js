@@ -147,6 +147,29 @@ CREATE TABLE IF NOT EXISTS notes (
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS quests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT '',
+  status TEXT DEFAULT 'Aktiv',
+  reward TEXT DEFAULT '',
+  priority TEXT DEFAULT 'Normal',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS factions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT DEFAULT '',
+  alignment TEXT DEFAULT 'Unbekannt',
+  goals TEXT DEFAULT '',
+  secrets TEXT DEFAULT '',
+  related_npc_ids TEXT DEFAULT '[]',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `;
 
 // ---------------------------------------------------------------------------
@@ -551,6 +574,63 @@ export function updateNote(id, data) {
 
 export function deleteNote(id) {
   return dbDelete('notes', id, 'note');
+}
+
+// ---------------------------------------------------------------------------
+// Quest helpers
+// ---------------------------------------------------------------------------
+
+export function getAllQuests(filters = {}) {
+  const database = getDb();
+  let sql = 'SELECT * FROM quests';
+  const params = [];
+  const conditions = [];
+  if (filters.status) { conditions.push('status = ?'); params.push(filters.status); }
+  if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
+  sql += ' ORDER BY priority DESC, created_at DESC';
+  return database.prepare(sql).all(...params);
+}
+
+export function getQuestById(id) {
+  return dbGetById('quests', id);
+}
+
+export function createQuest(data) {
+  return dbInsert('quests', data, [], 'quest');
+}
+
+export function updateQuest(id, data) {
+  return dbUpdate('quests', id, data, [], 'quest');
+}
+
+export function deleteQuest(id) {
+  return dbDelete('quests', id, 'quest');
+}
+
+// ---------------------------------------------------------------------------
+// Faction helpers
+// ---------------------------------------------------------------------------
+
+const FACTION_JSON_FIELDS = ['related_npc_ids'];
+
+export function getAllFactions(filters = {}) {
+  return dbGetAll('factions', filters, FACTION_JSON_FIELDS);
+}
+
+export function getFactionById(id) {
+  return dbGetById('factions', id, FACTION_JSON_FIELDS);
+}
+
+export function createFaction(data) {
+  return dbInsert('factions', data, FACTION_JSON_FIELDS, 'faction');
+}
+
+export function updateFaction(id, data) {
+  return dbUpdate('factions', id, data, FACTION_JSON_FIELDS, 'faction');
+}
+
+export function deleteFaction(id) {
+  return dbDelete('factions', id, 'faction');
 }
 
 // ---------------------------------------------------------------------------

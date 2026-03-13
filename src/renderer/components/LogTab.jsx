@@ -5,6 +5,15 @@ import remarkGfm from 'remark-gfm';
 export default function LogTab() {
   const [activeSubTab, setActiveSubTab] = useState('sessions');
 
+  // Prep state
+  const [prepSession, setPrepSession] = useState(null);
+  const [prepQuests, setPrepQuests] = useState([]);
+  const [prepHooks, setPrepHooks] = useState([]);
+  const [prepNextScene, setPrepNextScene] = useState(null);
+  const [prepNotes, setPrepNotes] = useState([]);
+  const [prepNoteEdit, setPrepNoteEdit] = useState(null);
+  const [savingPrepNote, setSavingPrepNote] = useState(false);
+
   // Sessions state
   const [sessions, setSessions] = useState([]);
   const [selectedSessionId, setSelectedSessionId] = useState(null);
@@ -47,8 +56,29 @@ export default function LogTab() {
     } catch {}
   }, [ipc, activeFolder, noteSearch]);
 
+  const loadPrepData = useCallback(async () => {
+    if (!ipc?.invoke) return;
+    try {
+      const [sessions, quests, hooks, scenes, notes] = await Promise.all([
+        ipc.invoke('sessions:getAll').catch(() => []),
+        ipc.invoke('quests:getAll', { status: 'Aktiv' }).catch(() => []),
+        ipc.invoke('plotHooks:getAll', { resolved: false }).catch(() => []),
+        ipc.invoke('story:getAll').catch(() => []),
+        ipc.invoke('notes:getAll', { folder: 'Vorbereitung' }).catch(() => []),
+      ]);
+      const sortedSessions = (sessions || []).sort((a, b) => (b.session_number || 0) - (a.session_number || 0));
+      setPrepSession(sortedSessions[0] || null);
+      setPrepQuests(quests || []);
+      setPrepHooks((hooks || []).filter(h => !h.resolved));
+      const nextScene = (scenes || []).find(s => s.status === 'Geplant' || s.status === 'Aktiv') || null;
+      setPrepNextScene(nextScene);
+      setPrepNotes(notes || []);
+    } catch {}
+  }, [ipc]);
+
   useEffect(() => { loadSessions(); }, [loadSessions]);
   useEffect(() => { loadNotes(); }, [loadNotes]);
+  useEffect(() => { if (activeSubTab === 'prep') loadPrepData(); }, [activeSubTab, loadPrepData]);
 
   const selectedSession = sessions.find(s => s.id === selectedSessionId) || null;
   const selectedNote = notes.find(n => n.id === selectedNoteId) || null;
@@ -163,6 +193,7 @@ export default function LogTab() {
         <div className="log-subtabs">
           <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>Sessions</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>Notizen</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'prep' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('prep')}>Vorbereitung</button>
         </div>
       </header>
 
@@ -360,6 +391,122 @@ export default function LogTab() {
                 <p>Wähle eine Notiz aus oder erstelle eine neue.</p>
               </div>
             )}
+          </main>
+        </div>
+      )}
+
+      {activeSubTab === 'prep' && (
+        <div className="log-body prep-panel">
+          <aside className="log-sidebar">
+            <div className="log-sidebar-header">
+              <span>Checkliste ({prepNotes.length})</span>
+              <button type="button" className="log-add-btn" onClick={() => setPrepNoteEdit({ title: '', content: '', folder: 'Vorbereitung', tags: [] })}>+</button>
+            </div>
+            <div className="log-note-list">
+              {prepNotes.map(note => (
+                <button
+                  key={note.id}
+                  type="button"
+                  className={`log-note-item ${prepNoteEdit?.id === note.id ? 'is-selected' : ''}`}
+                  onClick={() => setPrepNoteEdit({ ...note })}
+                >
+                  <span className="log-note-title">{note.title || '(unbenannt)'}</span>
+                </button>
+              ))}
+              {prepNotes.length === 0 && <div className="log-empty">Keine Einträge.</div>}
+            </div>
+            {prepNoteEdit && (
+              <div className="prep-note-editor">
+                <input
+                  className="log-input"
+                  placeholder="Titel…"
+                  value={prepNoteEdit.title || ''}
+                  onChange={e => setPrepNoteEdit(d => ({ ...d, title: e.target.value }))}
+                />
+                <textarea
+                  className="log-textarea"
+                  rows={4}
+                  placeholder="Inhalt…"
+                  value={prepNoteEdit.content || ''}
+                  onChange={e => setPrepNoteEdit(d => ({ ...d, content: e.target.value }))}
+                />
+                <div className="prep-note-actions">
+                  {prepNoteEdit.id && (
+                    <button type="button" className="log-btn log-btn--danger" onClick={async () => {
+                      await ipc.invoke('notes:delete', prepNoteEdit.id);
+                      setPrepNoteEdit(null);
+                      loadPrepData();
+                    }}>Löschen</button>
+                  )}
+                  <button type="button" className="log-btn" onClick={() => setPrepNoteEdit(null)}>Abbrechen</button>
+                  <button type="button" className="log-btn log-btn--primary" disabled={savingPrepNote} onClick={async () => {
+                    setSavingPrepNote(true);
+                    try {
+                      if (prepNoteEdit.id) {
+                        await ipc.invoke('notes:update', { id: prepNoteEdit.id, data: prepNoteEdit });
+                      } else {
+                        await ipc.invoke('notes:create', prepNoteEdit);
+                      }
+                      setPrepNoteEdit(null);
+                      loadPrepData();
+                    } finally { setSavingPrepNote(false); }
+                  }}>{savingPrepNote ? 'Speichere…' : 'Speichern'}</button>
+                </div>
+              </div>
+            )}
+          </aside>
+
+          <main className="log-main">
+            <div className="prep-sections">
+              <div className="prep-section">
+                <h3 className="prep-section-title">📋 Letzter Cliffhanger</h3>
+                {prepSession ? (
+                  <div className="prep-section-content">
+                    <div className="prep-session-meta">Session #{prepSession.session_number} · {prepSession.date || '?'}</div>
+                    <p className="prep-text">{prepSession.cliffhanger || <em>Kein Cliffhanger eingetragen.</em>}</p>
+                  </div>
+                ) : (
+                  <div className="prep-empty">Noch keine Sessions vorhanden.</div>
+                )}
+              </div>
+
+              <div className="prep-section">
+                <h3 className="prep-section-title">🗡️ Aktive Quests ({prepQuests.length})</h3>
+                <div className="prep-section-content">
+                  {prepQuests.length > 0 ? prepQuests.map(q => (
+                    <div key={q.id} className="prep-item">
+                      <span className={`quest-priority-badge quest-priority-badge--${(q.priority || 'Normal').toLowerCase()}`}>{q.priority}</span>
+                      <span className="prep-item-title">{q.title}</span>
+                    </div>
+                  )) : <div className="prep-empty">Keine aktiven Quests.</div>}
+                </div>
+              </div>
+
+              <div className="prep-section">
+                <h3 className="prep-section-title">🎭 Offene Plot-Hooks ({prepHooks.length})</h3>
+                <div className="prep-section-content">
+                  {prepHooks.length > 0 ? prepHooks.map(h => (
+                    <div key={h.id} className="prep-item">
+                      <span className="prep-item-title">{h.description}</span>
+                    </div>
+                  )) : <div className="prep-empty">Keine offenen Plot-Hooks.</div>}
+                </div>
+              </div>
+
+              <div className="prep-section">
+                <h3 className="prep-section-title">▶ Nächste Szene</h3>
+                {prepNextScene ? (
+                  <div className="prep-section-content">
+                    <div className="prep-session-meta">Akt {prepNextScene.act} · Kapitel {prepNextScene.chapter}</div>
+                    <p className="prep-item-title">{prepNextScene.title}</p>
+                    {prepNextScene.description && <p className="prep-text">{prepNextScene.description}</p>}
+                    {prepNextScene.dm_notes && <p className="prep-text prep-text--private">🔒 {prepNextScene.dm_notes}</p>}
+                  </div>
+                ) : (
+                  <div className="prep-empty">Keine geplante Szene vorhanden.</div>
+                )}
+              </div>
+            </div>
           </main>
         </div>
       )}
