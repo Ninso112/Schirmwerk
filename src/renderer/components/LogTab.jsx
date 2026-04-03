@@ -206,7 +206,7 @@ export default function LogTab() {
               <button type="button" className="log-add-btn" onClick={handleNewSession}>+</button>
             </div>
             <div className="log-session-list">
-              {sessions.sort((a, b) => (b.session_number || 0) - (a.session_number || 0)).map(session => (
+              {[...sessions].sort((a, b) => (b.session_number || 0) - (a.session_number || 0)).map(session => (
                 <button
                   key={session.id}
                   type="button"

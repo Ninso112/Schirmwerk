@@ -5,7 +5,7 @@ import {
   getAllNpcs, createNpc, updateNpc, deleteNpc,
   getAllSessions, createSession,
   createNote,
-  getAllLocations, updateLocation,
+  updateLocation,
 } from './database.js';
 
 // Würfelformel parsen: "3W6+5", "W100", "2W10-2"
@@ -69,7 +69,7 @@ function findNpcByName(name) {
 }
 
 // Haupt-Dispatcher
-export function executeTool(toolName, toolArgs) {
+export function executeTool(toolName, toolArgs = {}) {
   try {
     switch (toolName) {
       // --- LESE-TOOLS ---

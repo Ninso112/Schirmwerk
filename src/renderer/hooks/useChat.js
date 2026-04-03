@@ -33,6 +33,11 @@ export default function useChat(options = {}) {
 
   const activeRequestRef = useRef(null);
   const unsubscribeRef = useRef(null);
+  const messagesRef = useRef(messages);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   const cleanupStream = useCallback(() => {
     unsubscribeRef.current?.();
@@ -92,7 +97,7 @@ export default function useChat(options = {}) {
       unsubscribeRef.current = off;
 
       try {
-        const historyForApi = toApiMessages([...messages, userMsg]);
+        const historyForApi = toApiMessages([...messagesRef.current, userMsg]);
 
         const result = await api.invoke('chat:sendMessage', {
           requestId,

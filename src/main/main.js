@@ -79,7 +79,13 @@ function createAppMenu() {
         {
           label: 'Über Schirmwerk',
           click: () => {
-            // Platzhalter
+            dialog.showMessageBox(mainWindow, {
+              type: 'info',
+              title: 'Über Schirmwerk',
+              message: 'Schirmwerk',
+              detail: `HTBAH Spielleitungs-Assistent\nVersion ${app.getVersion()}`,
+              buttons: ['OK'],
+            });
           },
         },
       ],
@@ -126,10 +132,6 @@ function registerIpcHandlers() {
 
   ipcMain.handle('app:getVersion', () => app.getVersion());
 
-  ipcMain.on('ipc:ping', (event, message) => {
-    event.sender.send('ipc:pong', message);
-  });
-
   ipcMain.handle('settings:get', () => getPublicSettings());
 
   ipcMain.handle('settings:set', async (_event, payload) => {
@@ -174,7 +176,9 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('settings:getOllamaModels', async (_event, endpoint) => {
-    const ep = typeof endpoint === 'string' && endpoint.trim() ? endpoint.trim() : getSettings().api.ollamaEndpoint;
+    const ep = typeof endpoint === 'string' && endpoint.trim()
+      ? endpoint.trim()
+      : getSettings().api.ollamaEndpoint || 'http://localhost:11434';
     return await getOllamaModels(ep);
   });
 

@@ -14,3 +14,7 @@ data/*
 todo.md
 HTBAH Game Master Suite.md
 Regelwerk.pdf
+
+# OpenCloude
+.openclaude-profile.json
+.openclaude/
