@@ -278,8 +278,43 @@ function writeChangelog(entityType, entityId, action, oldValue, newValue) {
 // Generic CRUD helpers
 // ---------------------------------------------------------------------------
 
+// Whitelist erlaubter Tabellen für dbGetAll/dbGetById.
+// Verhindert SQL-Injection durch ungeprüfte Identifier.
+const ALLOWED_TABLES = new Set([
+  'characters',
+  'npcs',
+  'story_scenes',
+  'plot_hooks',
+  'locations',
+  'sessions',
+  'notes',
+  'quests',
+  'factions',
+]);
+
+// Whitelist erlaubter WHERE-Spalten je Tabelle.
+const ALLOWED_WHERE_COLUMNS = {
+  characters: new Set(['name']),
+  npcs: new Set(['name', 'faction', 'category', 'disposition', 'location_id']),
+  story_scenes: new Set(['status', 'act', 'chapter']),
+  plot_hooks: new Set(['resolved']),
+  locations: new Set(['name', 'type', 'parent_location_id']),
+  sessions: new Set(['session_number', 'date']),
+  notes: new Set(['folder', 'title']),
+  quests: new Set(['status', 'priority']),
+  factions: new Set(['name', 'alignment']),
+};
+
+function assertTable(table) {
+  if (!ALLOWED_TABLES.has(table)) {
+    throw new Error(`Unbekannte Tabelle: ${table}`);
+  }
+}
+
 export function dbGetAll(table, where = {}, jsonFields = []) {
+  assertTable(table);
   const database = getDb();
+  const allowedCols = ALLOWED_WHERE_COLUMNS[table] || new Set();
   const keys = Object.keys(where).filter(
     (k) => where[k] !== undefined && where[k] !== null && where[k] !== '',
   );
@@ -289,9 +324,12 @@ export function dbGetAll(table, where = {}, jsonFields = []) {
 
   if (keys.length > 0) {
     const conditions = keys.map((k) => {
-      if (k === 'search') {
+      if (k === 'search' && allowedCols.has('name')) {
         params.push(`%${where[k]}%`);
         return `name LIKE ?`;
+      }
+      if (!allowedCols.has(k)) {
+        throw new Error(`Spalte "${k}" für Tabelle "${table}" nicht erlaubt.`);
       }
       params.push(where[k]);
       return `${k} = ?`;
@@ -304,16 +342,24 @@ export function dbGetAll(table, where = {}, jsonFields = []) {
 }
 
 export function dbGetById(table, id, jsonFields = []) {
+  assertTable(table);
   const database = getDb();
   const row = database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
   return row ? parseJsonFields(row, jsonFields) : null;
 }
 
 export function dbInsert(table, data, jsonFields = [], entityType = null) {
+  assertTable(table);
   const database = getDb();
   const prepared = stringifyJsonFields(data, jsonFields);
 
   const cols = Object.keys(prepared);
+  // Spalten-Namen stammen aus Schema, aber wir validieren gegen den Identifier-Pattern.
+  for (const c of cols) {
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(c)) {
+      throw new Error(`Ungültiger Spaltenname: ${c}`);
+    }
+  }
   const placeholders = cols.map(() => '?').join(', ');
   const values = cols.map((c) => prepared[c]);
 
@@ -329,6 +375,7 @@ export function dbInsert(table, data, jsonFields = [], entityType = null) {
 }
 
 export function dbUpdate(table, id, data, jsonFields = [], entityType = null, withTimestamp = true) {
+  assertTable(table);
   const database = getDb();
 
   let oldValue = null;
@@ -339,6 +386,11 @@ export function dbUpdate(table, id, data, jsonFields = [], entityType = null, wi
   const prepared = stringifyJsonFields(data, jsonFields);
 
   const cols = Object.keys(prepared);
+  for (const c of cols) {
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(c)) {
+      throw new Error(`Ungültiger Spaltenname: ${c}`);
+    }
+  }
   const setClauses = cols.map((c) => `${c} = ?`);
   if (withTimestamp) {
     setClauses.push(`updated_at = datetime('now')`);
@@ -360,6 +412,7 @@ export function dbUpdate(table, id, data, jsonFields = [], entityType = null, wi
 }
 
 export function dbDelete(table, id, entityType = null) {
+  assertTable(table);
   const database = getDb();
 
   let oldValue = null;
