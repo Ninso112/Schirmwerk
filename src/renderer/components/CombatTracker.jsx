@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { rollDie as rollD10 } from '../../shared/dice.js';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
@@ -14,6 +14,16 @@ export default function CombatTracker({ open, onClose }) {
   const [combatLog, setCombatLog] = useState([]);
 
   const ipc = window?.electron?.ipc;
+  const stateRef = useRef(null);
+
+  // State serialisieren, sobald er sich ändert, in der DB speichern
+  useEffect(() => {
+    stateRef.current = { phase, participants, currentTurnIndex, round, combatLog };
+    if (!ipc?.invoke) return;
+    if (phase === 'combat' && participants.length > 0) {
+      ipc.invoke('combat:save', stateRef.current).catch(() => {});
+    }
+  }, [phase, participants, currentTurnIndex, round, combatLog, ipc]);
 
   useEffect(() => {
     if (!open || !ipc?.invoke) return;
@@ -24,6 +34,17 @@ export default function CombatTracker({ open, onClose }) {
       setCharacters(chars || []);
       setNpcs(npcList || []);
     });
+
+    // Laufenden Kampf wiederherstellen
+    ipc.invoke('combat:load').then((state) => {
+      if (state && state.phase === 'combat' && Array.isArray(state.participants) && state.participants.length > 0) {
+        setPhase('combat');
+        setParticipants(state.participants);
+        setCurrentTurnIndex(state.currentTurnIndex ?? 0);
+        setRound(state.round ?? 1);
+        setCombatLog(Array.isArray(state.combatLog) ? state.combatLog : []);
+      }
+    }).catch(() => {});
   }, [open, ipc]);
 
   const addParticipant = useCallback((entity, isPlayer) => {
@@ -107,6 +128,7 @@ export default function CombatTracker({ open, onClose }) {
           await ipc.invoke('npcs:update', { id: p.id, data: { hp_current: p.hp_current } }).catch(() => {});
         }
       }
+      await ipc.invoke('combat:clear').catch(() => {});
     }
     setPhase('setup');
     setParticipants([]);

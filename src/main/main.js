@@ -18,6 +18,9 @@ import {
   getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
   buildContext,
   globalSearch,
+  getCombatState,
+  saveCombatState,
+  deleteCombatState,
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { executeTool } from './toolExecutor.js';
@@ -267,6 +270,19 @@ function registerIpcHandlers() {
   // --- Volltextsuche ---
   ipcMain.handle('search:global', (_e, query) => {
     try { return globalSearch(query); } catch { return []; }
+  });
+
+  // --- Combat-Persistenz ---
+  ipcMain.handle('combat:load', () => {
+    try { return getCombatState(); } catch { return null; }
+  });
+  ipcMain.handle('combat:save', (_e, state) => {
+    try { saveCombatState(state); return { ok: true }; }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('combat:clear', () => {
+    try { deleteCombatState(); return { ok: true }; }
+    catch (err) { return { ok: false, error: err.message }; }
   });
 
   // --- Changelog-Handler ---

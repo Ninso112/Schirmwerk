@@ -171,6 +171,12 @@ CREATE TABLE IF NOT EXISTS factions (
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS combat_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  state TEXT NOT NULL,
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `;
 
 // ---------------------------------------------------------------------------
@@ -424,6 +430,51 @@ export function dbDelete(table, id, entityType = null) {
   database.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
 
   writeChangelog(entityType, id, 'delete', oldValue, null);
+}
+
+// ---------------------------------------------------------------------------
+// Combat-Persistenz
+// ---------------------------------------------------------------------------
+
+const COMBAT_JSON_FIELDS = ['participants', 'log'];
+
+/**
+ * Lädt den aktuell laufenden Kampf-Zustand (falls vorhanden).
+ * @returns {object | null}
+ */
+export function getCombatState() {
+  const database = getDb();
+  const row = database.prepare('SELECT state FROM combat_state WHERE id = 1').get();
+  if (!row) return null;
+  try {
+    return JSON.parse(row.state);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Speichert den Kampf-Zustand. Ersetzt den vorhandenen Eintrag vollständig.
+ * @param {object} state
+ */
+export function saveCombatState(state) {
+  if (!state) {
+    deleteCombatState();
+    return;
+  }
+  const database = getDb();
+  const serialized = JSON.stringify(state);
+  database
+    .prepare(
+      `INSERT INTO combat_state (id, state, updated_at)
+       VALUES (1, ?, datetime('now'))
+       ON CONFLICT(id) DO UPDATE SET state = excluded.state, updated_at = datetime('now')`,
+    )
+    .run(serialized);
+}
+
+export function deleteCombatState() {
+  getDb().prepare('DELETE FROM combat_state WHERE id = 1').run();
 }
 
 // ---------------------------------------------------------------------------
