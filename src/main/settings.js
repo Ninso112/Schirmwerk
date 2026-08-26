@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS = {
   systemPrompt: '',
   useCustomPrompt: false,
   ui: {
-    theme: 'dark',
+    theme: 'system',
     fontSize: 13,
   },
 };
@@ -205,7 +205,7 @@ export function getPublicSettings() {
     },
     systemPrompt: cachedSettings.systemPrompt || '',
     useCustomPrompt: cachedSettings.useCustomPrompt || false,
-    ui: cachedSettings.ui || { theme: 'dark', fontSize: 13 },
+    ui: cachedSettings.ui || { theme: 'system', fontSize: 13 },
   };
 }
 
@@ -247,7 +247,7 @@ export async function saveSettings(next) {
   // Preserve non-API settings
   const systemPrompt = typeof input.systemPrompt === 'string' ? input.systemPrompt : (cachedSettings.systemPrompt || '');
   const useCustomPrompt = input.useCustomPrompt !== undefined ? Boolean(input.useCustomPrompt) : (cachedSettings.useCustomPrompt || false);
-  const ui = input.ui && typeof input.ui === 'object' ? input.ui : (cachedSettings.ui || { theme: 'dark', fontSize: 13 });
+  const ui = input.ui && typeof input.ui === 'object' ? input.ui : (cachedSettings.ui || { theme: 'system', fontSize: 13 });
 
   cachedApiKey = apiKey;
   cachedSettings = {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSystemTheme } from '../hooks/useSystemTheme.js';
 
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
@@ -20,7 +21,7 @@ function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
-export default function SettingsDialog({ open, onClose }) {
+export default function SettingsDialog({ open, onClose, onThemeChange }) {
   const [activeTab, setActiveTab] = useState('api');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -44,7 +45,7 @@ export default function SettingsDialog({ open, onClose }) {
   const [useCustomPrompt, setUseCustomPrompt] = useState(false);
 
   // Darstellung tab
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState('system');
   const [fontSize, setFontSize] = useState(13);
 
   const [status, setStatus] = useState('');
@@ -113,10 +114,14 @@ export default function SettingsDialog({ open, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  // Apply theme
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+  // Theme-Änderung an App weitergeben (App wendet es global auf <html> an)
+  const handleThemeChange = useCallback((next) => {
+    setTheme(next);
+    onThemeChange?.(next);
+  }, [onThemeChange]);
+
+  // Theme-Änderung im UI: statt direkt data-theme zu setzen, an App delegieren
+  useSystemTheme(); // Hook lesen, damit der SettingsDialog mit System-Theme reagiert
 
   // Apply font size
   useEffect(() => {
@@ -496,12 +501,16 @@ export default function SettingsDialog({ open, onClose }) {
                   <label className="settings-label">Farbschema</label>
                   <div className="settings-theme-row">
                     <label className="settings-theme-option">
-                      <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => setTheme('dark')} />
+                      <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => handleThemeChange('dark')} />
                       <span className="settings-theme-preview settings-theme-preview--dark">🌙 Dunkel</span>
                     </label>
                     <label className="settings-theme-option">
-                      <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => setTheme('light')} />
+                      <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => handleThemeChange('light')} />
                       <span className="settings-theme-preview settings-theme-preview--light">☀️ Hell</span>
+                    </label>
+                    <label className="settings-theme-option">
+                      <input type="radio" name="theme" value="system" checked={theme === 'system'} onChange={() => handleThemeChange('system')} />
+                      <span className="settings-theme-preview">🖥️ System</span>
                     </label>
                   </div>
                 </div>

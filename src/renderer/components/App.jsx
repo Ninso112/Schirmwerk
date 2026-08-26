@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import DashboardTab from './DashboardTab.jsx';
@@ -56,6 +57,28 @@ export default function App() {
   const [combatOpen, setCombatOpen] = useState(false);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [activeCampaign, setActiveCampaign] = useState('default');
+  const [themeSetting, setThemeSetting] = useState('system');
+  const systemTheme = useSystemTheme();
+
+  // Theme beim Start aus den Settings laden
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    api.invoke('settings:get').then((res) => {
+      const t = res?.ui?.theme;
+      if (t === 'dark' || t === 'light' || t === 'system') setThemeSetting(t);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolveTheme(themeSetting, systemTheme));
+  }, [themeSetting, systemTheme]);
+
+  // Theme-Änderung an App weiterreichen, damit das data-theme aktualisiert wird,
+  // auch wenn das Settings-Modal gerade nicht offen ist.
+  const handleThemeChange = useCallback((next) => {
+    setThemeSetting(next);
+  }, []);
 
   const handleToggleChat = useCallback(() => {
     setChatCollapsed((prev) => !prev);
@@ -170,7 +193,7 @@ export default function App() {
         </div>
       </div>
 
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} onThemeChange={handleThemeChange} />
       <CampaignDialog
         open={campaignOpen}
         onClose={() => setCampaignOpen(false)}
