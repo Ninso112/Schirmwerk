@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { app } from 'electron';
+import { SCENE_STATUS } from '../shared/constants.js';
 
 // DB-Instanz (intern)
 let db = null;
@@ -704,8 +705,8 @@ export function buildContext() {
     .all();
 
   const currentScene = database
-    .prepare(`SELECT * FROM story_scenes WHERE status = 'Aktiv' ORDER BY sort_order ASC LIMIT 1`)
-    .get() || null;
+    .prepare(`SELECT * FROM story_scenes WHERE status = ? ORDER BY sort_order ASC LIMIT 1`)
+    .get(SCENE_STATUS.ACTIVE) || null;
 
   let location = null;
   if (currentScene && currentScene.linked_location_id) {

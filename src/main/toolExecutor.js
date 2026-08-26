@@ -8,6 +8,7 @@ import {
   updateLocation,
 } from './database.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
+import { SCENE_STATUS, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES } from '../shared/constants.js';
 
 // Charakter nach Name suchen (case-insensitive)
 function findCharacterByName(name) {
@@ -67,7 +68,7 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'read_current_scene': {
         const db = getDb();
-        const scene = db.prepare(`SELECT * FROM story_scenes WHERE status = 'Aktiv' LIMIT 1`).get();
+        const scene = db.prepare(`SELECT * FROM story_scenes WHERE status = ? LIMIT 1`).get(SCENE_STATUS.ACTIVE);
         if (!scene) return 'Keine aktive Szene vorhanden.';
         return `**Aktive Szene:** ${scene.title}\n${scene.description || ''}`;
       }
@@ -109,7 +110,7 @@ export function executeTool(toolName, toolArgs = {}) {
 
       // --- SCHREIB-TOOLS ---
       case 'create_character': {
-        const skills = toolArgs.skills || { Wissen: {}, Soziales: {}, Handeln: {} };
+        const skills = toolArgs.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
         const hp = toolArgs.hp || 10;
         const id = createCharacter({
           name: toolArgs.name,
@@ -136,7 +137,7 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'update_character_skill': {
         const char = findCharacterByName(toolArgs.name);
         if (!char) return `Charakter "${toolArgs.name}" nicht gefunden.`;
-        const skills = char.skills || { Wissen: {}, Soziales: {}, Handeln: {} };
+        const skills = char.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
         // Skill in allen Kategorien suchen oder in Handeln ablegen
         let found = false;
         for (const cat of Object.keys(skills)) {
@@ -147,8 +148,8 @@ export function executeTool(toolName, toolArgs = {}) {
           }
         }
         if (!found) {
-          if (!skills.Handeln) skills.Handeln = {};
-          skills.Handeln[toolArgs.skill] = toolArgs.value;
+          if (!skills[SKILL_CATEGORIES[2]]) skills[SKILL_CATEGORIES[2]] = {};
+          skills[SKILL_CATEGORIES[2]][toolArgs.skill] = toolArgs.value;
         }
         updateCharacter(char.id, { skills });
         return `${char.name}: Skill "${toolArgs.skill}" auf ${toolArgs.value} gesetzt.`;
@@ -178,8 +179,8 @@ export function executeTool(toolName, toolArgs = {}) {
           name: toolArgs.name,
           role: toolArgs.role || '',
           description: toolArgs.description || '',
-          disposition: toolArgs.disposition || 'Neutral',
-          category: toolArgs.category || 'Story-NPC',
+          disposition: toolArgs.disposition || NPC_DISPOSITION.NEUTRAL,
+          category: toolArgs.category || NPC_CATEGORY.STORY,
           hp_current: hp,
           hp_max: hp,
           skills: toolArgs.skills || {},
@@ -209,13 +210,14 @@ export function executeTool(toolName, toolArgs = {}) {
         const db = getDb();
         const stmt = db.prepare(`
           INSERT INTO story_scenes (title, description, act, chapter, sort_order, status)
-          VALUES (?, ?, ?, ?, 0, 'Geplant')
+          VALUES (?, ?, ?, ?, 0, ?)
         `);
         const result = stmt.run(
           toolArgs.title,
           toolArgs.description || '',
           toolArgs.act || 1,
           toolArgs.chapter || 1,
+          SCENE_STATUS.PLANNED,
         );
         return `Szene "${toolArgs.title}" erstellt (ID: ${result.lastInsertRowid}).`;
       }

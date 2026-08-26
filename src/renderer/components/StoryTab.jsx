@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
 
-const STATUS_ICONS = { Geplant: '⏳', Aktiv: '▶', Abgeschlossen: '✅' };
-const STATUSES = ['Geplant', 'Aktiv', 'Abgeschlossen'];
-const QUEST_STATUSES = ['Aktiv', 'Abgeschlossen', 'Fehlgeschlagen'];
+const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
+const STATUSES = SCENE_STATUSES;
 const QUEST_PRIORITIES = ['Niedrig', 'Normal', 'Kritisch'];
 const ALIGNMENTS = ['Gut', 'Neutral', 'Böse', 'Unbekannt'];
 
