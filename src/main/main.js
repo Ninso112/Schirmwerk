@@ -101,10 +101,11 @@ function registerIpcHandlers() {
   const pendingConfirms = new Map();
 
   ipcMain.handle('tool:confirmResponse', (_e, { requestId, approved }) => {
-    const resolve = pendingConfirms.get(requestId);
-    if (resolve) {
+    const entry = pendingConfirms.get(requestId);
+    if (entry) {
       pendingConfirms.delete(requestId);
-      resolve(Boolean(approved));
+      clearTimeout(entry.timeoutId);
+      entry.resolve(Boolean(approved));
     }
   });
 
@@ -112,7 +113,14 @@ function registerIpcHandlers() {
     const requestId = `confirm-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const humanDescription = getToolHumanDescription(toolName, toolArgs);
     return new Promise((resolve) => {
-      pendingConfirms.set(requestId, resolve);
+      // Timeout nach 120 Sekunden → auto-ablehnen
+      const timeoutId = setTimeout(() => {
+        if (pendingConfirms.has(requestId)) {
+          pendingConfirms.delete(requestId);
+          resolve(false);
+        }
+      }, 120_000);
+      pendingConfirms.set(requestId, { resolve, timeoutId });
       senderWebContents.send('tool:confirmRequest', {
         requestId,
         toolName,
@@ -120,13 +128,6 @@ function registerIpcHandlers() {
         isWrite: WRITE_TOOLS.has(toolName),
         humanDescription,
       });
-      // Timeout nach 120 Sekunden → auto-ablehnen
-      setTimeout(() => {
-        if (pendingConfirms.has(requestId)) {
-          pendingConfirms.delete(requestId);
-          resolve(false);
-        }
-      }, 120_000);
     });
   }
 
