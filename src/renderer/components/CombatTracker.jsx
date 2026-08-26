@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { rollDie as rollD10 } from '../../shared/dice.js';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
 const STATUS_ICONS = { Vergiftet: '☠️', Betäubt: '💫', Blutend: '🩸', Verlangsamt: '🐢', Geblendet: '👁️' };
-
-function rollD10() { return Math.floor(Math.random() * 10) + 1; }
 
 export default function CombatTracker({ open, onClose }) {
   const [phase, setPhase] = useState('setup'); // 'setup' | 'combat'
@@ -46,7 +45,7 @@ export default function CombatTracker({ open, onClose }) {
   }, []);
 
   const handleRollInitiative = useCallback((key) => {
-    const roll = rollD10();
+    const roll = rollD10(10);
     setParticipants(prev => prev.map(p =>
       `${p.isPlayer}-${p.id}` === key ? { ...p, initiative: roll } : p
     ));

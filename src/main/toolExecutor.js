@@ -7,43 +7,7 @@ import {
   createNote,
   updateLocation,
 } from './database.js';
-
-// Würfelformel parsen: "3W6+5", "W100", "2W10-2"
-function rollFormula(formula) {
-  const cleanFormula = formula.replace(/\s/g, '').toUpperCase().replace(/D/g, 'W');
-  const results = [];
-  let total = 0;
-
-  // Regex für Würfelteile: optionale Zahl, W, Würfelgröße
-  const diceRegex = /(\d*)W(\d+)/g;
-  let match;
-  while ((match = diceRegex.exec(cleanFormula)) !== null) {
-    const count = parseInt(match[1] || '1', 10);
-    const sides = parseInt(match[2], 10);
-    for (let i = 0; i < count; i++) {
-      const roll = Math.floor(Math.random() * sides) + 1;
-      results.push({ sides, roll });
-      total += roll;
-    }
-  }
-
-  // Modifier parsen (+5, -3)
-  const modMatch = cleanFormula.match(/[+-]\d+$/);
-  const modifier = modMatch ? parseInt(modMatch[0], 10) : 0;
-  total += modifier;
-
-  return { formula, results, modifier, total };
-}
-
-// HTBAH W100-Auswertung
-function evaluateW100(roll, skillValue) {
-  const isDouble = roll > 9 && roll % 11 === 0; // 11, 22, 33 ... 99
-  const success = roll <= skillValue;
-  if (isDouble && success) return 'Kritischer Erfolg (Goldzahl)';
-  if (isDouble && !success) return 'Kritischer Misserfolg (Schwarzzahl)';
-  if (success) return 'Erfolg';
-  return 'Misserfolg';
-}
+import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 
 // Charakter nach Name suchen (case-insensitive)
 function findCharacterByName(name) {
@@ -138,7 +102,7 @@ export function executeTool(toolName, toolArgs = {}) {
           if (skillValue !== null) break;
         }
         if (skillValue === null) return `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden.`;
-        const roll = Math.floor(Math.random() * 100) + 1;
+        const roll = rollDie(100);
         const outcome = evaluateW100(roll, skillValue);
         return `**W100-Probe:** ${char.name} → ${toolArgs.skill} (${skillValue})\nWurf: ${roll} → **${outcome}**`;
       }

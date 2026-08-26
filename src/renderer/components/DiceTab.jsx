@@ -1,29 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-
-// Formel-Parser: "3W6+5", "2W10-2", "W100"
-function parseAndRollFormula(formula) {
-  const clean = formula.replace(/\s/g, '').toUpperCase().replace(/D/g, 'W');
-  const results = [];
-  let total = 0;
-
-  const diceRegex = /(\d*)W(\d+)/g;
-  let match;
-  while ((match = diceRegex.exec(clean)) !== null) {
-    const count = parseInt(match[1] || '1', 10);
-    const sides = parseInt(match[2], 10);
-    for (let i = 0; i < count; i++) {
-      const roll = Math.floor(Math.random() * sides) + 1;
-      results.push({ sides, roll });
-      total += roll;
-    }
-  }
-
-  const modMatch = clean.match(/[+-]\d+$/);
-  const modifier = modMatch ? parseInt(modMatch[0], 10) : 0;
-  total += modifier;
-
-  return { formula, results, modifier, total };
-}
+import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
 
 export default function DiceTab() {
   const [skill, setSkill] = useState(50);
@@ -31,15 +7,10 @@ export default function DiceTab() {
   const [formulaInput, setFormulaInput] = useState('');
   const [formulaResult, setFormulaResult] = useState(null);
 
-  const rollDie = useCallback((sides) => Math.floor(Math.random() * sides) + 1, []);
-
-  const handleRoll = useCallback(
-    (sides) => {
-      const value = rollDie(sides);
-      setLastRoll({ sides, value, rolledAt: Date.now() });
-    },
-    [rollDie],
-  );
+  const handleRoll = useCallback((sides) => {
+    const value = rollDie(sides);
+    setLastRoll({ sides, value, rolledAt: Date.now() });
+  }, []);
 
   const handleFormulaRoll = useCallback(() => {
     const clean = formulaInput.trim();
@@ -63,21 +34,7 @@ export default function DiceTab() {
 
   const evaluation = useMemo(() => {
     if (!lastRoll || lastRoll.sides !== 100) return null;
-
-    const roll = lastRoll.value;
-    const isPasch = roll <= 99 && roll % 11 === 0;
-    const isSuccess = roll <= clampedSkill;
-
-    if (isPasch && isSuccess) {
-      return { kind: 'criticalSuccess', label: 'Kritischer Erfolg!', detail: `${roll} ≤ ${clampedSkill}` };
-    }
-    if (isPasch && !isSuccess) {
-      return { kind: 'criticalFailure', label: 'Kritischer Misserfolg!', detail: `${roll} > ${clampedSkill}` };
-    }
-    if (isSuccess) {
-      return { kind: 'success', label: 'Erfolg!', detail: `${roll} ≤ ${clampedSkill}` };
-    }
-    return { kind: 'failure', label: 'Misserfolg!', detail: `${roll} > ${clampedSkill}` };
+    return evaluateW100Detailed(lastRoll.value, clampedSkill);
   }, [clampedSkill, lastRoll]);
 
   return (
