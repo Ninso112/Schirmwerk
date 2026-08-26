@@ -50,18 +50,22 @@ export function useNpcs(filters = {}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // Filter als JSON-String cachen, damit useMemo nur bei tatsächlicher
+  // Filter-Änderung neu berechnet.
+  const filtersKey = JSON.stringify(filters || {});
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await invoke('npcs:getAll', filters);
+      const result = await invoke('npcs:getAll', JSON.parse(filtersKey));
       setNpcs(result || []);
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, []); // eslint-disable-line
+  }, [filtersKey]);
 
   useEffect(() => { load(); }, [load]);
 
