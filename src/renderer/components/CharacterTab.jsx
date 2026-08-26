@@ -83,7 +83,7 @@ function CharacterCard({ char, onClick }) {
 
   return (
     <div className="char-card" onClick={onClick} role="button" tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && onClick()}>
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
       <div className="char-card-name">{parsed.name}</div>
       {parsed.profession && (
         <div className="char-card-profession">{parsed.profession}</div>

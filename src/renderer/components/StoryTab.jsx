@@ -343,7 +343,7 @@ export default function StoryTab() {
                         onClick={() => { setSelectedSceneId(scene.id); setView('tree'); }}
                         role="button"
                         tabIndex={0}
-                        onKeyDown={e => e.key === 'Enter' && setSelectedSceneId(scene.id)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedSceneId(scene.id); } }}
                       >
                         <div className="story-timeline-dot" />
                         <div className="story-timeline-content">
