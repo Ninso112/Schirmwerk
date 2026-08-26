@@ -10,6 +10,36 @@ function getDbPath(campaignName) {
   return path.join(getCampaignDir(campaignName), 'kampagne.db');
 }
 
+// Whitelist-Pattern für Kampagnen- und Dateinamen.
+// Erlaubt Buchstaben, Ziffern, Bindestrich, Unterstrich, Leerzeichen und
+// lateinische Unicode-Buchstaben (für Umlaute/é/ñ/…). Kein '.', '/', '\\' etc.
+const SAFE_NAME_PATTERN = /^[a-zA-Z0-9_\-\u00C0-\u024F ]+$/;
+
+function sanitizeName(raw, label = 'Name') {
+  const candidate = String(raw || '')
+    .trim()
+    .replace(/[\\/]+/g, ' ')
+    .replace(/\.\.+/g, ' ')
+    .replace(/[^a-zA-Z0-9_\-\u00C0-\u024F ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!candidate) throw new Error(`Ungültiger ${label}.`);
+  if (!SAFE_NAME_PATTERN.test(candidate)) {
+    throw new Error(`Ungültiger ${label}.`);
+  }
+  return candidate;
+}
+
+// Stellt sicher, dass ein aufgelöster Pfad tatsächlich innerhalb des erwarteten
+// Basisverzeichnisses liegt. Schutz vor Path-Traversal.
+function ensureWithin(base, target) {
+  const baseResolved = path.resolve(base);
+  const targetResolved = path.resolve(target);
+  if (targetResolved !== baseResolved && !targetResolved.startsWith(baseResolved + path.sep)) {
+    throw new Error('Pfad liegt außerhalb des erlaubten Verzeichnisses.');
+  }
+}
+
 /**
  * Returns a list of existing campaign names (subdirectories under userData/kampagnen/).
  */
@@ -20,6 +50,8 @@ export async function listCampaigns() {
     const names = [];
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
+      // Defense in depth: Verzeichnisname muss zur Whitelist passen.
+      if (!SAFE_NAME_PATTERN.test(entry.name)) continue;
       const dbPath = path.join(base, entry.name, 'kampagne.db');
       try {
         await fs.access(dbPath);
@@ -39,9 +71,7 @@ export async function listCampaigns() {
  * Does NOT switch the active database — caller must call initDatabase(name).
  */
 export async function createCampaign(name) {
-  const safeName = String(name).trim().replace(/[^a-zA-Z0-9_\-\u00C0-\u024F ]/g, '').trim();
-  if (!safeName) throw new Error('Ungültiger Kampagnenname.');
-
+  const safeName = sanitizeName(name, 'Kampagnenname');
   const dir = getCampaignDir(safeName);
   await fs.mkdir(dir, { recursive: true });
   return safeName;
@@ -51,7 +81,8 @@ export async function createCampaign(name) {
  * Exports the campaign DB file to destPath (a .db or .schirmwerk file).
  */
 export async function exportCampaign(campaignName, destPath) {
-  const src = getDbPath(campaignName);
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+  const src = getDbPath(safeName);
   try {
     await fs.access(src);
   } catch {
@@ -66,13 +97,13 @@ export async function exportCampaign(campaignName, destPath) {
  * Returns the campaign name used.
  */
 export async function importCampaign(srcPath, campaignName) {
-  const safeName = String(campaignName).trim().replace(/[^a-zA-Z0-9_\-\u00C0-\u024F ]/g, '').trim();
-  if (!safeName) throw new Error('Ungültiger Kampagnenname.');
-
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
   const dir = getCampaignDir(safeName);
   await fs.mkdir(dir, { recursive: true });
 
   const dest = getDbPath(safeName);
+  // Schutz vor Path-Traversal: dest muss unter userData/kampagnen liegen.
+  ensureWithin(path.join(app.getPath('userData'), 'kampagnen'), dest);
   await fs.copyFile(srcPath, dest);
   return safeName;
 }
@@ -82,7 +113,10 @@ export async function importCampaign(srcPath, campaignName) {
  * Refuses to delete if the DB is currently open (caller must close it first).
  */
 export async function deleteCampaign(campaignName) {
-  if (!campaignName || campaignName === '') throw new Error('Kein Kampagnenname angegeben.');
-  const dir = getCampaignDir(campaignName);
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+  const dir = getCampaignDir(safeName);
+  // Schutz: gelöschtes Verzeichnis muss exakt dem erwarteten Pfad entsprechen.
+  ensureWithin(path.join(app.getPath('userData'), 'kampagnen'), dir);
   await fs.rm(dir, { recursive: true, force: true });
+  return safeName;
 }
