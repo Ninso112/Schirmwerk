@@ -21,6 +21,9 @@ import {
   getCombatState,
   saveCombatState,
   deleteCombatState,
+  appendDiceLog,
+  listDiceLog,
+  clearDiceLog,
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { executeTool } from './toolExecutor.js';
@@ -282,6 +285,19 @@ function registerIpcHandlers() {
   });
   ipcMain.handle('combat:clear', () => {
     try { deleteCombatState(); return { ok: true }; }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+
+  // --- Dice-Log ---
+  ipcMain.handle('diceLog:append', (_e, entry) => {
+    try { return { ok: true, id: appendDiceLog(entry) }; }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('diceLog:list', (_e, opts) => {
+    try { return listDiceLog(opts || {}); } catch { return []; }
+  });
+  ipcMain.handle('diceLog:clear', () => {
+    try { clearDiceLog(); return { ok: true }; }
     catch (err) { return { ok: false, error: err.message }; }
   });
 

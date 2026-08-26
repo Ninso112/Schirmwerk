@@ -1,4 +1,4 @@
-import { getDb } from './database.js';
+import { getDb, appendDiceLog } from './database.js';
 import {
   getAllCharacters,
   createCharacter, updateCharacter,
@@ -83,6 +83,14 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'roll_dice': {
         const result = rollFormula(toolArgs.formula);
         const details = result.results.map(r => `W${r.sides}→${r.roll}`).join(', ');
+        try {
+          appendDiceLog({
+            roll_result: result.total,
+            formula: result.formula,
+            outcome: `Summe ${result.total}`,
+            hidden: 1,
+          });
+        } catch { /* optional */ }
         return `Würfelwurf ${result.formula}: [${details}]${result.modifier !== 0 ? ` ${result.modifier > 0 ? '+' : ''}${result.modifier}` : ''} = **${result.total}**`;
       }
 
@@ -105,6 +113,16 @@ export function executeTool(toolName, toolArgs = {}) {
         if (skillValue === null) return `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden.`;
         const roll = rollDie(100);
         const outcome = evaluateW100(roll, skillValue);
+        try {
+          appendDiceLog({
+            character_name: char.name,
+            skill_name: toolArgs.skill,
+            skill_value: skillValue,
+            roll_result: roll,
+            formula: 'W100',
+            outcome,
+          });
+        } catch { /* Persistenz ist optional */ }
         return `**W100-Probe:** ${char.name} → ${toolArgs.skill} (${skillValue})\nWurf: ${roll} → **${outcome}**`;
       }
 

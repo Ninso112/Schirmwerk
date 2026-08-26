@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
 
 export default function DiceTab() {
@@ -6,11 +6,31 @@ export default function DiceTab() {
   const [lastRoll, setLastRoll] = useState(null);
   const [formulaInput, setFormulaInput] = useState('');
   const [formulaResult, setFormulaResult] = useState(null);
+  const [diceLog, setDiceLog] = useState([]);
+
+  // Beim Mount: Log aus DB laden, dann bei jedem Würfeln neu laden
+  const reloadLog = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    const entries = await api.invoke('diceLog:list', { limit: 30 }).catch(() => []);
+    setDiceLog(Array.isArray(entries) ? entries : []);
+  }, []);
+
+  useEffect(() => { reloadLog(); }, [reloadLog]);
 
   const handleRoll = useCallback((sides) => {
     const value = rollDie(sides);
     setLastRoll({ sides, value, rolledAt: Date.now() });
-  }, []);
+    if (sides === 100) {
+      const outcome = evaluateW100Detailed(value, clampedSkill);
+      window?.electron?.ipc?.invoke('diceLog:append', {
+        roll_result: value,
+        formula: 'W100',
+        outcome: outcome.label,
+        skill_value: clampedSkill,
+      }).then(reloadLog).catch(() => {});
+    }
+  }, [clampedSkill, reloadLog]);
 
   const handleFormulaRoll = useCallback(() => {
     const clean = formulaInput.trim();
@@ -19,8 +39,14 @@ export default function DiceTab() {
       const result = parseAndRollFormula(clean);
       if (result.results.length === 0) return;
       setFormulaResult({ ...result, rolledAt: Date.now() });
+      window?.electron?.ipc?.invoke('diceLog:append', {
+        roll_result: result.total,
+        formula: result.formula,
+        outcome: `Summe ${result.total}`,
+        hidden: 1,
+      }).then(reloadLog).catch(() => {});
     } catch {}
-  }, [formulaInput]);
+  }, [formulaInput, reloadLog]);
 
   const handleFormulaKeyDown = useCallback((e) => {
     if (e.key === 'Enter') handleFormulaRoll();
@@ -169,6 +195,40 @@ export default function DiceTab() {
               <div className="dice-result-label-detail">Für eine Probe nutze W100.</div>
             </div>
           )}
+        </section>
+
+        <section className="dice-card dice-log-card">
+          <div className="dice-card-header">
+            <div className="dice-card-title">Würfel-Log</div>
+            <div className="dice-card-subtitle">
+              Letzte Würfe dieser Kampagne
+              {diceLog.length > 0 && (
+                <button
+                  type="button"
+                  className="dice-button dice-button--small"
+                  style={{ marginLeft: 'var(--space-sm)' }}
+                  onClick={async () => {
+                    await window?.electron?.ipc?.invoke('diceLog:clear');
+                    reloadLog();
+                  }}
+                >
+                  Leeren
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="dice-log-list">
+            {diceLog.length === 0 && <div className="dice-empty">Noch keine Würfe protokolliert.</div>}
+            {diceLog.map((e) => (
+              <div key={e.id} className={`dice-log-entry ${e.hidden ? 'is-hidden' : ''}`}>
+                <span className="dice-log-time">{new Date(e.timestamp + 'Z').toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="dice-log-formula">{e.formula}</span>
+                <span className="dice-log-result">= {e.roll_result}</span>
+                <span className="dice-log-outcome">{e.outcome}</span>
+                {e.character_name && <span className="dice-log-character">({e.character_name}{e.skill_name ? ` · ${e.skill_name}` : ''})</span>}
+              </div>
+            ))}
+          </div>
         </section>
       </div>
     </section>

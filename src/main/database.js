@@ -433,6 +433,64 @@ export function dbDelete(table, id, entityType = null) {
 }
 
 // ---------------------------------------------------------------------------
+// Dice-Log
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {Object} DiceLogEntry
+ * @property {string} [character_name]
+ * @property {string} [skill_name]
+ * @property {number} [skill_value]
+ * @property {number} roll_result
+ * @property {string} formula
+ * @property {string} outcome
+ * @property {0|1} [hidden]
+ */
+
+/**
+ * Persistiert einen Würfelwurf.
+ * @param {DiceLogEntry} entry
+ * @returns {number} ID des neuen Eintrags
+ */
+export function appendDiceLog(entry) {
+  const database = getDb();
+  const stmt = database.prepare(`
+    INSERT INTO dice_log (character_name, skill_name, skill_value, roll_result, formula, outcome, hidden)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const info = stmt.run(
+    entry.character_name ?? '',
+    entry.skill_name ?? '',
+    entry.skill_value ?? null,
+    entry.roll_result,
+    entry.formula ?? '',
+    entry.outcome ?? '',
+    entry.hidden ? 1 : 0,
+  );
+  return info.lastInsertRowid;
+}
+
+/**
+ * @param {{ limit?: number, character?: string }} [opts]
+ */
+export function listDiceLog(opts = {}) {
+  const database = getDb();
+  const limit = Number.isInteger(opts.limit) ? opts.limit : 50;
+  if (opts.character) {
+    return database
+      .prepare('SELECT * FROM dice_log WHERE character_name = ? ORDER BY timestamp DESC LIMIT ?')
+      .all(opts.character, limit);
+  }
+  return database
+    .prepare('SELECT * FROM dice_log ORDER BY timestamp DESC LIMIT ?')
+    .all(limit);
+}
+
+export function clearDiceLog() {
+  getDb().prepare('DELETE FROM dice_log').run();
+}
+
+// ---------------------------------------------------------------------------
 // Combat-Persistenz
 // ---------------------------------------------------------------------------
 
