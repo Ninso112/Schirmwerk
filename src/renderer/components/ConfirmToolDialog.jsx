@@ -1,11 +1,37 @@
 import React, { useEffect, useState, useCallback } from 'react';
 
+const AUTO_APPROVE_KEY = 'schirmwerk.toolAutoApprove';
+
+function readAutoApprove() {
+  try {
+    return window.localStorage?.getItem(AUTO_APPROVE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAutoApprove(value) {
+  try {
+    if (value) window.localStorage?.setItem(AUTO_APPROVE_KEY, '1');
+    else window.localStorage?.removeItem(AUTO_APPROVE_KEY);
+  } catch {
+    // localStorage nicht verfügbar (z.B. Sandbox-Modus)
+  }
+}
+
 export default function ConfirmToolDialog() {
   const [pending, setPending] = useState(null);
   // pending = { requestId, toolName, toolArgs, humanDescription } | null
 
-  const [autoApprove, setAutoApprove] = useState(false);
-  // autoApprove: wenn true, werden Schreib-Tools dieser Session automatisch genehmigt
+  const [autoApprove, setAutoApprove] = useState(() => readAutoApprove());
+  // autoApprove: wenn true, werden Schreib-Tools automatisch genehmigt.
+  // Persistenz über localStorage, damit die Einstellung Reloads übersteht.
+
+  const handleAutoApproveChange = useCallback((e) => {
+    const value = e.target.checked;
+    setAutoApprove(value);
+    writeAutoApprove(value);
+  }, []);
 
   useEffect(() => {
     const api = window?.electron?.ipc;
@@ -58,9 +84,9 @@ export default function ConfirmToolDialog() {
             <input
               type="checkbox"
               checked={autoApprove}
-              onChange={(e) => setAutoApprove(e.target.checked)}
+              onChange={handleAutoApproveChange}
             />
-            Für diese Session automatisch genehmigen
+            Schreib-Tools automatisch genehmigen
           </label>
         </div>
 
