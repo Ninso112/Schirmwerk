@@ -17,6 +17,7 @@ import {
   getAllQuests, getQuestById, createQuest, updateQuest, deleteQuest,
   getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
   buildContext,
+  globalSearch,
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { executeTool } from './toolExecutor.js';
@@ -262,6 +263,11 @@ function registerIpcHandlers() {
 
   // --- Context-Handler ---
   ipcMain.handle('context:build', () => buildContext());
+
+  // --- Volltextsuche ---
+  ipcMain.handle('search:global', (_e, query) => {
+    try { return globalSearch(query); } catch { return []; }
+  });
 
   // --- Changelog-Handler ---
   ipcMain.handle('changelog:getAll', () => {

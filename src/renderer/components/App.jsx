@@ -15,6 +15,7 @@ import CombatTracker from './CombatTracker.jsx';
 import CampaignDialog from './CampaignDialog.jsx';
 import Toast from './Toast.jsx';
 import ConfirmDialogHost from './ConfirmDialog.jsx';
+import SearchModal from './SearchModal.jsx';
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
@@ -58,6 +59,7 @@ export default function App() {
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [activeCampaign, setActiveCampaign] = useState('default');
   const [themeSetting, setThemeSetting] = useState('system');
+  const [searchOpen, setSearchOpen] = useState(false);
   const systemTheme = useSystemTheme();
 
   // Theme beim Start aus den Settings laden
@@ -110,6 +112,11 @@ export default function App() {
       if (e.key === 'k' || e.key === 'K') {
         e.preventDefault();
         setCombatOpen(prev => !prev);
+        return;
+      }
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        setSearchOpen(prev => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -160,6 +167,14 @@ export default function App() {
             <button
               type="button"
               className="app-header-button"
+              onClick={() => setSearchOpen(true)}
+              title="Volltextsuche (Ctrl+F)"
+            >
+              🔍 Suchen
+            </button>
+            <button
+              type="button"
+              className="app-header-button"
               onClick={() => setCampaignOpen(true)}
               title={`Aktive Kampagne: ${activeCampaign}`}
             >
@@ -203,6 +218,11 @@ export default function App() {
       <CombatTracker open={combatOpen} onClose={() => setCombatOpen(false)} />
       <Toast />
       <ConfirmDialogHost />
+      <SearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={(tab) => setActiveTab(tab)}
+      />
     </div>
   );
 }
