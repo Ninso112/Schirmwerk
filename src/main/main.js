@@ -1,6 +1,5 @@
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { sendChatMessage, getOllamaModels } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings } from './settings.js';
 import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
@@ -25,8 +24,9 @@ import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCa
 
 const isDev = process.env.NODE_ENV === 'development';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Verzeichnis der Hauptprozess-Module (für preload.js, assets).
+// app.getAppPath() zeigt im Dev auf das Projekt-Root, in der Packaged-App auf resources/app/.
+const mainDir = path.join(app.getAppPath(), 'src', 'main');
 
 let mainWindow;
 
@@ -483,7 +483,7 @@ function registerIpcHandlers() {
 }
 
 function createMainWindow() {
-  const iconPath = path.join(__dirname, 'assets', 'icon.png');
+  const iconPath = path.join(mainDir, 'assets', 'icon.png');
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -495,14 +495,14 @@ function createMainWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(mainDir, 'preload.js'),
     },
   });
 
   if (isDev) {
     mainWindow.loadURL('http://localhost:5173');
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../../dist/renderer/index.html'));
+    mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
   }
 
   if (isDev) {

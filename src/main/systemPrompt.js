@@ -1,13 +1,10 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { app } from 'electron';
 import { getSettings } from './settings.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Pfad zum PDF-Regelwerk (liegt im Projektstamm)
-const PDF_PATH = path.join(__dirname, '../../Regelwerk.pdf');
+// Pfad zum PDF-Regelwerk (liegt im Projektstamm, relativ zu app.getAppPath()).
+const PDF_PATH = path.join(app.getAppPath(), 'Regelwerk.pdf');
 
 // Maximale Zeichenanzahl aus dem PDF (~5000–6000 Tokens)
 const MAX_RULES_CHARS = 18_000;
