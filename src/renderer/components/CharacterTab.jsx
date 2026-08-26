@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/characters.css';
@@ -76,10 +76,10 @@ function topSkills(skills, count = 3) {
 // ---- Character Card ----
 
 function CharacterCard({ char, onClick }) {
-  const parsed = parseCharacter(char);
+  const parsed = useMemo(() => parseCharacter(char), [char]);
   const hpPct = parsed.hp_max > 0 ? Math.round((parsed.hp_current / parsed.hp_max) * 100) : 0;
   const barClass = hpBarClass(parsed.hp_current, parsed.hp_max);
-  const skills = topSkills(parsed.skills);
+  const skills = useMemo(() => topSkills(parsed.skills), [parsed.skills]);
 
   return (
     <div className="char-card" onClick={onClick} role="button" tabIndex={0}
