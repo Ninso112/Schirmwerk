@@ -21,3 +21,6 @@ Regelwerk.pdf
 
 # Lokale Agent-Konfiguration
 .commandcode/
+
+# Lokale Notizen (offene Punkte, TODOs, etc.)
+NOTES.md
