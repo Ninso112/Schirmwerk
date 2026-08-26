@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import SafeMarkdown from './SafeMarkdown.jsx';
 
 export default function LogTab() {
   const [activeSubTab, setActiveSubTab] = useState('sessions');
@@ -370,7 +369,7 @@ export default function LogTab() {
 
                   {notePreview ? (
                     <div className="log-preview">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{noteEdit.content || '*Kein Inhalt*'}</ReactMarkdown>
+                      <SafeMarkdown>{noteEdit.content || '*Kein Inhalt*'}</SafeMarkdown>
                     </div>
                   ) : (
                     <div className="log-field">

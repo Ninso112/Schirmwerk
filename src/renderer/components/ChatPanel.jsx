@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import SafeMarkdown from './SafeMarkdown.jsx';
 import useChat from '../hooks/useChat.js';
 import ChangelogViewer from './ChangelogViewer.jsx';
 
@@ -148,7 +147,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
                   <div className="chat-bubble">
                     {isAssistant ? (
                       <div className="chat-markdown">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                        <SafeMarkdown>{msg.content}</SafeMarkdown>
                       </div>
                     ) : (
                       <div className="chat-plain">{msg.content}</div>
