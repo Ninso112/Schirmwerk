@@ -499,6 +499,27 @@ function createMainWindow() {
     },
   });
 
+  // Content-Security-Policy: erlaubt nur Ressourcen vom eigenen Bundle und
+  // (im Dev) HMR-Verbindungen zum Vite-Server. Schützt gegen XSS-Angriffe
+  // über kompromittierte Inhalte (z.B. Notizen oder KI-Antworten).
+  mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    const isDevHost = details.url.startsWith('http://localhost:5173');
+    const csp = [
+      "default-src 'self'",
+      isDevHost ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self'",
+      isDevHost ? "style-src 'self' 'unsafe-inline'" : "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: file:",
+      "font-src 'self' data:",
+      "connect-src 'self'" + (isDevHost ? ' ws://localhost:5173 http://localhost:5173' : ''),
+    ].join('; ');
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [csp],
+      },
+    });
+  });
+
   if (isDev) {
     mainWindow.loadURL('http://localhost:5173');
   } else {
