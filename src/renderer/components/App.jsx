@@ -13,6 +13,7 @@ import ConfirmToolDialog from './ConfirmToolDialog.jsx';
 import CombatTracker from './CombatTracker.jsx';
 import CampaignDialog from './CampaignDialog.jsx';
 import Toast from './Toast.jsx';
+import ConfirmDialogHost from './ConfirmDialog.jsx';
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
@@ -73,12 +74,12 @@ export default function App() {
     return () => offs.forEach(off => off?.());
   }, []);
 
-  // Keyboard shortcuts: Ctrl+1-6 for tabs, Ctrl+K for combat
+  // Keyboard shortcuts: Ctrl+1-N for tabs, Ctrl+K for combat
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       const num = parseInt(e.key, 10);
-      if (num >= 1 && num <= 7) {
+      if (Number.isInteger(num) && num >= 1 && num <= TABS.length) {
         e.preventDefault();
         setActiveTab(TAB_IDS[num - 1]);
         return;
@@ -178,6 +179,7 @@ export default function App() {
       <ConfirmToolDialog />
       <CombatTracker open={combatOpen} onClose={() => setCombatOpen(false)} />
       <Toast />
+      <ConfirmDialogHost />
     </div>
   );
 }

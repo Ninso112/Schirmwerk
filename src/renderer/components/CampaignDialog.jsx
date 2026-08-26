@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from './ConfirmDialog.jsx';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
   const [campaigns, setCampaigns] = useState([]);
@@ -99,7 +100,13 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
   }, [ipc, load]);
 
   const handleDelete = useCallback(async (name) => {
-    if (!window.confirm(`Kampagne "${name}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
+    const ok = await confirmDialog({
+      title: 'Kampagne löschen',
+      message: `Kampagne "${name}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     setLoading(true);
     setStatus('');
     try {

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useNpcs } from '../hooks/useDatabase.js';
+import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/enemies.css';
 
 /* ─── Constants ─────────────────────────────────────────────────────────── */
@@ -185,7 +186,13 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
   /* Delete */
   const handleDelete = useCallback(async () => {
-    if (!window.confirm(`"${form.name || 'Unbenannt'}" wirklich löschen?`)) return;
+    const ok = await confirmDialog({
+      title: 'NPC löschen',
+      message: `"${form.name || 'Unbenannt'}" wirklich löschen?`,
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await onDelete();

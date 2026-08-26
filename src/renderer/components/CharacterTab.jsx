@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useCharacters } from '../hooks/useDatabase';
+import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/characters.css';
 
 const SKILL_CATEGORIES = ['Wissen', 'Soziales', 'Handeln'];
@@ -357,7 +358,13 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
   }, [form, isNew, onCreate, onUpdate, onBack]);
 
   const handleDelete = useCallback(async () => {
-    if (!window.confirm(`Charakter "${form.name}" wirklich löschen?`)) return;
+    const ok = await confirmDialog({
+      title: 'Charakter löschen',
+      message: `Charakter "${form.name}" wirklich löschen?`,
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await onDelete(form.id);
     onBack();
   }, [form.id, form.name, onDelete, onBack]);

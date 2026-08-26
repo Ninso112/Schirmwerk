@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
+import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 
 export default function LogTab() {
   const [activeSubTab, setActiveSubTab] = useState('sessions');
@@ -123,7 +124,13 @@ export default function LogTab() {
 
   const handleDeleteSession = async () => {
     if (!selectedSessionId || !ipc?.invoke) return;
-    if (!window.confirm('Session wirklich löschen?')) return;
+    const ok = await confirmDialog({
+      title: 'Session löschen',
+      message: 'Session wirklich löschen?',
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('sessions:delete', selectedSessionId);
     setSelectedSessionId(null);
     setSessionEdit(null);
@@ -171,15 +178,25 @@ export default function LogTab() {
 
   const handleDeleteNote = async () => {
     if (!selectedNoteId || !ipc?.invoke) return;
-    if (!window.confirm('Notiz wirklich löschen?')) return;
+    const ok = await confirmDialog({
+      title: 'Notiz löschen',
+      message: 'Notiz wirklich löschen?',
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('notes:delete', selectedNoteId);
     setSelectedNoteId(null);
     setNoteEdit(null);
     await loadNotes();
   };
 
-  const handleNewFolder = () => {
-    const name = window.prompt('Ordnername:');
+  const handleNewFolder = async () => {
+    const name = await promptDialog({
+      title: 'Neuer Ordner',
+      label: 'Ordnername',
+      confirmLabel: 'Erstellen',
+    });
     if (!name?.trim()) return;
     setFolders(prev => [...new Set([...prev, name.trim()])]);
     setActiveFolder(name.trim());

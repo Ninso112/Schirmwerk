@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
+import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
 const STATUSES = SCENE_STATUSES;
@@ -112,7 +113,13 @@ export default function StoryTab() {
 
   const handleDeleteScene = async () => {
     if (!selectedSceneId || !ipc?.invoke) return;
-    if (!window.confirm('Szene wirklich löschen?')) return;
+    const ok = await confirmDialog({
+      title: 'Szene löschen',
+      message: 'Szene wirklich löschen?',
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('story:delete', selectedSceneId);
     setSelectedSceneId(null);
     setEditData(null);
@@ -126,7 +133,11 @@ export default function StoryTab() {
   };
 
   const handleNewHook = async () => {
-    const desc = window.prompt('Plot-Hook Beschreibung:');
+    const desc = await promptDialog({
+      title: 'Neuer Plot-Hook',
+      label: 'Beschreibung',
+      confirmLabel: 'Erstellen',
+    });
     if (!desc?.trim()) return;
     await ipc.invoke('plotHooks:create', { description: desc.trim() });
     await loadData();
@@ -172,7 +183,13 @@ export default function StoryTab() {
 
   const handleDeleteQuest = async () => {
     if (!selectedQuestId || !ipc?.invoke) return;
-    if (!window.confirm('Quest wirklich löschen?')) return;
+    const ok = await confirmDialog({
+      title: 'Quest löschen',
+      message: 'Quest wirklich löschen?',
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('quests:delete', selectedQuestId);
     setSelectedQuestId(null);
     setQuestEdit(null);
@@ -203,7 +220,13 @@ export default function StoryTab() {
 
   const handleDeleteFaction = async () => {
     if (!selectedFactionId || !ipc?.invoke) return;
-    if (!window.confirm('Fraktion wirklich löschen?')) return;
+    const ok = await confirmDialog({
+      title: 'Fraktion löschen',
+      message: 'Fraktion wirklich löschen?',
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('factions:delete', selectedFactionId);
     setSelectedFactionId(null);
     setFactionEdit(null);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 
 const LOCATION_TYPES = ['Ort', 'Stadt', 'Dorf', 'Dungeon', 'Wildnis', 'Gebäude', 'Taverne', 'Burg', 'Ruine', 'Sonstiges'];
 
@@ -89,13 +90,17 @@ export default function MapTab() {
   }, []);
 
   // Place marker on click
-  const handleMapClick = useCallback((e) => {
+  const handleMapClick = useCallback(async (e) => {
     if (!placingMarker || !mapContainerRef.current) return;
     const rect = mapContainerRef.current.getBoundingClientRect();
     const x = ((e.clientX - rect.left - pan.x) / zoom) / (mapContainerRef.current.offsetWidth / zoom);
     const y = ((e.clientY - rect.top - pan.y) / zoom) / (mapContainerRef.current.offsetHeight / zoom);
     // Create a temporary marker (user selects a location after)
-    const locName = window.prompt('Marker-Name (oder existierenden Ort auswählen):');
+    const locName = await promptDialog({
+      title: 'Neuer Marker',
+      label: 'Marker-Name (oder existierenden Ort auswählen)',
+      confirmLabel: 'Erstellen',
+    });
     if (!locName?.trim()) return;
     // Store as new location with marker
     if (ipc?.invoke) {
@@ -128,7 +133,13 @@ export default function MapTab() {
 
   const handleDeleteLocation = async () => {
     if (!selectedLocationId || !ipc?.invoke) return;
-    if (!window.confirm('Ort wirklich löschen?')) return;
+    const ok = await confirmDialog({
+      title: 'Ort löschen',
+      message: 'Ort wirklich löschen?',
+      confirmLabel: 'Löschen',
+      danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('locations:delete', selectedLocationId);
     setSelectedLocationId(null);
     setLocationEdit(null);
