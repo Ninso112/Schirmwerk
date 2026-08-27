@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { swallow } from '../hooks/useSwallowError.js';
 
 function formatTimestamp(ts) {
   try {
@@ -34,10 +35,9 @@ export default function ChangelogViewer({ open, onClose }) {
     if (!api?.invoke) return;
     setLoading(true);
     try {
-      const result = await api.invoke('changelog:getAll');
-      setEntries(result || []);
-    } catch { setEntries([]); }
-    finally { setLoading(false); }
+      const result = await swallow(() => api.invoke('changelog:getAll'), []);
+      setEntries(Array.isArray(result) ? result : []);
+    } finally { setLoading(false); }
   }, []);
 
   useEffect(() => {
@@ -48,15 +48,11 @@ export default function ChangelogViewer({ open, onClose }) {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     setUndoStatus(s => ({ ...s, [id]: 'pending' }));
-    try {
-      const result = await api.invoke('changelog:undo', id);
-      if (result?.ok) {
-        setUndoStatus(s => ({ ...s, [id]: 'done' }));
-        await load();
-      } else {
-        setUndoStatus(s => ({ ...s, [id]: 'error' }));
-      }
-    } catch {
+    const result = await swallow(() => api.invoke('changelog:undo', id), null);
+    if (result?.ok) {
+      setUndoStatus(s => ({ ...s, [id]: 'done' }));
+      await load();
+    } else {
       setUndoStatus(s => ({ ...s, [id]: 'error' }));
     }
   }, [load]);

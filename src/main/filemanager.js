@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
+import { swallowError } from './logger.js';
 
 function getCampaignDir(campaignName) {
   return path.join(app.getPath('userData'), 'kampagnen', campaignName);
@@ -56,12 +57,13 @@ export async function listCampaigns() {
       try {
         await fs.access(dbPath);
         names.push(entry.name);
-      } catch {
-        // No DB file — skip
+      } catch (err) {
+        swallowError(err, 'listCampaigns:skip-entry');
       }
     }
     return names;
-  } catch {
+  } catch (err) {
+    swallowError(err, 'listCampaigns');
     return [];
   }
 }
@@ -144,7 +146,8 @@ export async function createBackup(campaignName) {
   const src = getDbPath(safeName);
   try {
     await fs.access(src);
-  } catch {
+  } catch (err) {
+    swallowError(err, 'createBackup:no-db');
     return null;
   }
   const backupDir = getBackupDir();
@@ -176,7 +179,8 @@ export async function listBackups(campaignName) {
     }
     files.sort((a, b) => b.mtime - a.mtime);
     return files;
-  } catch {
+  } catch (err) {
+    swallowError(err, 'listBackups');
     return [];
   }
 }
@@ -191,7 +195,7 @@ export async function pruneBackups(campaignName, keep = 10) {
   if (files.length <= keep) return 0;
   const toDelete = files.slice(keep);
   for (const f of toDelete) {
-    try { await fs.rm(f.path, { force: true }); } catch { /* ignore */ }
+    try { await fs.rm(f.path, { force: true }); } catch (err) { swallowError(err, 'pruneBackups'); }
   }
   return toDelete.length;
 }
