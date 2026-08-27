@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
+import { swallowError } from '../hooks/useSwallowError.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import '../styles/app.css';
@@ -130,7 +131,10 @@ export default function App() {
         return true;
       }
       return false;
-    } catch { return false; }
+    } catch (err) {
+      swallowError(err, 'performUndo');
+      return false;
+    }
   }, []);
 
   const handleUndo = useCallback(async () => {
@@ -144,7 +148,7 @@ export default function App() {
           undoStackRef.current.push(entries[0].id);
         }
       }
-    } catch { /* swallow */ }
+    } catch (err) { swallowError(err, 'handleUndo'); }
   }, [performUndo]);
 
   const handleRedo = useCallback(async () => {

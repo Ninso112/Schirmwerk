@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { swallow } from '../hooks/useSwallowError.js';
 import '../styles/search.css';
 
 const TYPE_ICONS = {
@@ -59,11 +60,9 @@ export default function SearchModal({ open, onClose, onNavigate }) {
     }
     setLoading(true);
     try {
-      const res = await window?.electron?.ipc?.invoke('search:global', q);
+      const res = await swallow(() => window?.electron?.ipc?.invoke('search:global', q), []);
       setResults(Array.isArray(res) ? res : []);
       setActiveIndex(0);
-    } catch {
-      setResults([]);
     } finally {
       setLoading(false);
     }

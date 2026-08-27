@@ -1,4 +1,5 @@
 import { getDb, appendDiceLog } from './database.js';
+import { swallowError } from './logger.js';
 import {
   getAllCharacters,
   createCharacter, updateCharacter,
@@ -90,7 +91,7 @@ export function executeTool(toolName, toolArgs = {}) {
             outcome: `Summe ${result.total}`,
             hidden: 1,
           });
-        } catch { /* optional */ }
+        } catch (err) { swallowError(err, 'roll_dice:append'); }
         return `Würfelwurf ${result.formula}: [${details}]${result.modifier !== 0 ? ` ${result.modifier > 0 ? '+' : ''}${result.modifier}` : ''} = **${result.total}**`;
       }
 
