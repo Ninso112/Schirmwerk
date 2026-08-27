@@ -29,6 +29,7 @@ import {
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
 import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups } from './filemanager.js';
+import { swallowError } from './logger.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -273,12 +274,12 @@ function registerIpcHandlers() {
 
   // --- Volltextsuche ---
   ipcMain.handle('search:global', (_e, query) => {
-    try { return globalSearch(query); } catch { return []; }
+    try { return globalSearch(query); } catch (err) { swallowError(err, 'search:global'); return []; }
   });
 
   // --- Combat-Persistenz ---
   ipcMain.handle('combat:load', () => {
-    try { return getCombatState(); } catch { return null; }
+    try { return getCombatState(); } catch (err) { swallowError(err, 'combat:load'); return null; }
   });
   ipcMain.handle('combat:save', (_e, state) => {
     try { saveCombatState(state); return { ok: true }; }
@@ -295,7 +296,7 @@ function registerIpcHandlers() {
     catch (err) { return { ok: false, error: err.message }; }
   });
   ipcMain.handle('diceLog:list', (_e, opts) => {
-    try { return listDiceLog(opts || {}); } catch { return []; }
+    try { return listDiceLog(opts || {}); } catch (err) { swallowError(err, 'diceLog:list'); return []; }
   });
   ipcMain.handle('diceLog:clear', () => {
     try { clearDiceLog(); return { ok: true }; }
@@ -311,7 +312,7 @@ function registerIpcHandlers() {
     } catch (err) { return { ok: false, error: err.message }; }
   });
   ipcMain.handle('backups:list', async (_e, name) => {
-    try { return await listBackups(name); } catch { return []; }
+    try { return await listBackups(name); } catch (err) { swallowError(err, 'backups:list'); return []; }
   });
   ipcMain.handle('backups:prune', async (_e, name, keep) => {
     try { return { ok: true, removed: await pruneBackups(name, keep) }; }
@@ -322,7 +323,7 @@ function registerIpcHandlers() {
   ipcMain.handle('changelog:getAll', () => {
     try {
       return getDb().prepare(`SELECT * FROM changelog ORDER BY timestamp DESC LIMIT 200`).all();
-    } catch { return []; }
+    } catch (err) { swallowError(err, 'changelog:getAll'); return []; }
   });
 
   ipcMain.handle('changelog:undo', (_e, id) => {
