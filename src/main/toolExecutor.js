@@ -46,7 +46,7 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'read_character': {
         const char = findCharacterByName(toolArgs.name);
-        if (!char) return `Charakter "${toolArgs.name}" nicht gefunden.`;
+        if (!char) return toolError(toolName, 'NOT_FOUND', `Charakter "${toolArgs.name}" nicht gefunden.`);
         const skills = Object.entries(char.skills || {})
           .flatMap(([cat, s]) => Object.entries(s || {}).map(([n, v]) => `  ${cat}/${n}: ${v}`))
           .join('\n');
@@ -61,7 +61,7 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'read_npc': {
         const npc = findNpcByName(toolArgs.name);
-        if (!npc) return `NPC "${toolArgs.name}" nicht gefunden.`;
+        if (!npc) return toolError(toolName, 'NOT_FOUND', `NPC "${toolArgs.name}" nicht gefunden.`);
         const attacks = (npc.attacks || []).map(a => `  ${a.name}: ${a.formula}`).join('\n');
         return `**${npc.name}** (${npc.role || npc.category})\nDisposition: ${npc.disposition}\nLP: ${npc.hp_current}/${npc.hp_max}\nFraktion: ${npc.faction || 'keine'}\nBeschreibung: ${npc.description || 'keine'}\nAngriffe:\n${attacks || '  keine'}\nBesonderheiten: ${npc.specials || 'keine'}`;
       }
@@ -96,7 +96,7 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'roll_skill_check': {
         const char = findCharacterByName(toolArgs.character);
-        if (!char) return `Charakter "${toolArgs.character}" nicht gefunden.`;
+        if (!char) return toolError(toolName, 'NOT_FOUND', `Charakter "${toolArgs.character}" nicht gefunden.`);
         const skills = char.skills || {};
         let skillValue = null;
         for (const cat of Object.values(skills)) {
@@ -110,7 +110,7 @@ export function executeTool(toolName, toolArgs = {}) {
           }
           if (skillValue !== null) break;
         }
-        if (skillValue === null) return `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden.`;
+        if (skillValue === null) return toolError(toolName, 'NOT_FOUND', `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden.`);
         const roll = rollDie(100);
         const outcome = evaluateW100(roll, skillValue);
         try {
@@ -336,9 +336,19 @@ export function executeTool(toolName, toolArgs = {}) {
       }
 
       default:
-        return `Unbekanntes Tool: ${toolName}`;
+        return toolError(toolName, 'NOT_FOUND', `Unbekanntes Tool: ${toolName}`);
     }
   } catch (err) {
-    return `Fehler bei Tool "${toolName}": ${err.message}`;
+    return toolError(toolName, 'EXECUTION_ERROR', err.message);
   }
+}
+
+/**
+ * Formatiert einen strukturierten Fehler-String, den das LLM parsen kann.
+ * Format: [ERROR:<code>] <message>
+ * Erlaubt dem LLM, Fehler zu erkennen und ggf. zu reagieren statt
+ * in Endlosschleifen zu geraten.
+ */
+export function toolError(toolName, code, message) {
+  return `[ERROR:${code}] ${toolName}: ${message}`;
 }
