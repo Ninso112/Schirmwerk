@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { rollDie as rollD10 } from '../../shared/dice.js';
+import '../styles/combat.css';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
 const STATUS_ICONS = { Vergiftet: '☠️', Betäubt: '💫', Blutend: '🩸', Verlangsamt: '🐢', Geblendet: '👁️' };
