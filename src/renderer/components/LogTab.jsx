@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
+import '../styles/log.css';
 
 export default function LogTab() {
   const [activeSubTab, setActiveSubTab] = useState('sessions');
