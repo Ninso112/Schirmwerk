@@ -3,6 +3,7 @@ import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/const
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
 import FactionsView from './FactionsView.jsx';
+import QuestsView from './QuestsView.jsx';
 import '../styles/story.css';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
@@ -588,86 +589,17 @@ export default function StoryTab() {
       )}
 
       {activeSubTab === 'quests' && (
-        <div className="story-body">
-          <aside className="story-sidebar">
-            <div className="story-sidebar-section">
-              <div className="story-sidebar-header">
-                <span>Quests ({quests.length})</span>
-                <button type="button" className="story-add-btn" onClick={handleNewQuest} title="Neue Quest">+</button>
-              </div>
-              <div className="story-tree">
-                {[...quests].sort((a, b) => (priorityOrder[a.priority] ?? 1) - (priorityOrder[b.priority] ?? 1)).map(quest => (
-                  <button
-                    key={quest.id}
-                    type="button"
-                    className={`story-scene-item ${quest.id === selectedQuestId ? 'is-selected' : ''}`}
-                    onClick={() => setSelectedQuestId(quest.id)}
-                  >
-                    <span className={`quest-priority-badge quest-priority-badge--${(quest.priority || 'Normal').toLowerCase()}`}>{quest.priority || 'Normal'}</span>
-                    <span className="story-scene-title">{quest.title}</span>
-                    <span className="story-scene-status-icon">{quest.status === 'Abgeschlossen' ? '✅' : quest.status === 'Fehlgeschlagen' ? '❌' : '🗡️'}</span>
-                  </button>
-                ))}
-                {quests.length === 0 && <div className="story-empty">Noch keine Quests. Klicke + zum Erstellen.</div>}
-              </div>
-            </div>
-          </aside>
-
-          <main className="story-main">
-            {questEdit ? (
-              <div className="story-editor">
-                <div className="story-editor-header">
-                  <h2 className="story-section-title">{questEdit.id ? 'Quest bearbeiten' : 'Neue Quest'}</h2>
-                  {questEdit.id && (
-                    <span className="log-autosave-status" aria-live="polite">
-                      {savingQuest ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
-                    </span>
-                  )}
-                  <div className="story-editor-actions">
-                    {questEdit.id && <button type="button" className="story-btn story-btn--danger" onClick={handleDeleteQuest}>Löschen</button>}
-                    <button type="button" className="story-btn" onClick={() => { setSelectedQuestId(null); setQuestEdit(null); }}>Abbrechen</button>
-                    <button type="button" className="story-btn story-btn--primary" onClick={handleSaveQuest} disabled={savingQuest}>
-                      {savingQuest ? 'Speichere…' : 'Speichern'}
-                    </button>
-                  </div>
-                </div>
-                <div className="story-editor-form">
-                  <div className="story-field">
-                    <label className="story-label">Titel *</label>
-                    <input className="story-input" value={questEdit.title || ''} onChange={e => setQuestEdit(d => ({ ...d, title: e.target.value }))} placeholder="Questname…" />
-                  </div>
-                  <div className="story-field-row">
-                    <div className="story-field">
-                      <label className="story-label">Status</label>
-                      <select className="story-select" value={questEdit.status || 'Aktiv'} onChange={e => setQuestEdit(d => ({ ...d, status: e.target.value }))}>
-                        {QUEST_STATUSES.map(s => <option key={s}>{s}</option>)}
-                      </select>
-                    </div>
-                    <div className="story-field">
-                      <label className="story-label">Priorität</label>
-                      <select className="story-select" value={questEdit.priority || 'Normal'} onChange={e => setQuestEdit(d => ({ ...d, priority: e.target.value }))}>
-                        {QUEST_PRIORITIES.map(p => <option key={p}>{p}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Beschreibung</label>
-                    <textarea className="story-textarea" rows={4} value={questEdit.description || ''} onChange={e => setQuestEdit(d => ({ ...d, description: e.target.value }))} placeholder="Was müssen die Spieler tun?" />
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Belohnung</label>
-                    <input className="story-input" value={questEdit.reward || ''} onChange={e => setQuestEdit(d => ({ ...d, reward: e.target.value }))} placeholder="Gold, Ruhm, Gegenstände…" />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="story-placeholder">
-                <div className="story-placeholder-icon">🗡️</div>
-                <p>Wähle eine Quest aus oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
-              </div>
-            )}
-          </main>
-        </div>
+        <QuestsView
+          quests={quests}
+          selectedQuestId={selectedQuestId}
+          questEdit={questEdit}
+          setQuestEdit={setQuestEdit}
+          savingQuest={savingQuest}
+          onSelectQuest={setSelectedQuestId}
+          onNewQuest={handleNewQuest}
+          onSaveQuest={handleSaveQuest}
+          onDeleteQuest={handleDeleteQuest}
+        />
       )}
 
       {activeSubTab === 'fraktionen' && (
