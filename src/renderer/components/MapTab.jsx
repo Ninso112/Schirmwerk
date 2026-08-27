@@ -1,19 +1,13 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
+import React, { useState, useEffect, useCallback } from 'react';
+import { confirmDialog } from './ConfirmDialog.jsx';
+import MapView from './MapView.jsx';
 
 const LOCATION_TYPES = ['Ort', 'Stadt', 'Dorf', 'Dungeon', 'Wildnis', 'Gebäude', 'Taverne', 'Burg', 'Ruine', 'Sonstiges'];
 
 export default function MapTab() {
   const [activeSubTab, setActiveSubTab] = useState('map');
-
-  // Map state
   const [mapImage, setMapImage] = useState(null);
   const [markers, setMarkers] = useState([]);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
-  const [placingMarker, setPlacingMarker] = useState(false);
   const [selectedMarker, setSelectedMarker] = useState(null);
 
   // Locations state
@@ -23,7 +17,6 @@ export default function MapTab() {
   const [locationEdit, setLocationEdit] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const mapContainerRef = useRef(null);
   const ipc = window?.electron?.ipc;
 
   const loadData = useCallback(async () => {
@@ -66,58 +59,9 @@ export default function MapTab() {
       });
       if (filePath) {
         setMapImage(`file://${filePath}`);
-        setPan({ x: 0, y: 0 });
-        setZoom(1);
       }
     } catch {}
   };
-
-  // Zoom with scroll wheel
-  const handleWheel = useCallback((e) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setZoom(z => Math.min(Math.max(z * delta, 0.2), 5));
-  }, []);
-
-  // Pan with mouse drag
-  const handleMouseDown = useCallback((e) => {
-    if (placingMarker) return;
-    if (e.button !== 0) return;
-    setIsPanning(true);
-    setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-  }, [pan, placingMarker]);
-
-  const handleMouseMove = useCallback((e) => {
-    if (!isPanning) return;
-    setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y });
-  }, [isPanning, panStart]);
-
-  const handleMouseUp = useCallback(() => {
-    setIsPanning(false);
-  }, []);
-
-  // Place marker on click
-  const handleMapClick = useCallback(async (e) => {
-    if (!placingMarker || !mapContainerRef.current) return;
-    const rect = mapContainerRef.current.getBoundingClientRect();
-    const w = mapContainerRef.current.offsetWidth;
-    const h = mapContainerRef.current.offsetHeight;
-    if (w <= 0 || h <= 0) return;
-    const x = ((e.clientX - rect.left - pan.x) / zoom) / (w / zoom);
-    const y = ((e.clientY - rect.top - pan.y) / zoom) / (h / zoom);
-    // Create a temporary marker (user selects a location after)
-    const locName = await promptDialog({
-      title: 'Neuer Marker',
-      label: 'Marker-Name (oder existierenden Ort auswählen)',
-      confirmLabel: 'Erstellen',
-    });
-    if (!locName?.trim()) return;
-    // Store as new location with marker
-    if (ipc?.invoke) {
-      ipc.invoke('locations:create', { name: locName.trim(), marker_x: x, marker_y: y, type: 'Ort' })
-        .then(() => { loadData(); setPlacingMarker(false); });
-    }
-  }, [placingMarker, pan, zoom, ipc, loadData]);
 
   // Locations CRUD
   const handleNewLocation = () => {
@@ -177,71 +121,15 @@ export default function MapTab() {
         <div className="map-view">
           <div className="map-toolbar">
             <button type="button" className="map-tool-btn" onClick={handleUploadMap}>📂 Karte laden</button>
-            <button type="button" className={`map-tool-btn ${placingMarker ? 'is-active' : ''}`} onClick={() => setPlacingMarker(p => !p)}>
-              {placingMarker ? '❌ Abbrechen' : '📍 Marker setzen'}
-            </button>
-            <button type="button" className="map-tool-btn" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}>⊙ Reset</button>
-            <span className="map-zoom-label">Zoom: {Math.round(zoom * 100)}%</span>
-            {placingMarker && <span className="map-hint">Klicke auf die Karte um einen Marker zu setzen</span>}
           </div>
-
-          <div
-            ref={mapContainerRef}
-            className={`map-canvas ${isPanning ? 'is-panning' : ''} ${placingMarker ? 'is-placing' : ''}`}
-            onWheel={handleWheel}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-            onClick={handleMapClick}
-          >
-            {mapImage ? (
-              <div
-                className="map-content"
-                style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: '0 0' }}
-              >
-                <img
-                  src={mapImage}
-                  alt="Kampagnenkarte"
-                  className="map-image"
-                  draggable={false}
-                />
-                {markers.map(marker => (
-                  <div
-                    key={marker.id}
-                    className={`map-marker ${selectedMarker?.id === marker.id ? 'is-selected' : ''}`}
-                    style={{
-                      left: `${(marker.marker_x || 0) * 100}%`,
-                      top: `${(marker.marker_y || 0) * 100}%`,
-                    }}
-                    onClick={e => { e.stopPropagation(); setSelectedMarker(selectedMarker?.id === marker.id ? null : marker); }}
-                    title={marker.name}
-                  >
-                    📍
-                    {selectedMarker?.id === marker.id && (
-                      <div className="map-marker-popup">
-                        <div className="map-marker-name">{marker.name}</div>
-                        {marker.description && <div className="map-marker-desc">{marker.description.slice(0, 80)}</div>}
-                        <button
-                          type="button"
-                          className="map-marker-goto"
-                          onClick={() => { setActiveSubTab('locations'); setSelectedLocationId(marker.id); }}
-                        >
-                          Details →
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="map-empty">
-                <div className="map-empty-icon">🗺️</div>
-                <p>Noch keine Karte geladen.</p>
-                <button type="button" className="map-upload-btn" onClick={handleUploadMap}>Kartenbild laden</button>
-              </div>
-            )}
-          </div>
+          <MapView
+            mapImage={mapImage}
+            markers={markers}
+            selectedMarker={selectedMarker}
+            onSelectMarker={setSelectedMarker}
+            ipc={ipc}
+            reloadData={loadData}
+          />
         </div>
       ) : (
         <div className="map-locations-view">
