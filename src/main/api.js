@@ -7,11 +7,11 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
  */
 export function redactApiKey(input) {
   if (typeof input !== 'string') return input;
-  // Bearer-Tokens, OpenRouter-Keys (sk-…) und längere Hex-Strings
+  // Reihenfolge wichtig: spezifischere Patterns zuerst.
   return input
     .replace(/Bearer\s+[A-Za-z0-9_\-]{16,}/gi, 'Bearer [REDACTED]')
-    .replace(/\bsk-[A-Za-z0-9_\-]{16,}\b/g, 'sk-[REDACTED]')
-    .replace(/sk-or-[A-Za-z0-9_\-]{16,}/g, 'sk-or-[REDACTED]');
+    .replace(/sk-or-[A-Za-z0-9_\-]{16,}/g, 'sk-or-[REDACTED]')
+    .replace(/\bsk-[A-Za-z0-9_\-]{16,}\b/g, 'sk-[REDACTED]');
 }
 
 /**
