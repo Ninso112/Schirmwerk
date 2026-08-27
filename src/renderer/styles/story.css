@@ -466,3 +466,22 @@
   color: var(--color-text-muted);
   border: 1px solid rgba(100, 116, 139, 0.3);
 }
+
+/* Fraktionen (Story-Tab) */
+.faction-alignment-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.faction-alignment-dot--gut { background: #4ade80; }
+.faction-alignment-dot--neutral { background: #fbbf24; }
+.faction-alignment-dot--böse { background: #f87171; }
+.faction-alignment-dot--unbekannt { background: #64748b; }
+
+.faction-alignment-label {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}

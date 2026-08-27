@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import '../styles/dashboard.css';
 
 export default function DashboardTab() {
   const [lastSession, setLastSession] = useState(null);

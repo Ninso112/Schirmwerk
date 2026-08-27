@@ -3,6 +3,7 @@ import SafeMarkdown from './SafeMarkdown.jsx';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
 import '../styles/log.css';
+import '../styles/prep.css';
 
 export default function LogTab() {
   const [activeSubTab, setActiveSubTab] = useState('sessions');
