@@ -81,6 +81,17 @@ export default function LogTab() {
   useEffect(() => { loadNotes(); }, [loadNotes]);
   useEffect(() => { if (activeSubTab === 'prep') loadPrepData(); }, [activeSubTab, loadPrepData]);
 
+  // Auf Undo-Event reagieren: Daten neu laden, statt Page-Reload
+  useEffect(() => {
+    const handler = () => {
+      loadSessions();
+      loadNotes();
+      if (activeSubTab === 'prep') loadPrepData();
+    };
+    window.addEventListener('schirmwerk:undo', handler);
+    return () => window.removeEventListener('schirmwerk:undo', handler);
+  }, [loadSessions, loadNotes, loadPrepData, activeSubTab]);
+
   const selectedSession = sessions.find(s => s.id === selectedSessionId) || null;
   const selectedNote = notes.find(n => n.id === selectedNoteId) || null;
 

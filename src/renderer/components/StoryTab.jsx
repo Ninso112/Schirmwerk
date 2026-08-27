@@ -101,6 +101,13 @@ export default function StoryTab() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // Auf Undo-Event reagieren: Daten neu laden
+  useEffect(() => {
+    const handler = () => loadData();
+    window.addEventListener('schirmwerk:undo', handler);
+    return () => window.removeEventListener('schirmwerk:undo', handler);
+  }, [loadData]);
+
   const selectedScene = scenes.find(s => s.id === selectedSceneId) || null;
 
   useEffect(() => {

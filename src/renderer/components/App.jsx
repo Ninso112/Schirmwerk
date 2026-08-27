@@ -121,8 +121,10 @@ export default function App() {
       if (Array.isArray(entries) && entries.length > 0) {
         const result = await api.invoke('changelog:undo', entries[0].id);
         if (result?.ok) {
-          // Seite neu laden, damit DB-Werte mit State synchron sind
-          window.location.reload();
+          // Sanftes Reload: globales Event dispatchen, das jeder Tab
+          // selbst abonniert und loadData() neu aufruft. Vermeidet
+          // hartes window.location.reload() mit Re-Mount aller Hooks.
+          window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
         }
       }
     } catch { /* swallow */ }
