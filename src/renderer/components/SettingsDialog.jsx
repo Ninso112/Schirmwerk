@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '../styles/settings.css';
 import { swallow } from '../hooks/useSwallowError.js';
 import { useLocale, SUPPORTED_LOCALES } from '../hooks/useLocale.js';
+import HotkeySettings from './HotkeySettings.jsx';
 
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
@@ -49,6 +50,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   // Darstellung tab
   const [theme, setTheme] = useState('system');
   const [fontSize, setFontSize] = useState(13);
+  const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
 
   const [status, setStatus] = useState('');
 
@@ -92,6 +94,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       if (res?.ui) {
         setTheme(res.ui.theme || 'dark');
         setFontSize(res.ui.fontSize || 13);
+        if (res.ui.hotkeys) setHotkeys({ ...hotkeys, ...res.ui.hotkeys });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -145,7 +148,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         },
         systemPrompt: customSystemPrompt,
         useCustomPrompt,
-        ui: { theme, fontSize },
+        ui: { theme, fontSize, hotkeys },
       };
 
       const res = await ipc.invoke('settings:set', payload);
@@ -183,6 +186,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       if (res?.ui) {
         setTheme(res.ui.theme || 'system');
         setFontSize(res.ui.fontSize || 13);
+        if (res.ui.hotkeys) setHotkeys({ ...hotkeys, ...res.ui.hotkeys });
       }
       if (res?.systemPrompt !== undefined) {
         setCustomSystemPrompt(res.systemPrompt || '');
@@ -552,6 +556,8 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                   <label className="settings-label">Sprache</label>
                   <LanguageSwitcher />
                 </div>
+
+                <HotkeySettings hotkeys={hotkeys} onChange={setHotkeys} />
 
                 <div className="settings-field">
                   <div className="settings-row settings-row--between">
