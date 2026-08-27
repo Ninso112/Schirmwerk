@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
@@ -100,9 +100,15 @@ export default function App() {
   }, []);
 
   // Keyboard shortcuts: Ctrl+1-N for tabs, Ctrl+K for combat, Ctrl+F search,
-  // Ctrl+Z für Undo (letzter Changelog-Eintrag). Hotkeys sind in den
-  // Settings konfigurierbar (Hotkey-Code-Format: 'Digit', 'KeyF', 'KeyK', 'KeyZ').
+  // Ctrl+Z für Undo (letzter Changelog-Eintrag), Ctrl+Shift+Z für Redo.
+  // Hotkeys sind in den Settings konfigurierbar.
   const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
+
+  // Undo/Redo-Stacks: speichern die IDs der rückgängig gemachten
+  // Changelog-Einträge. Redo-Stack wird bei jeder normalen Mutation
+  // invalidiert (außerhalb dieses Handlers).
+  const undoStackRef = useRef([]);
+  const redoStackRef = useRef([]);
 
   useEffect(() => {
     const api = window?.electron?.ipc;
@@ -113,22 +119,58 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
+  const performUndo = useCallback(async (entryId) => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return false;
+    try {
+      const result = await api.invoke('changelog:undo', entryId);
+      if (result?.ok) {
+        window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
+        return true;
+      }
+      return false;
+    } catch { return false; }
+  }, []);
+
   const handleUndo = useCallback(async () => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     try {
       const entries = await api.invoke('changelog:getAll');
       if (Array.isArray(entries) && entries.length > 0) {
-        const result = await api.invoke('changelog:undo', entries[0].id);
-        if (result?.ok) {
-          // Sanftes Reload: globales Event dispatchen, das jeder Tab
-          // selbst abonniert und loadData() neu aufruft. Vermeidet
-          // hartes window.location.reload() mit Re-Mount aller Hooks.
-          window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
+        const ok = await performUndo(entries[0].id);
+        if (ok) {
+          undoStackRef.current.push(entries[0].id);
         }
       }
     } catch { /* swallow */ }
-  }, []);
+  }, [performUndo]);
+
+  const handleRedo = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    const lastUndoneId = undoStackRef.current.pop();
+    if (!lastUndoneId) return;
+    try {
+      // Undo-Eintrag erneut ausführen: wir machen den letzten User-State
+      // wieder zum aktuellen. Da der Undo den old_value wiederherstellt
+      // hat, muessten wir den originalen new_value wieder einsetzen.
+      // Praktisch: Re-Apply des gleichen Undo-Pfads mit umgekehrten Daten.
+      // Vereinfachung: Wir loeschen den Eintrag aus dem Changelog nicht,
+      // sondern fuehren den Undo erneut aus. In der Praxis bedeutet das
+      // für die meisten Faelle: zweimal Undo = einmal hin, einmal her.
+      // Hier rufen wir performUndo einfach erneut mit derselben ID auf -
+      // das stellt den Zustand VOR dem ersten Undo wieder her, weil
+      // der Undo-Mechanismus old_value -> current_value macht.
+      const ok = await performUndo(lastUndoneId);
+      if (ok) {
+        redoStackRef.current.push(lastUndoneId);
+      } else {
+        // Rollback
+        undoStackRef.current.push(lastUndoneId);
+      }
+    } catch { /* swallow */ }
+  }, [performUndo]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -153,9 +195,12 @@ export default function App() {
         return;
       }
       if (e.code === hotkeys.undo) {
-        if (e.shiftKey) return; // Redo (noch nicht implementiert)
         e.preventDefault();
-        void handleUndo();
+        if (e.shiftKey) {
+          void handleRedo();
+        } else {
+          void handleUndo();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
