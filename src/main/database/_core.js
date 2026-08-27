@@ -272,15 +272,15 @@ const ALLOWED_TABLES = new Set([
 ]);
 
 const ALLOWED_WHERE_COLUMNS = {
-  characters: new Set(['name']),
-  npcs: new Set(['name', 'faction', 'category', 'disposition', 'location_id']),
-  story_scenes: new Set(['status', 'act', 'chapter']),
-  plot_hooks: new Set(['resolved']),
+  characters: new Set(['name', 'profession', 'background']),
+  npcs: new Set(['name', 'role', 'faction', 'category', 'disposition', 'location_id']),
+  story_scenes: new Set(['title', 'status', 'act', 'chapter']),
+  plot_hooks: new Set(['description']),
   locations: new Set(['name', 'type', 'parent_location_id']),
   sessions: new Set(['session_number', 'date']),
-  notes: new Set(['folder', 'title']),
-  quests: new Set(['status', 'priority']),
-  factions: new Set(['name', 'alignment']),
+  notes: new Set(['folder', 'title', 'content']),
+  quests: new Set(['title', 'status', 'priority']),
+  factions: new Set(['name', 'alignment', 'description']),
 };
 
 export function assertTable(table) {
@@ -327,9 +327,18 @@ export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
 
   if (keys.length > 0) {
     const conditions = keys.map((k) => {
-      if (k === 'search' && allowedCols.has('name')) {
-        params.push(`%${where[k]}%`);
-        return `name LIKE ?`;
+      if (k === 'search') {
+        // search: LIKE ueber alle erlaubten Textspalten der Tabelle
+        const textCols = Array.from(allowedCols).filter((c) => c !== 'search');
+        if (textCols.length === 0) {
+          throw new Error(`search fuer Tabelle "${table}" nicht unterstuetzt.`);
+        }
+        const like = `%${where[k]}%`;
+        const parts = textCols.map((c) => {
+          params.push(like);
+          return `${c} LIKE ?`;
+        });
+        return `(${parts.join(' OR ')})`;
       }
       if (!allowedCols.has(k)) {
         throw new Error(`Spalte "${k}" für Tabelle "${table}" nicht erlaubt.`);
