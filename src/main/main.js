@@ -565,6 +565,10 @@ function createMainWindow() {
       isDevHost ? "style-src 'self' 'unsafe-inline'" : "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: file:",
       "font-src 'self' data:",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'none'",
       "connect-src 'self'" + (isDevHost ? ' ws://localhost:5173 http://localhost:5173' : ''),
     ].join('; ');
     callback({
