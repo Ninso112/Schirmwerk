@@ -3,6 +3,7 @@ import SafeMarkdown from './SafeMarkdown.jsx';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
 import PrepView from './PrepView.jsx';
+import SessionsView from './SessionsView.jsx';
 import '../styles/log.css';
 import '../styles/prep.css';
 
@@ -243,100 +244,18 @@ export default function LogTab() {
       </header>
 
       {activeSubTab === 'sessions' ? (
-        <div className="log-body">
-          {/* Sessions sidebar */}
-          <aside className="log-sidebar">
-            <div className="log-sidebar-header">
-              <span>Sessions ({sessions.length})</span>
-              <button type="button" className="log-add-btn" onClick={handleNewSession}>+</button>
-            </div>
-            <div className="log-session-list">
-              {[...sessions].sort((a, b) => (b.session_number || 0) - (a.session_number || 0)).map(session => (
-                <button
-                  key={session.id}
-                  type="button"
-                  className={`log-session-item ${session.id === selectedSessionId ? 'is-selected' : ''}`}
-                  onClick={() => setSelectedSessionId(session.id)}
-                >
-                  <span className="log-session-number">#{session.session_number || '?'}</span>
-                  <span className="log-session-date">{session.date || 'kein Datum'}</span>
-                  {session.cliffhanger && <span className="log-session-cliff" title={session.cliffhanger}>🎭</span>}
-                </button>
-              ))}
-              {sessions.length === 0 && <div className="log-empty">Noch keine Sessions.</div>}
-            </div>
-
-            <div className="log-recap-section">
-              <div className="log-recap-title">Was bisher geschah…</div>
-              <div className="log-recap-btns">
-                <button type="button" className="log-recap-btn" onClick={() => handleGenerateRecap('Neutral')} disabled={generatingRecap || sessions.length === 0}>Neutral</button>
-                <button type="button" className="log-recap-btn" onClick={() => handleGenerateRecap('Episch')} disabled={generatingRecap || sessions.length === 0}>Episch</button>
-                <button type="button" className="log-recap-btn" onClick={() => handleGenerateRecap('NPC-Perspektive')} disabled={generatingRecap || sessions.length === 0}>NPC</button>
-              </div>
-              {generatingRecap && <div className="log-generating">KI generiert…</div>}
-            </div>
-          </aside>
-
-          {/* Session detail */}
-          <main className="log-main">
-            {sessionEdit ? (
-              <div className="log-editor">
-                <div className="log-editor-header">
-                  <h2 className="log-section-title">{sessionEdit.id ? `Session #${sessionEdit.session_number}` : 'Neue Session'}</h2>
-                  <div className="log-editor-actions">
-                    {sessionEdit.id && <button type="button" className="log-btn log-btn--danger" onClick={handleDeleteSession}>Löschen</button>}
-                    <button type="button" className="log-btn log-btn--primary" onClick={handleSaveSession} disabled={savingSession}>
-                      {savingSession ? 'Speichere…' : 'Speichern'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="log-editor-form">
-                  <div className="log-field-row">
-                    <div className="log-field">
-                      <label className="log-label">Session #</label>
-                      <input className="log-input log-input--small" type="number" min={1} value={sessionEdit.session_number || ''} onChange={e => setSessionEdit(d => ({ ...d, session_number: Number(e.target.value) }))} />
-                    </div>
-                    <div className="log-field">
-                      <label className="log-label">Datum</label>
-                      <input className="log-input" type="date" value={sessionEdit.date || ''} onChange={e => setSessionEdit(d => ({ ...d, date: e.target.value }))} />
-                    </div>
-                  </div>
-
-                  <div className="log-field">
-                    <label className="log-label">Anwesende Spieler (kommagetrennt)</label>
-                    <input
-                      className="log-input"
-                      value={Array.isArray(sessionEdit.players_present) ? sessionEdit.players_present.join(', ') : ''}
-                      onChange={e => setSessionEdit(d => ({ ...d, players_present: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }))}
-                      placeholder="Anna, Bob, Carol…"
-                    />
-                  </div>
-
-                  <div className="log-field">
-                    <label className="log-label">Zusammenfassung</label>
-                    <textarea className="log-textarea" rows={5} value={sessionEdit.summary || ''} onChange={e => setSessionEdit(d => ({ ...d, summary: e.target.value }))} placeholder="Was ist passiert?" />
-                  </div>
-
-                  <div className="log-field">
-                    <label className="log-label">Wichtige Entscheidungen</label>
-                    <textarea className="log-textarea" rows={3} value={sessionEdit.decisions || ''} onChange={e => setSessionEdit(d => ({ ...d, decisions: e.target.value }))} placeholder="Welche Entscheidungen haben die Spieler getroffen?" />
-                  </div>
-
-                  <div className="log-field">
-                    <label className="log-label">Cliffhanger</label>
-                    <textarea className="log-textarea" rows={2} value={sessionEdit.cliffhanger || ''} onChange={e => setSessionEdit(d => ({ ...d, cliffhanger: e.target.value }))} placeholder="Womit endet die Session?" />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="log-placeholder">
-                <div className="log-placeholder-icon">📋</div>
-                <p>Wähle eine Session aus oder erstelle eine neue.</p>
-              </div>
-            )}
-          </main>
-        </div>
+        <SessionsView
+          sessions={sessions}
+          selectedSessionId={selectedSessionId}
+          sessionEdit={sessionEdit}
+          onSelectSession={setSelectedSessionId}
+          onNewSession={handleNewSession}
+          onSaveSession={handleSaveSession}
+          onDeleteSession={handleDeleteSession}
+          onGenerateRecap={handleGenerateRecap}
+          generatingRecap={generatingRecap}
+          savingSession={savingSession}
+        />
       ) : (
         <div className="log-body">
           {/* Notes sidebar */}
