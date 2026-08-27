@@ -47,37 +47,6 @@ body {
   height: 100vh;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -90,144 +59,22 @@ body {
   border: 0;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@media (max-width: 960px) {
-  .app-root {
-    padding: var(--space-md);
-  }
-
-  .app-shell {
-    padding: var(--space-sm);
-  }
-
-  .app-main {
-    flex-direction: column;
-  }
-
-  .app-main-chat {
-    width: 100% !important;
-    max-width: 100%;
-  }
-
-  .app-main-chat.is-collapsed {
-    width: 100% !important;
-  }
-
-  .settings-body {
-    grid-template-columns: 1fr;
-  }
-
-  .settings-tabs {
-    border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-
-  .dice-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .dice-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dice-form-row {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* =========================================
    Confirm Tool Dialog
    ========================================= */
-
-
 
 @keyframes slideUp {
   from { transform: translateY(12px); opacity: 0; }
   to   { transform: translateY(0);    opacity: 1; }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Gefahr-Variante: roter Allow-Button für destruktive Aktionen */
 
-
-/* =========================================
-   Changelog Viewer
-   ========================================= */
-
-
-
+/* Changelog-Viewer Slide-Animation */
 @keyframes slideInRight {
   from { transform: translateX(100%); }
   to   { transform: translateX(0); }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* =========================================
    Light Mode Theme
@@ -269,106 +116,13 @@ body {
   background: rgba(102, 68, 221, 0.12);
 }
 
-/* =========================================
-   App Header Actions
-   ========================================= */
+/* App Header Actions (Layout-Utilities) */
 
-
-
-
-/* =========================================
-   Toast
-   ========================================= */
-
-
-
+/* Toast-Slide-Animation */
 @keyframes toastSlideIn {
   from { transform: translateX(100%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 
-
-/* =========================================
-   Quick Prompts
-   ========================================= */
-
-
-
-
-
-
-/* =========================================
-   DiceTab Extended
-   ========================================= */
-/* =========================================
-   Settings Extensions
-   ========================================= */
-
-
-
-
-
-
-
-
-/* ============================================================
-   Dashboard
-   ============================================================ */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ============================================================
-   Faction alignment
-   ============================================================ */
-
-
-
-
-/* ============================================================
-   Vorbereitung / Prep panel
-   ============================================================ */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ----------------------------------------------------------------------- */
-/* Volltextsuche-Modal                                                      */
-/* ----------------------------------------------------------------------- */
-
-
-
-
-
-
-
-
-
-
-
+/* Tab-spezifische CSS-Dateien uebernehmen die jeweiligen Komponenten-Styles */
 

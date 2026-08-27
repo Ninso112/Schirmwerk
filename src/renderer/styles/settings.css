@@ -334,3 +334,12 @@
   background: rgba(255, 60, 60, 0.18) !important;
   color: #ff6b6b !important;
 }
+
+/* Responsive: Settings-Dialog */
+@media (max-width: 960px) {
+  .settings-body { grid-template-columns: 1fr; }
+  .settings-tabs {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}

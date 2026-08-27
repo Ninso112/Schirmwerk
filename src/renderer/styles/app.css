@@ -213,3 +213,12 @@
   background: rgba(255, 60, 60, 0.22);
   border-color: rgba(255, 100, 100, 0.55);
 }
+
+/* Responsive: App-Shell */
+@media (max-width: 960px) {
+  .app-root { padding: var(--space-md); }
+  .app-shell { padding: var(--space-sm); }
+  .app-main { flex-direction: column; }
+  .app-main-chat { width: 100% !important; max-width: 100%; }
+  .app-main-chat.is-collapsed { width: 100% !important; }
+}
