@@ -100,7 +100,19 @@ export default function App() {
   }, []);
 
   // Keyboard shortcuts: Ctrl+1-N for tabs, Ctrl+K for combat, Ctrl+F search,
-  // Ctrl+Z für Undo (letzter Changelog-Eintrag)
+  // Ctrl+Z für Undo (letzter Changelog-Eintrag). Hotkeys sind in den
+  // Settings konfigurierbar (Hotkey-Code-Format: 'Digit', 'KeyF', 'KeyK', 'KeyZ').
+  const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
+
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    api.invoke('settings:get').then((res) => {
+      const hk = res?.ui?.hotkeys;
+      if (hk) setHotkeys({ ...hotkeys, ...hk });
+    }).catch(() => {});
+  }, []);
+
   const handleUndo = useCallback(async () => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
@@ -119,23 +131,26 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
-      const num = parseInt(e.key, 10);
-      if (Number.isInteger(num) && num >= 1 && num <= TABS.length) {
-        e.preventDefault();
-        setActiveTab(TAB_IDS[num - 1]);
-        return;
+      // Tab-Wechsel: Ctrl+1..N, konfigurierbar via tabPrefix
+      if (e.code?.startsWith(hotkeys.tabPrefix)) {
+        const num = parseInt(e.code.slice(hotkeys.tabPrefix.length), 10);
+        if (Number.isInteger(num) && num >= 1 && num <= TABS.length) {
+          e.preventDefault();
+          setActiveTab(TAB_IDS[num - 1]);
+          return;
+        }
       }
-      if (e.key === 'k' || e.key === 'K') {
+      if (e.code === hotkeys.combat) {
         e.preventDefault();
         setCombatOpen(prev => !prev);
         return;
       }
-      if (e.key === 'f' || e.key === 'F') {
+      if (e.code === hotkeys.search) {
         e.preventDefault();
         setSearchOpen(prev => !prev);
         return;
       }
-      if (e.key === 'z' || e.key === 'Z') {
+      if (e.code === hotkeys.undo) {
         if (e.shiftKey) return; // Redo (noch nicht implementiert)
         e.preventDefault();
         void handleUndo();
@@ -143,7 +158,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo]);
+  }, [handleUndo, hotkeys]);
 
   const handleResizeStart = useCallback(
     (event) => {

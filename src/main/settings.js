@@ -23,6 +23,12 @@ const DEFAULT_SETTINGS = {
   ui: {
     theme: 'system',
     fontSize: 13,
+    hotkeys: {
+      tabPrefix: 'Digit',  // Ctrl+1..N für Tab-Wechsel
+      search: 'KeyF',     // Ctrl+F für Volltextsuche
+      combat: 'KeyK',     // Ctrl+K für Kampf-Tracker
+      undo: 'KeyZ',       // Ctrl+Z für Undo
+    },
   },
 };
 
