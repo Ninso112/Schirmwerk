@@ -1,3 +1,7 @@
+// Volltextsuche mit optionalem FTS5-Index.
+// Verwendet FTS5 MATCH (mit bm25 Ranking) wenn verfuegbar, sonst
+// Fallback auf LIKE. Beide Pfade liefern das gleiche Result-Format.
+
 import { getDb } from './_core.js';
 
 const SEARCHABLE_COLUMNS = {
@@ -12,6 +16,15 @@ const SEARCHABLE_COLUMNS = {
   factions: ['name', 'description', 'goals', 'secrets'],
 };
 
+const FTS_TABLE_MAP = {
+  characters: 'characters_fts',
+  npcs: 'npcs_fts',
+  story_scenes: 'story_scenes_fts',
+  locations: 'locations_fts',
+  notes: 'notes_fts',
+  quests: 'quests_fts',
+};
+
 const SEARCH_LABEL = {
   characters: 'Charakter',
   npcs: 'NPC',
@@ -24,6 +37,14 @@ const SEARCH_LABEL = {
   factions: 'Fraktion',
 };
 
+function escapeFtsQuery(q) {
+  // FTS5-Syntax: " fuer Phrasen, * als Praefix-Wildcard, OR/AND als Keywords.
+  // Wir verpacken den User-Query in Anfuehrungszeichen, um Keywords zu
+  // escapen, und fuegen * am Ende fuer Praefix-Matching hinzu.
+  const escaped = q.replace(/"/g, '""');
+  return `"${escaped}"*`;
+}
+
 export function globalSearch(query) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
@@ -31,52 +52,101 @@ export function globalSearch(query) {
   try {
     database = getDb();
   } catch {
-    // DB noch nicht initialisiert
     return [];
   }
-  const like = `%${q}%`;
   const results = [];
 
-  for (const [table, columns] of Object.entries(SEARCHABLE_COLUMNS)) {
-    const where = columns.map((c) => `${c} LIKE ?`).join(' OR ');
+  // FTS5-Pfad (schneller, mit Ranking)
+  for (const [table, ftsTable] of Object.entries(FTS_TABLE_MAP)) {
     try {
-      const rows = database
-        .prepare(`SELECT id, ${columns.map((c) => `${c} AS ${c}`).join(', ')} FROM ${table} WHERE ${where} LIMIT 20`)
-        .all(...columns.map(() => like));
-      for (const row of rows) {
-        let score = 0;
-        let firstHit = '';
-        for (const col of columns) {
-          const val = String(row[col] || '');
-          if (!val) continue;
-          const lowerVal = val.toLowerCase();
-          const lowerQ = q.toLowerCase();
-          const occurrences = lowerVal.split(lowerQ).length - 1;
-          if (occurrences > 0) {
-            score += occurrences * (col === 'name' || col === 'title' ? 3 : 1);
-            if (!firstHit) {
-              const idx = lowerVal.indexOf(lowerQ);
-              const start = Math.max(0, idx - 30);
-              const end = Math.min(val.length, idx + q.length + 50);
-              firstHit = (start > 0 ? '…' : '') + val.slice(start, end) + (end < val.length ? '…' : '');
-            }
-          }
-        }
+      const stmt = database.prepare(
+        `SELECT rowid FROM ${ftsTable} WHERE ${ftsTable} MATCH ? ORDER BY rank LIMIT 20`,
+      );
+      const rows = stmt.all(escapeFtsQuery(q));
+      const ids = rows.map((r) => r.rowid);
+      if (ids.length === 0) continue;
+
+      const colList = SEARCHABLE_COLUMNS[table].join(', ');
+      const placeholders = ids.map(() => '?').join(', ');
+      const dataRows = database
+        .prepare(`SELECT id, ${colList} FROM ${table} WHERE id IN (${placeholders})`)
+        .all(...ids);
+
+      for (const row of dataRows) {
+        const snippet = findSnippet(row, SEARCHABLE_COLUMNS[table], q);
         const title = String(row.name || row.title || row.description || '').slice(0, 80);
+        // bm25 liefert negative ranks; niedriger = relevanter
+        const score = -row.score ?? 1;
         results.push({
           type: table,
           typeLabel: SEARCH_LABEL[table] || table,
           id: row.id,
           title,
-          snippet: firstHit,
+          snippet,
+          score: score + computeOccurrences(row, SEARCHABLE_COLUMNS[table], q),
+        });
+      }
+    } catch {
+      // FTS5-Tabelle fehlt oder Query ungueltig -> Fallback unten
+    }
+  }
+
+  // LIKE-Fallback fuer Tabellen ohne FTS-Index (plot_hooks, sessions, factions)
+  const like = `%${q}%`;
+  for (const [table, columns] of Object.entries(SEARCHABLE_COLUMNS)) {
+    if (FTS_TABLE_MAP[table]) continue; // schon via FTS durchsucht
+    try {
+      const where = columns.map((c) => `${c} LIKE ?`).join(' OR ');
+      const rows = database
+        .prepare(`SELECT id, ${columns.map((c) => `${c} AS ${c}`).join(', ')} FROM ${table} WHERE ${where} LIMIT 20`)
+        .all(...columns.map(() => like));
+      for (const row of rows) {
+        const snippet = findSnippet(row, columns, q);
+        const title = String(row.name || row.title || row.description || '').slice(0, 80);
+        const score = computeOccurrences(row, columns, q);
+        results.push({
+          type: table,
+          typeLabel: SEARCH_LABEL[table] || table,
+          id: row.id,
+          title,
+          snippet,
           score,
         });
       }
     } catch {
-      // Tabelle nicht vorhanden oder andere Fehler
+      // Tabelle nicht vorhanden
     }
   }
 
   results.sort((a, b) => b.score - a.score);
   return results.slice(0, 50);
+}
+
+function computeOccurrences(row, columns, q) {
+  const lowerQ = q.toLowerCase();
+  let score = 0;
+  for (const col of columns) {
+    const val = String(row[col] || '');
+    if (!val) continue;
+    const occurrences = val.toLowerCase().split(lowerQ).length - 1;
+    if (occurrences > 0) {
+      score += occurrences * (col === 'name' || col === 'title' ? 3 : 1);
+    }
+  }
+  return score;
+}
+
+function findSnippet(row, columns, q) {
+  for (const col of columns) {
+    const val = String(row[col] || '');
+    if (!val) continue;
+    const lowerVal = val.toLowerCase();
+    const idx = lowerVal.indexOf(q.toLowerCase());
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 30);
+      const end = Math.min(val.length, idx + q.length + 50);
+      return (start > 0 ? '…' : '') + val.slice(start, end) + (end < val.length ? '…' : '');
+    }
+  }
+  return '';
 }

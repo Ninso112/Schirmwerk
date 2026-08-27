@@ -212,6 +212,12 @@ export function initDatabase(campaignName = 'default') {
     db.prepare(stmt).run();
   }
 
+  // FTS5-Setup: Volltext-Suche ueber externe Inhalts-Tabellen.
+  // Wir nutzen FTS5 mit content='characters' (und analog fuer andere
+  // Tabellen), das die Indizierung in einem separaten Index-Speicher
+  // haelt. Trigger synchronisieren bei INSERT/UPDATE/DELETE.
+  setupFts();
+
   // Migrationen
   const migrations = [
     `ALTER TABLE locations ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
@@ -223,6 +229,81 @@ export function initDatabase(campaignName = 'default') {
 
   activeCampaign = campaignName;
   return db;
+}
+
+/**
+ * Erstellt die FTS5-Indizes und Trigger. Bestehende Daten werden
+ * einmalig indiziert. Bei spaeteren Aenderungen synchronisieren die
+ * Trigger automatisch.
+ */
+function setupFts() {
+  // FTS5-Tabellen anlegen (falls nicht vorhanden)
+  const ftsTables = [
+    {
+      name: 'characters_fts',
+      table: 'characters',
+      cols: ['name', 'profession', 'background', 'notes'],
+    },
+    {
+      name: 'npcs_fts',
+      table: 'npcs',
+      cols: ['name', 'role', 'description', 'motivation', 'faction', 'specials', 'notes'],
+    },
+    {
+      name: 'story_scenes_fts',
+      table: 'story_scenes',
+      cols: ['title', 'description', 'dm_notes'],
+    },
+    {
+      name: 'locations_fts',
+      table: 'locations',
+      cols: ['name', 'description', 'atmosphere', 'secrets'],
+    },
+    {
+      name: 'notes_fts',
+      table: 'notes',
+      cols: ['title', 'content', 'folder'],
+    },
+    {
+      name: 'quests_fts',
+      table: 'quests',
+      cols: ['title', 'description', 'reward'],
+    },
+  ];
+
+  for (const { name, table, cols } of ftsTables) {
+    const colList = cols.join(', ');
+    // FTS5-Tabelle mit content-mode 'content' anlegen, die Felder
+    // sind 'rowid', 'name', 'profession', ...
+    try {
+      db.prepare(`CREATE VIRTUAL TABLE IF NOT EXISTS ${name} USING fts5(${colList}, content='${table}', content_rowid='id')`).run();
+    } catch (err) {
+      // Falls die Tabelle schon existiert, fuehre nichts aus
+      console.warn(`[db] FTS5-Tabelle ${name} konnte nicht angelegt werden:`, err.message);
+      continue;
+    }
+
+    // Trigger, um die FTS-Tabelle mit der Haupttabelle synchron zu halten
+    const triggers = [
+      { event: 'INSERT', sql: `CREATE TRIGGER IF NOT EXISTS ${table}_ai AFTER INSERT ON ${table} BEGIN INSERT INTO ${name}(rowid, ${colList}) VALUES (new.id, ${cols.map(c) => `new.${c}`).join(', ')}); END;` },
+      { event: 'DELETE', sql: `CREATE TRIGGER IF NOT EXISTS ${table}_ad AFTER DELETE ON ${table} BEGIN INSERT INTO ${name}(${name}, rowid, ${colList}) VALUES ('delete', old.id, ${cols.map(c) => `old.${c}`).join(', ')}); END;` },
+      { event: 'UPDATE', sql: `CREATE TRIGGER IF NOT EXISTS ${table}_au AFTER UPDATE ON ${table} BEGIN INSERT INTO ${name}(${name}, rowid, ${colList}) VALUES ('delete', old.id, ${cols.map(c) => `old.${c}`).join(', ')}; INSERT INTO ${name}(rowid, ${colList}) VALUES (new.id, ${cols.map(c) => `new.${c}`).join(', ')}); END;` },
+    ];
+    for (const { event, sql } of triggers) {
+      try { db.prepare(sql).run(); } catch { /* Trigger existiert bereits */ }
+    }
+
+    // Bestehende Daten indizieren (nur wenn die FTS-Tabelle leer ist)
+    const count = db.prepare(`SELECT count(*) AS n FROM ${name}`).get().n;
+    if (count === 0) {
+      const sel = db.prepare(`SELECT id, ${colList} FROM ${table}`);
+      const ins = db.prepare(`INSERT INTO ${name}(rowid, ${colList}) VALUES (?, ${cols.map(() => '?').join(', ')})`);
+      const tx = db.transaction((rows) => {
+        for (const row of rows) ins.run(row.id, ...cols.map((c) => row[c] ?? ''));
+      });
+      tx(sel.all());
+    }
+  }
 }
 
 export function closeDatabase() {
