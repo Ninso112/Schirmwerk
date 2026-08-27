@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 
 const AUTO_APPROVE_KEY = 'schirmwerk.toolAutoApprove';
+const AUTO_APPROVE_DEFAULT_KEY = 'schirmwerk.toolAutoApproveDefault';
 
 function readAutoApprove() {
   try {
@@ -19,6 +20,23 @@ function writeAutoApprove(value) {
   }
 }
 
+function readAutoApproveDefault() {
+  try {
+    const v = window.localStorage?.getItem(AUTO_APPROVE_DEFAULT_KEY);
+    return v === null ? false : v === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAutoApproveDefault(value) {
+  try {
+    window.localStorage?.setItem(AUTO_APPROVE_DEFAULT_KEY, value ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
+
 export default function ConfirmToolDialog() {
   const [pending, setPending] = useState(null);
   // pending = { requestId, toolName, toolArgs, humanDescription } | null
@@ -26,11 +44,27 @@ export default function ConfirmToolDialog() {
   const [autoApprove, setAutoApprove] = useState(() => readAutoApprove());
   // autoApprove: wenn true, werden Schreib-Tools automatisch genehmigt.
   // Persistenz über localStorage, damit die Einstellung Reloads übersteht.
+  // Standardwert wird ebenfalls persistiert (s. AUTO_APPROVE_DEFAULT_KEY),
+  // damit der User zwischen "einmalig aktivieren" und "immer als Default
+  // aktiviert" unterscheiden kann.
+
+  const [autoApproveDefault, setAutoApproveDefault] = useState(() => readAutoApproveDefault());
 
   const handleAutoApproveChange = useCallback((e) => {
     const value = e.target.checked;
     setAutoApprove(value);
     writeAutoApprove(value);
+  }, []);
+
+  const handleAutoApproveDefaultChange = useCallback((e) => {
+    const value = e.target.checked;
+    setAutoApproveDefault(value);
+    writeAutoApproveDefault(value);
+    // Wenn Default aktiviert wird, AutoApprove ebenfalls aktivieren
+    if (value) {
+      setAutoApprove(true);
+      writeAutoApprove(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -87,6 +121,14 @@ export default function ConfirmToolDialog() {
               onChange={handleAutoApproveChange}
             />
             Schreib-Tools automatisch genehmigen
+          </label>
+          <label className="confirm-auto-label confirm-auto-label--secondary">
+            <input
+              type="checkbox"
+              checked={autoApproveDefault}
+              onChange={handleAutoApproveDefaultChange}
+            />
+            Als Standard aktiviert (bleibt nach Neustart gesetzt)
           </label>
         </div>
 

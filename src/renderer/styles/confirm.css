@@ -129,3 +129,10 @@
 .confirm-dialog.is-danger .confirm-btn--allow {
   background: var(--color-danger, #e74c3c);
 }
+
+.confirm-auto-label--secondary {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  font-weight: normal;
+  margin-left: 4px;
+}
