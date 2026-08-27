@@ -113,8 +113,11 @@ export default function CombatTracker({ open, onClose }) {
   const toggleStatus = useCallback((key, effect) => {
     setParticipants(prev => prev.map(p => {
       if (`${p.isPlayer}-${p.id}` !== key) return p;
-      const has = p.statusEffects.includes(effect);
-      return { ...p, statusEffects: has ? p.statusEffects.filter(e => e !== effect) : [...p.statusEffects, effect] };
+      // Stack-Count: jeder Klick erhöht den Counter, bei 3 Klicks zurück auf 0.
+      const current = p.statusEffects.filter(e => e === effect || e.startsWith(`${effect}:`)).length;
+      const without = p.statusEffects.filter(e => e !== effect && !e.startsWith(`${effect}:`));
+      if (current >= 3) return { ...p, statusEffects: without };
+      return { ...p, statusEffects: [...without, `${effect}:${current + 1}`] };
     }));
   }, []);
 
@@ -255,17 +258,22 @@ export default function CombatTracker({ open, onClose }) {
                       </div>
 
                       <div className="combat-status-effects">
-                        {STATUS_EFFECTS.map(effect => (
-                          <button
-                            key={effect}
-                            type="button"
-                            className={`combat-status-btn ${p.statusEffects.includes(effect) ? 'is-active' : ''}`}
-                            onClick={() => toggleStatus(key, effect)}
-                            title={effect}
-                          >
-                            {STATUS_ICONS[effect]}
-                          </button>
-                        ))}
+                        {STATUS_EFFECTS.map(effect => {
+                          const stack = p.statusEffects.find(e => e === effect || e.startsWith(`${effect}:`));
+                          const stackNum = stack && stack.includes(':') ? stack.split(':')[1] : (stack ? 1 : 0);
+                          return (
+                            <button
+                              key={effect}
+                              type="button"
+                              className={`combat-status-btn ${stackNum > 0 ? 'is-active' : ''}`}
+                              onClick={() => toggleStatus(key, effect)}
+                              title={stackNum > 0 ? `${effect} (×${stackNum}, Klick für mehr/weniger)` : effect}
+                            >
+                              {STATUS_ICONS[effect]}
+                              {stackNum > 1 && <span className="combat-status-stack">{stackNum}</span>}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   );
