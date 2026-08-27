@@ -27,7 +27,13 @@ const SEARCH_LABEL = {
 export function globalSearch(query) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
-  const database = getDb();
+  let database;
+  try {
+    database = getDb();
+  } catch {
+    // DB noch nicht initialisiert
+    return [];
+  }
   const like = `%${q}%`;
   const results = [];
 
