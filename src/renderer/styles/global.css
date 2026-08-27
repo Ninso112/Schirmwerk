@@ -1958,6 +1958,7 @@ body {
 .story-timeline-item--aktiv .story-timeline-dot { background: #2ecc71; }
 .story-timeline-item--abgeschlossen .story-timeline-dot { background: var(--color-accent); }
 .story-timeline-item--geplant .story-timeline-dot { background: var(--color-border-strong); }
+.story-timeline-item--übersprungen .story-timeline-dot { background: #999; }
 
 .story-timeline-meta { font-size: 10px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .story-timeline-title { font-size: 13px; font-weight: 600; color: var(--color-text); margin: 2px 0; }

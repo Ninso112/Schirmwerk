@@ -5,6 +5,18 @@ import { useAutoSave } from '../hooks/useAutoSave.js';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
 const STATUSES = SCENE_STATUSES;
+
+// Mappt einen Status auf eine bekannte CSS-Mod-Klasse. Unbekannte Status
+// (z.B. Legacy-Daten) bekommen einen neutralen Default.
+const STATUS_CLASS_MAP = {
+  [SCENE_STATUS.PLANNED]: 'geplant',
+  [SCENE_STATUS.ACTIVE]: 'aktiv',
+  [SCENE_STATUS.DONE]: 'abgeschlossen',
+  [SCENE_STATUS.SKIPPED]: 'übersprungen',
+};
+function statusClass(status) {
+  return STATUS_CLASS_MAP[status] || 'geplant';
+}
 const QUEST_PRIORITIES = ['Niedrig', 'Normal', 'Kritisch'];
 const ALIGNMENTS = ['Gut', 'Neutral', 'Böse', 'Unbekannt'];
 
@@ -373,7 +385,7 @@ export default function StoryTab() {
                     {scenes.map(scene => (
                       <div
                         key={scene.id}
-                        className={`story-timeline-item story-timeline-item--${(scene.status || 'Geplant').toLowerCase()}`}
+                        className={`story-timeline-item story-timeline-item--${statusClass(scene.status)}`}
                         onClick={() => { setSelectedSceneId(scene.id); setView('tree'); }}
                         role="button"
                         tabIndex={0}
