@@ -69,6 +69,36 @@ export default function StoryTab() {
     }
   }, [ipc]);
 
+  // Optimistisches Update: State direkt anpassen statt Reload nach
+  // einer Mutation. Spart 6 IPC-Roundtrips pro Klick.
+  const updateSceneLocal = useCallback((id, patch) => {
+    setScenes((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }, []);
+  const updateQuestLocal = useCallback((id, patch) => {
+    setQuests((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+  }, []);
+  const updateFactionLocal = useCallback((id, patch) => {
+    setFactions((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+  }, []);
+  const appendSceneLocal = useCallback((scene) => {
+    setScenes((prev) => [...prev, scene]);
+  }, []);
+  const removeSceneLocal = useCallback((id) => {
+    setScenes((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+  const appendQuestLocal = useCallback((quest) => {
+    setQuests((prev) => [...prev, quest]);
+  }, []);
+  const removeQuestLocal = useCallback((id) => {
+    setQuests((prev) => prev.filter((q) => q.id !== id));
+  }, []);
+  const appendFactionLocal = useCallback((faction) => {
+    setFactions((prev) => [...prev, faction]);
+  }, []);
+  const removeFactionLocal = useCallback((id) => {
+    setFactions((prev) => prev.filter((f) => f.id !== id));
+  }, []);
+
   useEffect(() => { loadData(); }, [loadData]);
 
   const selectedScene = scenes.find(s => s.id === selectedSceneId) || null;
@@ -109,11 +139,12 @@ export default function StoryTab() {
     try {
       if (editData.id) {
         await ipc.invoke('story:update', { id: editData.id, data: editData });
+        updateSceneLocal(editData.id, editData);
       } else {
         const newId = await ipc.invoke('story:create', editData);
+        appendSceneLocal({ ...editData, id: newId });
         setSelectedSceneId(newId);
       }
-      await loadData();
     } finally {
       setSaving(false);
     }
@@ -145,15 +176,15 @@ export default function StoryTab() {
     });
     if (!ok) return;
     await ipc.invoke('story:delete', selectedSceneId);
+    removeSceneLocal(selectedSceneId);
     setSelectedSceneId(null);
     setEditData(null);
-    await loadData();
   };
 
   const handleResolveHook = async (hookId) => {
     if (!ipc?.invoke) return;
     await ipc.invoke('plotHooks:resolve', hookId);
-    await loadData();
+    setPlotHooks((prev) => prev.map((h) => (h.id === hookId ? { ...h, resolved: 1 } : h)));
   };
 
   const handleNewHook = async () => {
@@ -163,14 +194,14 @@ export default function StoryTab() {
       confirmLabel: 'Erstellen',
     });
     if (!desc?.trim()) return;
-    await ipc.invoke('plotHooks:create', { description: desc.trim() });
-    await loadData();
+    const newId = await ipc.invoke('plotHooks:create', { description: desc.trim() });
+    setPlotHooks((prev) => [...prev, { id: newId, description: desc.trim(), resolved: 0 }]);
   };
 
   const handleDeleteHook = async (hookId) => {
     if (!ipc?.invoke) return;
     await ipc.invoke('plotHooks:delete', hookId);
-    await loadData();
+    setPlotHooks((prev) => prev.filter((h) => h.id !== hookId));
   };
 
   const openHooks = plotHooks.filter(h => !h.resolved);
@@ -195,11 +226,12 @@ export default function StoryTab() {
     try {
       if (questEdit.id) {
         await ipc.invoke('quests:update', { id: questEdit.id, data: questEdit });
+        updateQuestLocal(questEdit.id, questEdit);
       } else {
         const newId = await ipc.invoke('quests:create', questEdit);
+        appendQuestLocal({ ...questEdit, id: newId });
         setSelectedQuestId(newId);
       }
-      await loadData();
     } finally {
       setSavingQuest(false);
     }
@@ -226,9 +258,9 @@ export default function StoryTab() {
     });
     if (!ok) return;
     await ipc.invoke('quests:delete', selectedQuestId);
+    removeQuestLocal(selectedQuestId);
     setSelectedQuestId(null);
     setQuestEdit(null);
-    await loadData();
   };
 
   // Faction handlers
@@ -243,11 +275,12 @@ export default function StoryTab() {
     try {
       if (factionEdit.id) {
         await ipc.invoke('factions:update', { id: factionEdit.id, data: factionEdit });
+        updateFactionLocal(factionEdit.id, factionEdit);
       } else {
         const newId = await ipc.invoke('factions:create', factionEdit);
+        appendFactionLocal({ ...factionEdit, id: newId });
         setSelectedFactionId(newId);
       }
-      await loadData();
     } finally {
       setSavingFaction(false);
     }
@@ -274,9 +307,9 @@ export default function StoryTab() {
     });
     if (!ok) return;
     await ipc.invoke('factions:delete', selectedFactionId);
+    removeFactionLocal(selectedFactionId);
     setSelectedFactionId(null);
     setFactionEdit(null);
-    await loadData();
   };
 
   const toggleFactionNpc = (npcId) => {
