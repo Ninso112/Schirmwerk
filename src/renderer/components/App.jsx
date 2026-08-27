@@ -99,7 +99,23 @@ export default function App() {
     return () => offs.forEach(off => off?.());
   }, []);
 
-  // Keyboard shortcuts: Ctrl+1-N for tabs, Ctrl+K for combat
+  // Keyboard shortcuts: Ctrl+1-N for tabs, Ctrl+K for combat, Ctrl+F search,
+  // Ctrl+Z für Undo (letzter Changelog-Eintrag)
+  const handleUndo = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    try {
+      const entries = await api.invoke('changelog:getAll');
+      if (Array.isArray(entries) && entries.length > 0) {
+        const result = await api.invoke('changelog:undo', entries[0].id);
+        if (result?.ok) {
+          // Seite neu laden, damit DB-Werte mit State synchron sind
+          window.location.reload();
+        }
+      }
+    } catch { /* swallow */ }
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -117,11 +133,17 @@ export default function App() {
       if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         setSearchOpen(prev => !prev);
+        return;
+      }
+      if (e.key === 'z' || e.key === 'Z') {
+        if (e.shiftKey) return; // Redo (noch nicht implementiert)
+        e.preventDefault();
+        void handleUndo();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [handleUndo]);
 
   const handleResizeStart = useCallback(
     (event) => {
