@@ -1,3 +1,4 @@
+// @ts-check
 // Geteilte DB-Instanz und Lifecycle.
 // Alle anderen Datenbank-Module greifen via getDb() darauf zu.
 
@@ -13,6 +14,9 @@ export function getActiveCampaign() {
   return activeCampaign;
 }
 
+/**
+ * @returns {import('better-sqlite3').Database}
+ */
 export function getDb() {
   if (!db) throw new Error('Datenbank nicht initialisiert. initDatabase() zuerst aufrufen.');
   return db;
@@ -302,6 +306,13 @@ const ALLOWED_ORDER_COLUMNS = {
   factions: new Set(['name', 'created_at']),
 };
 
+/**
+ * @param {string} table
+ * @param {Object<string, any>} where
+ * @param {string[]} jsonFields
+ * @param {{orderBy?: string, orderDir?: 'ASC'|'DESC', orderBy2?: string, orderDir2?: 'ASC'|'DESC'}} [options]
+ * @returns {Object[]}
+ */
 export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
   assertTable(table);
   const database = getDb();

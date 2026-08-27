@@ -1,3 +1,4 @@
+// @ts-check
 // Orchestrator für den KI-Chat-Loop mit Tool-Use.
 // Extrahiert aus main.js, um die 124 LOC mit 5 Verantwortlichkeiten
 // aufzubrechen.
@@ -9,11 +10,48 @@ import { executeTool } from './toolExecutor.js';
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
 
+/**
+ * @typedef {Object} ChatMessage
+ * @property {'system'|'user'|'assistant'|'tool'} role
+ * @property {string} content
+ * @property {Array<{id: string, function: {name: string, arguments: string}}>} [tool_calls]
+ * @property {string} [tool_call_id]
+ */
+
+/**
+ * @typedef {Object} ChatRequestInput
+ * @property {string} [requestId]
+ * @property {ChatMessage[]} [messages]
+ * @property {unknown[]} [tools]
+ * @property {string} [model]
+ * @property {number} [temperature]
+ * @property {number} [maxTokens]
+ * @property {string} [apiKey]
+ * @property {string} [apiBackend]
+ * @property {string} [ollamaEndpoint]
+ */
+
+/**
+ * @typedef {Object} PreparedChatRequest
+ * @property {string} requestId
+ * @property {ChatMessage[]} messages
+ * @property {unknown[]} tools
+ * @property {string} model
+ * @property {number} temperature
+ * @property {number} maxTokens
+ * @property {string} apiKey
+ * @property {string} apiBackend
+ * @property {string} ollamaEndpoint
+ */
+
+/** @type {number} */
 const MAX_TOOL_ITERATIONS = 5;
 
 /**
  * Bereitet den System-Prompt vor, filtert bestehende System-Messages
  * aus den User-Messages und merged sie mit den extrahierten Settings.
+ * @param {ChatRequestInput|ChatMessage[]} payload
+ * @returns {PreparedChatRequest}
  */
 export function prepareChatRequest(payload) {
   const input = Array.isArray(payload) ? { messages: payload } : payload || {};
@@ -105,6 +143,8 @@ async function executeSingleToolCall(tc, { sender, requestId, requestConfirmatio
 /**
  * Haupt-Loop: iteriert über Tool-Calls bis das LLM eine Antwort ohne
  * Tool-Use liefert oder die Iterationsgrenze erreicht ist.
+ * @param {PreparedChatRequest & { sender: Electron.WebContents, requestConfirmation: Function }} params
+ * @returns {Promise<{requestId: string, content: string}>}
  */
 export async function runChatLoop({ requestId, messages, tools, model, temperature, maxTokens, apiKey, apiBackend, ollamaEndpoint, sender, requestConfirmation }) {
   const callOptions = { stream: false, apiKey, apiBackend, ollamaEndpoint };
