@@ -103,12 +103,23 @@ export default function CombatTracker({ open, onClose }) {
   }, [characters, npcs]);
 
   const handleRollInitiative = useCallback((key) => {
-    setParticipants(prev => prev.map(p => {
+    setParticipants((prev) => prev.map((p) => {
       if (`${p.isPlayer}-${p.id}` !== key) return p;
       const base = rollD10(10);
       const bonus = computeInitiativeBonus(p);
       return { ...p, initiative: base + bonus };
     }));
+    // Log-Eintrag mit Basis + Bonus
+    setParticipants((prev) => {
+      const p = prev.find((x) => `${x.isPlayer}-${x.id}` === key);
+      if (p) {
+        const bonus = computeInitiativeBonus(p);
+        const next = [...prev];
+        setCombatLog((log) => [...log, `🎲 ${p.name}: Initiative ${p.initiative} (W10${bonus > 0 ? ` +${bonus}` : ''})`]);
+        return next;
+      }
+      return prev;
+    });
   }, [computeInitiativeBonus]);
 
   const handleSetInitiative = useCallback((key, value) => {
