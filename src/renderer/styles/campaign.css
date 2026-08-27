@@ -1,0 +1,51 @@
+/* Campaign-Styles */
+
+.campaign-dialog {
+  width: min(540px, 100%);
+}
+
+.campaign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-sm);
+}
+
+.campaign-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(8, 8, 22, 0.6);
+  transition: border-color 0.12s;
+}
+
+.campaign-item.is-active {
+  border-color: rgba(193, 172, 255, 0.35);
+  background: rgba(123, 92, 255, 0.1);
+}
+
+.campaign-name {
+  font-size: 13px;
+  color: var(--color-text);
+  font-weight: 500;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.campaign-item.is-active .campaign-name::after {
+  content: ' ✓';
+  color: var(--color-accent);
+  font-size: 11px;
+}
+
+.campaign-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}

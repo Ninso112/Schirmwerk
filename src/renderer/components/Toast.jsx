@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import '../styles/toast.css';
 
 export default function Toast() {
   const [toasts, setToasts] = useState([]);

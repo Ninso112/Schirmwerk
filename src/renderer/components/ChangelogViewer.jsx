@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { swallow } from '../hooks/useSwallowError.js';
+import '../styles/changelog.css';
 
 function formatTimestamp(ts) {
   try {

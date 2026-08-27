@@ -192,6 +192,8 @@
 }
 
 .dice-result-label.is-criticalFailure {
+}
+
 .dice-actions--extended {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -247,3 +249,8 @@
 }
 
 .dice-formula-total {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}

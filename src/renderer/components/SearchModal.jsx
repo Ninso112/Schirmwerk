@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import '../styles/search.css';
 
 const TYPE_ICONS = {
   characters: '👤',

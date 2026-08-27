@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
+import '../styles/app.css';
 import DashboardTab from './DashboardTab.jsx';
 import StoryTab from './StoryTab.jsx';
 import DiceTab from './DiceTab.jsx';

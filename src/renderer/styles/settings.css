@@ -241,6 +241,8 @@
 }
 
 .settings-footer {
+}
+
 .settings-textarea {
   width: 100%;
   padding: 10px 12px;
@@ -329,3 +331,6 @@
 }
 
 .settings-button--danger:hover:not(:disabled) {
+  background: rgba(255, 60, 60, 0.18) !important;
+  color: #ff6b6b !important;
+}

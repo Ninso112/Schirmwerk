@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import '../styles/confirm.css';
 
 /**
  * Globaler Confirm-Dialog (ja/nein) und Prompt-Dialog (Texteingabe).
