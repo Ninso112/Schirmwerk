@@ -123,10 +123,13 @@ export default function useChat(options = {}) {
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unbekannter Fehler beim Senden.';
+        // Erst Stream-Listener abbestellen, dann State updaten.
+        // Damit kommen keine verwaisten chat:streamChunk-Events mehr an,
+        // die eine bereits entfernte assistantMsg referenzieren.
+        cleanupStream();
         setError(message);
         setMessages((prev) => [...prev.filter((m) => m.id !== assistantMsg.id), createMessage('error', message)]);
         setLoading(false);
-        cleanupStream();
       }
     },
     [cleanupStream, loading, messages, options.maxTokens, options.model, options.temperature, options.tools],
