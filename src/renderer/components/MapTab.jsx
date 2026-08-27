@@ -43,6 +43,13 @@ export default function MapTab() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // Auf Undo-Event reagieren: Daten neu laden
+  useEffect(() => {
+    const handler = () => loadData();
+    window.addEventListener('schirmwerk:undo', handler);
+    return () => window.removeEventListener('schirmwerk:undo', handler);
+  }, [loadData]);
+
   const selectedLocation = locations.find(l => l.id === selectedLocationId) || null;
 
   useEffect(() => {

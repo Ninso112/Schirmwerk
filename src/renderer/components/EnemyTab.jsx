@@ -583,6 +583,13 @@ const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
 export default function EnemyTab() {
   const { npcs, loading, error, reload, createNpc, updateNpc, deleteNpc } = useNpcs();
 
+  // Auf Undo-Event reagieren: Daten neu laden
+  useEffect(() => {
+    const handler = () => reload();
+    window.addEventListener('schirmwerk:undo', handler);
+    return () => window.removeEventListener('schirmwerk:undo', handler);
+  }, [reload]);
+
   // View state: 'list' | 'sheet'
   const [view, setView] = useState('list');
   // Selected NPC (full object) or null for new

@@ -19,6 +19,13 @@ export default function DiceTab() {
 
   useEffect(() => { reloadLog(); }, [reloadLog]);
 
+  // Auf Undo-Event reagieren: Log neu laden
+  useEffect(() => {
+    const handler = () => reloadLog();
+    window.addEventListener('schirmwerk:undo', handler);
+    return () => window.removeEventListener('schirmwerk:undo', handler);
+  }, [reloadLog]);
+
   const handleRoll = useCallback((sides) => {
     const value = rollDie(sides);
     setLastRoll({ sides, value, rolledAt: Date.now() });

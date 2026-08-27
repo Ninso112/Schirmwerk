@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useMemo } from 'react';
+import { memo, useState, useCallback, useEffect, useMemo } from 'react';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/characters.css';
@@ -500,9 +500,16 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 // ---- Root Component ----
 
 export default function CharacterTab() {
-  const { characters, loading, error, createCharacter, updateCharacter, deleteCharacter } = useCharacters();
+  const { characters, loading, error, createCharacter, updateCharacter, deleteCharacter, reload } = useCharacters();
   const [view, setView] = useState('overview'); // 'overview' | 'sheet'
   const [selected, setSelected] = useState(null);
+
+  // Auf Undo-Event reagieren: Daten neu laden
+  useEffect(() => {
+    const handler = () => reload();
+    window.addEventListener('schirmwerk:undo', handler);
+    return () => window.removeEventListener('schirmwerk:undo', handler);
+  }, [reload]);
 
   function handleSelectChar(char) {
     setSelected(parseCharacter(char));
