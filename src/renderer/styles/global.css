@@ -1192,6 +1192,15 @@ body {
   color: var(--color-text-muted);
 }
 
+/* Gefahr-Variante: roter Allow-Button für destruktive Aktionen */
+.confirm-dialog.is-danger .confirm-title {
+  color: var(--color-danger, #e74c3c);
+}
+
+.confirm-dialog.is-danger .confirm-btn--allow {
+  background: var(--color-danger, #e74c3c);
+}
+
 /* =========================================
    Changelog Viewer
    ========================================= */
