@@ -7,6 +7,7 @@ import {
   initDatabase,
   closeDatabase,
   getDb,
+  getActiveCampaign,
   getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
   getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
   getAllStoryScenes, getSceneById, createScene, updateScene, deleteScene,
@@ -27,7 +28,7 @@ import {
 } from './database.js';
 import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { executeTool } from './toolExecutor.js';
-import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign } from './filemanager.js';
+import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups } from './filemanager.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -301,6 +302,22 @@ function registerIpcHandlers() {
     catch (err) { return { ok: false, error: err.message }; }
   });
 
+  // --- Backups ---
+  ipcMain.handle('backups:create', async (_e, name) => {
+    try {
+      const path = await createBackup(name);
+      await pruneBackups(name, 10).catch(() => 0);
+      return { ok: true, path };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('backups:list', async (_e, name) => {
+    try { return await listBackups(name); } catch { return []; }
+  });
+  ipcMain.handle('backups:prune', async (_e, name, keep) => {
+    try { return { ok: true, removed: await pruneBackups(name, keep) }; }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+
   // --- Changelog-Handler ---
   ipcMain.handle('changelog:getAll', () => {
     try {
@@ -569,7 +586,28 @@ function createMainWindow() {
   }
 }
 
-app.on('before-quit', () => closeDatabase());
+// Auto-Backup: alle 30 Minuten ein Backup der aktiven Kampagne.
+const AUTO_BACKUP_INTERVAL_MS = 30 * 60 * 1000;
+let autoBackupTimer = null;
+
+async function runAutoBackup() {
+  try {
+    const name = getActiveCampaign();
+    const path = await createBackup(name);
+    if (path) {
+      await pruneBackups(name, 10).catch(() => 0);
+      console.log(`[AutoBackup] ${name} -> ${path}`);
+    }
+  } catch (err) {
+    console.warn('[AutoBackup] fehlgeschlagen:', err.message);
+  }
+}
+
+app.on('before-quit', async () => {
+  if (autoBackupTimer) clearInterval(autoBackupTimer);
+  await runAutoBackup().catch(() => {});
+  closeDatabase();
+});
 
 app.whenReady().then(() => {
   // Einstellungen laden und System-Prompt im Hintergrund initialisieren
@@ -578,6 +616,8 @@ app.whenReady().then(() => {
     createAppMenu();
     registerIpcHandlers();
     createMainWindow();
+    // Auto-Backup-Timer starten
+    autoBackupTimer = setInterval(runAutoBackup, AUTO_BACKUP_INTERVAL_MS);
   });
 
   app.on('activate', () => {

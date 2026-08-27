@@ -8,6 +8,10 @@ import { SCENE_STATUS } from '../shared/constants.js';
 let db = null;
 let activeCampaign = 'default';
 
+export function getActiveCampaign() {
+  return activeCampaign;
+}
+
 // ---------------------------------------------------------------------------
 // Schema
 // ---------------------------------------------------------------------------

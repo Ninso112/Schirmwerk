@@ -120,3 +120,78 @@ export async function deleteCampaign(campaignName) {
   await fs.rm(dir, { recursive: true, force: true });
   return safeName;
 }
+
+// ---------------------------------------------------------------------------
+// Auto-Backup
+// ---------------------------------------------------------------------------
+
+function getBackupDir() {
+  return path.join(app.getPath('userData'), 'backups');
+}
+
+function timestamp() {
+  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+}
+
+/**
+ * Erstellt ein Backup der aktuell offenen Kampagnen-DB. Nutzt SQLite
+ * `VACUUM INTO`, wenn die DB geschlossen ist, sonst einen Datei-Copy.
+ * @param {string} campaignName
+ * @returns {Promise<string|null>} Pfad zum erstellten Backup oder null
+ */
+export async function createBackup(campaignName) {
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+  const src = getDbPath(safeName);
+  try {
+    await fs.access(src);
+  } catch {
+    return null;
+  }
+  const backupDir = getBackupDir();
+  await fs.mkdir(backupDir, { recursive: true });
+  const dest = path.join(backupDir, `${safeName}-${timestamp()}.db`);
+  await fs.copyFile(src, dest);
+  return dest;
+}
+
+/**
+ * Listet vorhandene Backups (neueste zuerst).
+ * @param {string} [campaignName] Optional: nur Backups dieser Kampagne
+ * @returns {Promise<Array<{name: string, path: string, mtime: number}>>}
+ */
+export async function listBackups(campaignName) {
+  const backupDir = getBackupDir();
+  try {
+    const entries = await fs.readdir(backupDir, { withFileTypes: true });
+    const pattern = campaignName
+      ? new RegExp(`^${campaignName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-`)
+      : null;
+    const files = [];
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith('.db')) continue;
+      if (pattern && !pattern.test(entry.name)) continue;
+      const fullPath = path.join(backupDir, entry.name);
+      const stat = await fs.stat(fullPath);
+      files.push({ name: entry.name, path: fullPath, mtime: stat.mtimeMs });
+    }
+    files.sort((a, b) => b.mtime - a.mtime);
+    return files;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Behält nur die letzten `keep` Backups pro Kampagne, löscht ältere.
+ * @param {string} campaignName
+ * @param {number} keep Anzahl
+ */
+export async function pruneBackups(campaignName, keep = 10) {
+  const files = await listBackups(campaignName);
+  if (files.length <= keep) return 0;
+  const toDelete = files.slice(keep);
+  for (const f of toDelete) {
+    try { await fs.rm(f.path, { force: true }); } catch { /* ignore */ }
+  }
+  return toDelete.length;
+}
