@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { memo, useState, useCallback, useMemo } from 'react';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/characters.css';
@@ -75,7 +75,7 @@ function topSkills(skills, count = 3) {
 
 // ---- Character Card ----
 
-function CharacterCard({ char, onClick }) {
+const CharacterCard = memo(function CharacterCard({ char, onClick }) {
   const parsed = useMemo(() => parseCharacter(char), [char]);
   const hpPct = parsed.hp_max > 0 ? Math.round((parsed.hp_current / parsed.hp_max) * 100) : 0;
   const barClass = hpBarClass(parsed.hp_current, parsed.hp_max);
@@ -110,7 +110,7 @@ function CharacterCard({ char, onClick }) {
       )}
     </div>
   );
-}
+});
 
 // ---- Character Overview ----
 

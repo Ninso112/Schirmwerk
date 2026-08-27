@@ -93,8 +93,11 @@ export default function MapTab() {
   const handleMapClick = useCallback(async (e) => {
     if (!placingMarker || !mapContainerRef.current) return;
     const rect = mapContainerRef.current.getBoundingClientRect();
-    const x = ((e.clientX - rect.left - pan.x) / zoom) / (mapContainerRef.current.offsetWidth / zoom);
-    const y = ((e.clientY - rect.top - pan.y) / zoom) / (mapContainerRef.current.offsetHeight / zoom);
+    const w = mapContainerRef.current.offsetWidth;
+    const h = mapContainerRef.current.offsetHeight;
+    if (w <= 0 || h <= 0) return;
+    const x = ((e.clientX - rect.left - pan.x) / zoom) / (w / zoom);
+    const y = ((e.clientY - rect.top - pan.y) / zoom) / (h / zoom);
     // Create a temporary marker (user selects a location after)
     const locName = await promptDialog({
       title: 'Neuer Marker',

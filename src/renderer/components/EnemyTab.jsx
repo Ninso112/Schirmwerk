@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { memo, useState, useCallback, useEffect } from 'react';
 import { useNpcs } from '../hooks/useDatabase.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/enemies.css';
@@ -555,7 +555,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
 /* ─── NPC List Item ──────────────────────────────────────────────────────── */
 
-function NpcListItem({ npc, onClick }) {
+const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
   return (
     <div className="npc-list-item" onClick={onClick} role="button" tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); }}>
@@ -576,7 +576,7 @@ function NpcListItem({ npc, onClick }) {
       </div>
     </div>
   );
-}
+});
 
 /* ─── Main EnemyTab ──────────────────────────────────────────────────────── */
 

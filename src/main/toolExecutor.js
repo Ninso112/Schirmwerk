@@ -272,7 +272,19 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'create_session_log': {
         const sessions = getAllSessions();
-        const nextNumber = toolArgs.session_number || (sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1);
+        let nextNumber;
+        if (toolArgs.session_number) {
+          nextNumber = toolArgs.session_number;
+        } else {
+          // Sicher gegen leere Arrays und sehr große Listen (kein Math.max(...arr))
+          let max = 0;
+          for (const s of sessions) {
+            if (typeof s.session_number === 'number' && s.session_number > max) {
+              max = s.session_number;
+            }
+          }
+          nextNumber = max + 1;
+        }
         const id = createSession({
           session_number: nextNumber,
           date: toolArgs.date || new Date().toISOString().slice(0, 10),
