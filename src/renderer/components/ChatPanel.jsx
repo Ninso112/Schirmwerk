@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SafeMarkdown from './SafeMarkdown.jsx';
 import useChat from '../hooks/useChat.js';
 import ChangelogViewer from './ChangelogViewer.jsx';
+import '../styles/chat.css';
 
 const QUICK_PROMPTS = [
   { icon: '🎭', label: 'Szene', prompt: 'Beschreibe die aktuelle Szene atmosphärisch für die Spieler.' },
