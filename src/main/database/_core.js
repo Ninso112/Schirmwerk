@@ -284,12 +284,14 @@ function setupFts() {
     }
 
     // Trigger, um die FTS-Tabelle mit der Haupttabelle synchron zu halten
+    const newCols = cols.map((c) => 'new.' + c).join(', ');
+    const oldCols = cols.map((c) => 'old.' + c).join(', ');
     const triggers = [
-      { event: 'INSERT', sql: `CREATE TRIGGER IF NOT EXISTS ${table}_ai AFTER INSERT ON ${table} BEGIN INSERT INTO ${name}(rowid, ${colList}) VALUES (new.id, ${cols.map(c) => `new.${c}`).join(', ')}); END;` },
-      { event: 'DELETE', sql: `CREATE TRIGGER IF NOT EXISTS ${table}_ad AFTER DELETE ON ${table} BEGIN INSERT INTO ${name}(${name}, rowid, ${colList}) VALUES ('delete', old.id, ${cols.map(c) => `old.${c}`).join(', ')}); END;` },
-      { event: 'UPDATE', sql: `CREATE TRIGGER IF NOT EXISTS ${table}_au AFTER UPDATE ON ${table} BEGIN INSERT INTO ${name}(${name}, rowid, ${colList}) VALUES ('delete', old.id, ${cols.map(c) => `old.${c}`).join(', ')}; INSERT INTO ${name}(rowid, ${colList}) VALUES (new.id, ${cols.map(c) => `new.${c}`).join(', ')}); END;` },
+      { sql: `CREATE TRIGGER IF NOT EXISTS ${table}_ai AFTER INSERT ON ${table} BEGIN INSERT INTO ${name}(rowid, ${colList}) VALUES (new.id, ${newCols}); END;` },
+      { sql: `CREATE TRIGGER IF NOT EXISTS ${table}_ad AFTER DELETE ON ${table} BEGIN INSERT INTO ${name}(${name}, rowid, ${colList}) VALUES ('delete', old.id, ${oldCols}); END;` },
+      { sql: `CREATE TRIGGER IF NOT EXISTS ${table}_au AFTER UPDATE ON ${table} BEGIN INSERT INTO ${name}(${name}, rowid, ${colList}) VALUES ('delete', old.id, ${oldCols}); INSERT INTO ${name}(rowid, ${colList}) VALUES (new.id, ${newCols}); END;` },
     ];
-    for (const { event, sql } of triggers) {
+    for (const { sql } of triggers) {
       try { db.prepare(sql).run(); } catch { /* Trigger existiert bereits */ }
     }
 
@@ -546,3 +548,4 @@ export function writeChangelog(entityType, entityId, action, oldValue, newValue)
       newValue != null ? JSON.stringify(newValue) : null,
     );
 }
+

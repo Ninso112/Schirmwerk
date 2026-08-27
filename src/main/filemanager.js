@@ -95,6 +95,69 @@ export async function exportCampaign(campaignName, destPath) {
 }
 
 /**
+ * Erzeugt ein Sync-Paket (ZIP-artig) mit DB + JSON-Metadaten.
+ * Format: <name>.schirmwerk ist ein ZIP mit manifest.json + kampagne.db.
+ * @param {string} campaignName
+ * @returns {Promise<{path: string, size: number, campaign: string}>}
+ */
+export async function exportSyncPackage(campaignName) {
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+  const src = getDbPath(safeName);
+  try {
+    await fs.access(src);
+  } catch {
+    throw new Error(`Kampagnendatei nicht gefunden: ${src}`);
+  }
+
+  // Wir nutzen eine einfache JSON-Manifest statt ZIP, da better-sqlite3 +
+  // fs das ohne externe Dependency ermoeglicht. Format: <name>.schirm.json
+  const baseDir = path.join(app.getPath('userData'), 'sync');
+  await fs.mkdir(baseDir, { recursive: true });
+  const dest = path.join(baseDir, `${safeName}-${Date.now()}.schirm.json`);
+
+  // DB-Datei als base64 einbetten
+  const dbBuffer = await fs.readFile(src);
+  const dbBase64 = dbBuffer.toString('base64');
+
+  // Statistik
+  const stat = await fs.stat(src);
+  const manifest = {
+    format: 'schirmwerk-sync-v1',
+    campaign: safeName,
+    exportedAt: new Date().toISOString(),
+    sizeBytes: stat.size,
+    dbBase64,
+  };
+
+  await fs.writeFile(dest, JSON.stringify(manifest), 'utf8');
+  return { path: dest, size: stat.size, campaign: safeName };
+}
+
+/**
+ * Importiert ein Sync-Paket und stellt es als Kampagne wieder her.
+ * @param {string} srcPath Pfad zur .schirm.json-Datei
+ * @param {string} [newName] Optionaler neuer Kampagnenname
+ * @returns {Promise<string>} Importierter Kampagnenname
+ */
+export async function importSyncPackage(srcPath, newName) {
+  const raw = await fs.readFile(srcPath, 'utf8');
+  const manifest = JSON.parse(raw);
+  if (manifest.format !== 'schirmwerk-sync-v1') {
+    throw new Error('Unbekanntes Sync-Paket-Format.');
+  }
+  if (typeof manifest.dbBase64 !== 'string') {
+    throw new Error('Sync-Paket enthaelt keine DB-Daten.');
+  }
+  const safeName = sanitizeName(newName || manifest.campaign, 'Kampagnenname');
+  const dir = getCampaignDir(safeName);
+  await fs.mkdir(dir, { recursive: true });
+  const dest = getDbPath(safeName);
+  const dbBuffer = Buffer.from(manifest.dbBase64, 'base64');
+  await fs.writeFile(dest, dbBuffer);
+  return safeName;
+}
+
+/**
  * Imports a campaign DB file from srcPath, saving it as campaignName.
  * Returns the campaign name used.
  */
