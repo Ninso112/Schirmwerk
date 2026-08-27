@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
+import FactionsView from './FactionsView.jsx';
 import '../styles/story.css';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
@@ -670,97 +671,19 @@ export default function StoryTab() {
       )}
 
       {activeSubTab === 'fraktionen' && (
-        <div className="story-body">
-          <aside className="story-sidebar">
-            <div className="story-sidebar-section">
-              <div className="story-sidebar-header">
-                <span>Fraktionen ({factions.length})</span>
-                <button type="button" className="story-add-btn" onClick={handleNewFaction} title="Neue Fraktion">+</button>
-              </div>
-              <div className="story-tree">
-                {factions.map(faction => (
-                  <button
-                    key={faction.id}
-                    type="button"
-                    className={`story-scene-item ${faction.id === selectedFactionId ? 'is-selected' : ''}`}
-                    onClick={() => setSelectedFactionId(faction.id)}
-                  >
-                    <span className={`faction-alignment-dot faction-alignment-dot--${(faction.alignment || 'Unbekannt').toLowerCase()}`} />
-                    <span className="story-scene-title">{faction.name}</span>
-                    <span className="story-scene-status-icon faction-alignment-label">{faction.alignment || 'Unbekannt'}</span>
-                  </button>
-                ))}
-                {factions.length === 0 && <div className="story-empty">Noch keine Fraktionen. Klicke + zum Erstellen.</div>}
-              </div>
-            </div>
-          </aside>
-
-          <main className="story-main">
-            {factionEdit ? (
-              <div className="story-editor">
-                <div className="story-editor-header">
-                  <h2 className="story-section-title">{factionEdit.id ? 'Fraktion bearbeiten' : 'Neue Fraktion'}</h2>
-                  {factionEdit.id && (
-                    <span className="log-autosave-status" aria-live="polite">
-                      {savingFaction ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
-                    </span>
-                  )}
-                  <div className="story-editor-actions">
-                    {factionEdit.id && <button type="button" className="story-btn story-btn--danger" onClick={handleDeleteFaction}>Löschen</button>}
-                    <button type="button" className="story-btn" onClick={() => { setSelectedFactionId(null); setFactionEdit(null); }}>Abbrechen</button>
-                    <button type="button" className="story-btn story-btn--primary" onClick={handleSaveFaction} disabled={savingFaction}>
-                      {savingFaction ? 'Speichere…' : 'Speichern'}
-                    </button>
-                  </div>
-                </div>
-                <div className="story-editor-form">
-                  <div className="story-field">
-                    <label className="story-label">Name *</label>
-                    <input className="story-input" value={factionEdit.name || ''} onChange={e => setFactionEdit(d => ({ ...d, name: e.target.value }))} placeholder="Fraktionsname…" />
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Gesinnung</label>
-                    <select className="story-select" value={factionEdit.alignment || 'Unbekannt'} onChange={e => setFactionEdit(d => ({ ...d, alignment: e.target.value }))}>
-                      {ALIGNMENTS.map(a => <option key={a}>{a}</option>)}
-                    </select>
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Beschreibung</label>
-                    <textarea className="story-textarea" rows={3} value={factionEdit.description || ''} onChange={e => setFactionEdit(d => ({ ...d, description: e.target.value }))} placeholder="Wer sind sie?" />
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Ziele</label>
-                    <textarea className="story-textarea" rows={3} value={factionEdit.goals || ''} onChange={e => setFactionEdit(d => ({ ...d, goals: e.target.value }))} placeholder="Was wollen sie erreichen?" />
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Geheimnisse (SL)</label>
-                    <textarea className="story-textarea" rows={3} value={factionEdit.secrets || ''} onChange={e => setFactionEdit(d => ({ ...d, secrets: e.target.value }))} placeholder="Was verbergen sie?" />
-                  </div>
-                  <div className="story-field">
-                    <label className="story-label">Zugehörige NPCs</label>
-                    <div className="story-npc-multi">
-                      {npcs.map(npc => {
-                        const ids = Array.isArray(factionEdit.related_npc_ids) ? factionEdit.related_npc_ids : [];
-                        return (
-                          <label key={npc.id} className="story-npc-checkbox">
-                            <input type="checkbox" checked={ids.includes(npc.id)} onChange={() => toggleFactionNpc(npc.id)} />
-                            {npc.name}
-                          </label>
-                        );
-                      })}
-                      {npcs.length === 0 && <span className="story-hint">Noch keine NPCs angelegt.</span>}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="story-placeholder">
-                <div className="story-placeholder-icon">⚖️</div>
-                <p>Wähle eine Fraktion aus oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
-              </div>
-            )}
-          </main>
-        </div>
+        <FactionsView
+          factions={factions}
+          npcs={npcs}
+          selectedFactionId={selectedFactionId}
+          factionEdit={factionEdit}
+          setFactionEdit={setFactionEdit}
+          savingFaction={savingFaction}
+          onSelectFaction={setSelectedFactionId}
+          onNewFaction={handleNewFaction}
+          onSaveFaction={handleSaveFaction}
+          onDeleteFaction={handleDeleteFaction}
+          onToggleFactionNpc={toggleFactionNpc}
+        />
       )}
     </section>
   );
