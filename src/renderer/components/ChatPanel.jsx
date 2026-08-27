@@ -33,6 +33,8 @@ export default function ChatPanel({ collapsed, onToggle }) {
     if (!api?.invoke) return;
 
     const loadContext = async () => {
+      // Nur laden, wenn der Tab sichtbar ist
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
       try {
         const ctx = await api.invoke('context:build');
         setContextInfo(ctx);
@@ -43,7 +45,12 @@ export default function ChatPanel({ collapsed, onToggle }) {
 
     loadContext();
     const interval = setInterval(loadContext, 30_000);
-    return () => clearInterval(interval);
+    const onVisibility = () => { if (document.visibilityState === 'visible') loadContext(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const endRef = useRef(null);

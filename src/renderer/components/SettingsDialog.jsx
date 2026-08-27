@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSystemTheme } from '../hooks/useSystemTheme.js';
 
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
@@ -119,9 +118,6 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
     setTheme(next);
     onThemeChange?.(next);
   }, [onThemeChange]);
-
-  // Theme-Änderung im UI: statt direkt data-theme zu setzen, an App delegieren
-  useSystemTheme(); // Hook lesen, damit der SettingsDialog mit System-Theme reagiert
 
   // Apply font size
   useEffect(() => {
