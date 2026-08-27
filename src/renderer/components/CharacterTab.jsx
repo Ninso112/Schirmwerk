@@ -118,7 +118,7 @@ function CharacterOverview({ characters, onSelect, onNew }) {
   return (
     <section className="tab-page">
       <header className="tab-page-header">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)' }}>
+        <div className="char-header-row">
           <h1 className="tab-page-title">Charaktere</h1>
           <button className="char-btn char-btn--primary" onClick={onNew}>
             + Neuer Charakter
@@ -442,7 +442,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
       {/* LP */}
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">Lebenspunkte</div>
-        <div className="char-hp-bar-wrapper" style={{ marginBottom: 'var(--space-md)' }}>
+        <div className="char-hp-bar-wrapper char-hp-bar-wrapper--spaced">
           <div
             className={`char-hp-bar ${barClass}`}
             style={{ width: `${hpPct}%` }}
@@ -530,7 +530,7 @@ export default function CharacterTab() {
   if (error) {
     return (
       <section className="tab-page">
-        <div className="tab-page-placeholder" style={{ borderColor: 'rgba(220,53,69,0.4)', color: 'rgba(255,182,190,0.9)' }}>
+        <div className="tab-page-placeholder tab-page-placeholder--error">
           Fehler: {error}
         </div>
       </section>

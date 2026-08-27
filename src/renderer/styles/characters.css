@@ -548,3 +548,19 @@
     flex-wrap: wrap;
   }
 }
+
+.char-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.char-hp-bar-wrapper--spaced {
+  margin-bottom: var(--space-md);
+}
+
+.tab-page-placeholder--error {
+  border-color: rgba(220, 53, 69, 0.4);
+  color: rgba(255, 182, 190, 0.9);
+}
