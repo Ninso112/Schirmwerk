@@ -1,6 +1,7 @@
 import { memo, useState, useCallback, useEffect, useMemo } from 'react';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import '../styles/characters.css';
 
 const SKILL_CATEGORIES = ['Wissen', 'Soziales', 'Handeln'];
@@ -381,6 +382,9 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         <div className="char-sheet-actions">
           <button className="char-btn char-btn--primary" onClick={handleSave} disabled={saving}>
             {saving ? 'Speichern...' : 'Speichern'}
+          </button>
+          <button className="char-btn" onClick={() => openPrintableHtml(exportCharacter(form))}>
+            🖨 Drucken
           </button>
           {!isNew && (
             <button className="char-btn char-btn--danger" onClick={handleDelete} disabled={saving}>
