@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
 import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
+import '../styles/dice.css';
 
 export default function DiceTab() {
   const [skill, setSkill] = useState(50);
