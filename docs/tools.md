@@ -1,0 +1,106 @@
+# KI-Tool-Referenz
+
+Schirmwerk exponiert eine Reihe von Tools an die KI (OpenRouter / Ollama).
+Die Tools sind in `src/shared/tools.js` als OpenAI-kompatibles
+`tools`-Array definiert. Jeder Tool-Aufruf wird im Main-Prozess in
+`src/main/toolExecutor.js` ausgeführt.
+
+Schreib-Tools (`WRITE_TOOLS`) erfordern eine explizite Bestätigung des
+Users, bevor sie ausgeführt werden. Lese-Tools laufen automatisch.
+
+## Lese-Tools
+
+### read_all_characters
+Listet alle Charaktere mit Name, Beruf und Lebenspunkten.
+- **Args:** —
+- **Beispiel-Output:** `Alice (Magierin): LP 10/10\nBob (Krieger): LP 8/10`
+
+### read_character
+Liest einen Charakter detailliert (Skills, Inventar, Hintergrund).
+- **Args:** `name: string`
+
+### read_all_npcs
+Listet alle NPCs mit Rolle, Disposition und LP.
+
+### read_npc
+Liest einen NPC detailliert (Angriffe, Fraktion, Besonderheiten).
+- **Args:** `name: string`
+
+### read_current_scene
+Liest die aktuell aktive Szene (Status `'Aktiv'`).
+
+### read_story_outline
+Liest alle Szenen sortiert nach Akt/Kapitel.
+
+### roll_dice
+Würfelt eine Formel (z.B. `3W6+5`).
+- **Args:** `formula: string`
+- **Unterstützt:** `D` und `W`, Modifier `+/-`
+
+### roll_skill_check
+Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
+- **Args:**
+  - `character: string` – Name des Charakters
+  - `skill: string` – Name des Skills
+
+## Schreib-Tools (Bestätigung erforderlich)
+
+### create_character
+- **Args:**
+  - `name: string` (Pflicht)
+  - `profession?: string`
+  - `background?: string`
+  - `hp?: number` (default 10)
+  - `skills?: { Wissen?: {}, Soziales?: {}, Handeln?: {} }`
+
+### update_character_hp
+- **Args:**
+  - `name: string`
+  - `change: number` (positiv heilt, negativ schadet)
+
+### update_character_skill
+- **Args:**
+  - `name: string`
+  - `skill: string`
+  - `value: number` (1–100)
+
+### add_to_inventory / remove_from_inventory
+- **Args:**
+  - `character: string`
+  - `item: string`
+
+### create_npc
+- **Args:** `name`, `role?`, `description?`, `disposition?`,
+  `category?`, `hp?`, `skills?`, `attacks?`
+
+### update_npc / delete_npc
+- **Args:** `name`, optional `fields` (Object mit zu ändernden Feldern)
+
+### create_scene
+- **Args:** `title`, `description?`, `act?`, `chapter?`
+
+### update_scene_status
+- **Args:** `title`, `status` (`Geplant` / `Aktiv` / `Abgeschlossen` / `Übersprungen`)
+
+### add_plot_hook
+- **Args:** `description: string`
+
+### resolve_plot_hook
+- **Args:** `description` (Substring-Match)
+
+### create_location
+- **Args:** `name`, `description?`, `atmosphere?`, `type?`
+
+### create_session_log
+- **Args:** `session_number?`, `date?`, `summary?`, `decisions?`, `cliffhanger?`
+
+### add_session_note
+- **Args:** `title`, `content?`, `folder?`
+
+### link_npc_to_location
+- **Args:** `npc_name`, `location_name`
+
+### generate_recap
+Erzeugt eine "Was bisher geschah"-Zusammenfassung der letzten Sessions.
+- **Args:** `max_sessions?` (default 5), `style?` (z.B. `Episch`, `NPC-Perspektive`)
+- **Hinweis:** Kein direkter Schreibvorgang, sondern Prompt-Bausatz.
