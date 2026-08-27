@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
+import { useAutoSave } from '../hooks/useAutoSave.js';
 
 export default function LogTab() {
   const [activeSubTab, setActiveSubTab] = useState('sessions');
@@ -175,6 +176,17 @@ export default function LogTab() {
       setSavingNote(false);
     }
   };
+
+  // Auto-Save für Notizen, die bereits eine ID haben
+  useAutoSave(noteEdit, async (value) => {
+    if (!value || !value.id || !ipc?.invoke) return;
+    setSavingNote(true);
+    try {
+      await ipc.invoke('notes:update', { id: value.id, data: value });
+    } finally {
+      setSavingNote(false);
+    }
+  }, { delay: 1500 });
 
   const handleDeleteNote = async () => {
     if (!selectedNoteId || !ipc?.invoke) return;
@@ -358,6 +370,11 @@ export default function LogTab() {
               <div className="log-editor">
                 <div className="log-editor-header">
                   <h2 className="log-section-title">{noteEdit.id ? 'Notiz bearbeiten' : 'Neue Notiz'}</h2>
+                  {noteEdit.id && (
+                    <span className="log-autosave-status" aria-live="polite">
+                      {savingNote ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                    </span>
+                  )}
                   <div className="log-editor-actions">
                     <button type="button" className={`log-btn ${notePreview ? 'log-btn--active' : ''}`} onClick={() => setNotePreview(p => !p)}>
                       {notePreview ? 'Bearbeiten' : 'Vorschau'}
