@@ -485,3 +485,15 @@
   font-size: 11px;
   color: var(--color-text-muted);
 }
+
+/* Status-Filter im Szenen-Baum */
+.story-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 8px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.story-filter-label { text-transform: uppercase; letter-spacing: 0.04em; }
+.story-filter-row select { flex: 1; padding: 4px 8px; }

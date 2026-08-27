@@ -2,7 +2,7 @@
 // Enthaelt Szenen-Baum (Akt/Kapitel), Plot-Hooks, Timeline-Ansicht
 // und den vollstaendigen Szenen-Editor.
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 
 const STATUSES = ['Geplant', 'Aktiv', 'Abgeschlossen', 'Übersprungen'];
 
@@ -43,12 +43,30 @@ export default function ScenesView({
   const [local, setLocal] = useState(editData);
   useEffect(() => { setLocal(editData); }, [editData]);
 
+  // Status-Filter für den Szenen-Baum ('Alle' | 'Geplant' | 'Aktiv' | 'Abgeschlossen' | 'Übersprungen')
+  const [statusFilter, setStatusFilter] = useState('Alle');
+
   const update = useCallback((patch) => {
     setLocal((d) => ({ ...(d || {}), ...patch }));
     setEditData((d) => ({ ...(d || {}), ...patch }));
   }, [setEditData]);
 
   const handleSave = useCallback(() => { if (local) onSaveScene(local); }, [local, onSaveScene]);
+
+  // Tree nach Status filtern
+  const filteredTree = useMemo(() => {
+    if (statusFilter === 'Alle') return tree;
+    const out = {};
+    for (const [act, chapters] of Object.entries(tree)) {
+      const newChapters = {};
+      for (const [chapter, scns] of Object.entries(chapters)) {
+        const filtered = scns.filter((s) => s.status === statusFilter);
+        if (filtered.length > 0) newChapters[chapter] = filtered;
+      }
+      if (Object.keys(newChapters).length > 0) out[act] = newChapters;
+    }
+    return out;
+  }, [tree, statusFilter]);
 
   return (
     <div className="story-body">
@@ -59,14 +77,26 @@ export default function ScenesView({
             <span>Szenen ({scenes.length})</span>
             <button type="button" className="story-add-btn" onClick={onNewScene} title="Neue Szene">+</button>
           </div>
+          <div className="story-filter-row">
+            <label className="story-filter-label">Filter:</label>
+            <select
+              className="story-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Szenen nach Status filtern"
+            >
+              <option>Alle</option>
+              {STATUSES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </div>
           <div className="story-tree">
-            {Object.keys(tree).sort((a, b) => Number(a) - Number(b)).map((act) => (
+            {Object.keys(filteredTree).sort((a, b) => Number(a) - Number(b)).map((act) => (
               <div key={act} className="story-act">
                 <div className="story-act-header">Akt {act}</div>
-                {Object.keys(tree[act]).sort((a, b) => Number(a) - Number(b)).map((chapter) => (
+                {Object.keys(filteredTree[act]).sort((a, b) => Number(a) - Number(b)).map((chapter) => (
                   <div key={chapter} className="story-chapter">
                     <div className="story-chapter-header">Kapitel {chapter}</div>
-                    {tree[act][chapter].map((scene) => (
+                    {filteredTree[act][chapter].map((scene) => (
                       <button
                         key={scene.id}
                         type="button"
@@ -81,6 +111,9 @@ export default function ScenesView({
                 ))}
               </div>
             ))}
+            {Object.keys(filteredTree).length === 0 && statusFilter !== 'Alle' && (
+              <div className="story-empty">Keine Szenen mit Status "{statusFilter}".</div>
+            )}
             {scenes.length === 0 && (
               <div className="story-empty">Noch keine Szenen. Klicke + zum Erstellen.</div>
             )}
