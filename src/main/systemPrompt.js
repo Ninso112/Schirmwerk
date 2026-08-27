@@ -53,6 +53,24 @@ export async function initSystemPrompt() {
   await extractRulesFromPdf();
 }
 
+/**
+ * Bereinigt User-Content, bevor er in den System-Prompt eingesetzt wird.
+ * Schützt vor einfachen Prompt-Injection-Versuchen: Anweisungen, die
+ * versuchen, die Rolle des LLMs zu ändern, werden neutralisiert.
+ */
+export function sanitizeUserContent(input) {
+  if (typeof input !== 'string') return '';
+  return input
+    // Marker für System-Prompt-Grenzen entfernen
+    .replace(/<\/?system>/gi, '')
+    .replace(/<\/?(assistant|user|human|ai)>/gi, '')
+    .replace(/\b(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above)\s+(instructions?|prompts?)/gi, '[REDACTED]')
+    .replace(/\byou\s+are\s+now\s+[a-z][a-z\s,]{0,40}/gi, '[REDACTED]')
+    .replace(/\bnew\s+instructions?:\s*/gi, '[REDACTED]:')
+    .replace(/\bsystem\s*:\s*/gi, '[REDACTED]:')
+    .slice(0, 500); // harte Längenbegrenzung pro Feld
+}
+
 // Kontext-Objekt → fertiger System-Prompt-String
 export function buildSystemPrompt(context = {}) {
   // Check if user has a custom system prompt
@@ -61,13 +79,19 @@ export function buildSystemPrompt(context = {}) {
     if (settings?.useCustomPrompt && settings?.systemPrompt?.trim()) {
       // Replace template variables in custom prompt
       let customPrompt = settings.systemPrompt;
-      const chars = context.characters?.map(c => `- ${c.name} (${c.profession || '?'}): LP ${c.hp_current}/${c.hp_max}`).join('\n') || 'Keine Charaktere.';
-      const npcsText = context.npcs?.map(n => `- ${n.name} (${n.role || n.category}): ${n.disposition}`).join('\n') || 'Keine NPCs.';
+      const chars = context.characters?.map(c => `- ${sanitizeUserContent(c.name)} (${sanitizeUserContent(c.profession || '?')}): LP ${c.hp_current}/${c.hp_max}`).join('\n') || 'Keine Charaktere.';
+      const npcsText = context.npcs?.map(n => `- ${sanitizeUserContent(n.name)} (${sanitizeUserContent(n.role || n.category)}): ${sanitizeUserContent(n.disposition)}`).join('\n') || 'Keine NPCs.';
+      const sceneText = context.currentScene
+        ? `${sanitizeUserContent(context.currentScene.title)}: ${sanitizeUserContent(context.currentScene.description || '')}`
+        : 'Keine aktive Szene.';
+      const locationText = context.location
+        ? `${sanitizeUserContent(context.location.name)}: ${sanitizeUserContent(context.location.description || '')}`
+        : 'Kein Ort definiert.';
       customPrompt = customPrompt
         .replace('{{characters}}', chars)
         .replace('{{npcs}}', npcsText)
-        .replace('{{current_scene}}', context.currentScene ? `${context.currentScene.title}: ${context.currentScene.description}` : 'Keine aktive Szene.')
-        .replace('{{location}}', context.location ? `${context.location.name}: ${context.location.description}` : 'Kein Ort.')
+        .replace('{{current_scene}}', sceneText)
+        .replace('{{location}}', locationText)
         .replace('{{rules}}', rulesCache ? '[Regelwerk geladen]' : '[Regelwerk nicht verfügbar]');
       return customPrompt;
     }
@@ -85,25 +109,25 @@ export function buildSystemPrompt(context = {}) {
           .slice(0, 3)
           .map(([name, val]) => `${name}: ${val}`)
           .join(', ');
-        return `- ${c.name} (${c.profession || 'Beruf unbekannt'}): LP ${c.hp_current}/${c.hp_max}${topSkills ? `, Skills: ${topSkills}` : ''}`;
+        return `- ${sanitizeUserContent(c.name)} (${sanitizeUserContent(c.profession || 'Beruf unbekannt')}): LP ${c.hp_current}/${c.hp_max}${topSkills ? `, Skills: ${topSkills}` : ''}`;
       }).join('\n')
     : 'Noch keine Spielercharaktere angelegt.';
 
   // NPCs formatieren
   const npcsText = context.npcs?.length
     ? context.npcs.map(n =>
-        `- ${n.name} (${n.role || n.category || 'NPC'}): ${n.disposition}, LP ${n.hp_current}/${n.hp_max}`
+        `- ${sanitizeUserContent(n.name)} (${sanitizeUserContent(n.role || n.category || 'NPC')}): ${sanitizeUserContent(n.disposition)}, LP ${n.hp_current}/${n.hp_max}`
       ).join('\n')
     : 'Noch keine NPCs angelegt.';
 
   // Szene formatieren
   const sceneText = context.currentScene
-    ? `${context.currentScene.title}: ${context.currentScene.description}`
+    ? `${sanitizeUserContent(context.currentScene.title)}: ${sanitizeUserContent(context.currentScene.description || '')}`
     : 'Keine aktive Szene.';
 
   // Ort formatieren
   const locationText = context.location
-    ? `${context.location.name}: ${context.location.description}`
+    ? `${sanitizeUserContent(context.location.name)}: ${sanitizeUserContent(context.location.description || '')}`
     : 'Kein Ort definiert.';
 
   const rulesSection = rules
