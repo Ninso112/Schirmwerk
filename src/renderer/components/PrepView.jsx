@@ -1,0 +1,147 @@
+// Vorbereitungs-Sub-View in LogTab.
+// Zeigt Cliffhanger, aktive Quests, offene Plot-Hooks und nächste Szene.
+// Plus einfache Checkliste mit lokalen Notizen.
+
+import React, { useState, useCallback } from 'react';
+
+export default function PrepView({ prepData, ipc, onReload }) {
+  const {
+    prepSession, prepQuests, prepHooks, prepNextScene, prepNotes, prepNoteEdit,
+  } = prepData;
+  const [localEdit, setLocalEdit] = useState(prepNoteEdit);
+  const [saving, setSaving] = useState(false);
+
+  const handleNew = useCallback(() => {
+    setLocalEdit({ title: '', content: '', folder: 'Vorbereitung', tags: [] });
+  }, []);
+
+  const handleSelect = useCallback((note) => {
+    setLocalEdit({ ...note });
+  }, []);
+
+  const handleSave = useCallback(async () => {
+    if (!localEdit) return;
+    setSaving(true);
+    try {
+      if (localEdit.id) {
+        await ipc.invoke('notes:update', { id: localEdit.id, data: localEdit });
+      } else {
+        await ipc.invoke('notes:create', localEdit);
+      }
+      setLocalEdit(null);
+      onReload?.();
+    } finally {
+      setSaving(false);
+    }
+  }, [localEdit, ipc, onReload]);
+
+  const handleDelete = useCallback(async () => {
+    if (!localEdit?.id) return;
+    await ipc.invoke('notes:delete', localEdit.id);
+    setLocalEdit(null);
+    onReload?.();
+  }, [localEdit, ipc, onReload]);
+
+  return (
+    <div className="log-body prep-panel">
+      <aside className="log-sidebar">
+        <div className="log-sidebar-header">
+          <span>Checkliste ({prepNotes.length})</span>
+          <button type="button" className="log-add-btn" onClick={handleNew}>+</button>
+        </div>
+        <div className="log-note-list">
+          {prepNotes.map(note => (
+            <button
+              key={note.id}
+              type="button"
+              className={`log-note-item ${localEdit?.id === note.id ? 'is-selected' : ''}`}
+              onClick={() => handleSelect(note)}
+            >
+              <span className="log-note-title">{note.title || '(unbenannt)'}</span>
+            </button>
+          ))}
+          {prepNotes.length === 0 && <div className="log-empty">Keine Einträge.</div>}
+        </div>
+        {localEdit && (
+          <div className="prep-note-editor">
+            <input
+              className="log-input"
+              placeholder="Titel…"
+              value={localEdit.title || ''}
+              onChange={e => setLocalEdit(d => ({ ...d, title: e.target.value }))}
+            />
+            <textarea
+              className="log-textarea"
+              rows={4}
+              placeholder="Inhalt…"
+              value={localEdit.content || ''}
+              onChange={e => setLocalEdit(d => ({ ...d, content: e.target.value }))}
+            />
+            <div className="prep-note-actions">
+              {localEdit.id && (
+                <button type="button" className="log-btn log-btn--danger" onClick={handleDelete}>Löschen</button>
+              )}
+              <button type="button" className="log-btn" onClick={() => setLocalEdit(null)}>Abbrechen</button>
+              <button type="button" className="log-btn log-btn--primary" disabled={saving} onClick={handleSave}>
+                {saving ? 'Speichere…' : 'Speichern'}
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
+
+      <main className="log-main">
+        <div className="prep-sections">
+          <div className="prep-section">
+            <h3 className="prep-section-title">📋 Letzter Cliffhanger</h3>
+            {prepSession ? (
+              <div className="prep-section-content">
+                <div className="prep-session-meta">Session #{prepSession.session_number} · {prepSession.date || '?'}</div>
+                <p className="prep-text">{prepSession.cliffhanger || <em>Kein Cliffhanger eingetragen.</em>}</p>
+              </div>
+            ) : (
+              <div className="prep-empty">Noch keine Sessions vorhanden.</div>
+            )}
+          </div>
+
+          <div className="prep-section">
+            <h3 className="prep-section-title">🗡️ Aktive Quests ({prepQuests.length})</h3>
+            <div className="prep-section-content">
+              {prepQuests.length > 0 ? prepQuests.map(q => (
+                <div key={q.id} className="prep-item">
+                  <span className={`quest-priority-badge quest-priority-badge--${(q.priority || 'Normal').toLowerCase()}`}>{q.priority}</span>
+                  <span className="prep-item-title">{q.title}</span>
+                </div>
+              )) : <div className="prep-empty">Keine aktiven Quests.</div>}
+            </div>
+          </div>
+
+          <div className="prep-section">
+            <h3 className="prep-section-title">🎭 Offene Plot-Hooks ({prepHooks.length})</h3>
+            <div className="prep-section-content">
+              {prepHooks.length > 0 ? prepHooks.map(h => (
+                <div key={h.id} className="prep-item">
+                  <span className="prep-item-title">{h.description}</span>
+                </div>
+              )) : <div className="prep-empty">Keine offenen Plot-Hooks.</div>}
+            </div>
+          </div>
+
+          <div className="prep-section">
+            <h3 className="prep-section-title">▶ Nächste Szene</h3>
+            {prepNextScene ? (
+              <div className="prep-section-content">
+                <div className="prep-session-meta">Akt {prepNextScene.act} · Kapitel {prepNextScene.chapter}</div>
+                <p className="prep-item-title">{prepNextScene.title}</p>
+                {prepNextScene.description && <p className="prep-text">{prepNextScene.description}</p>}
+                {prepNextScene.dm_notes && <p className="prep-text prep-text--private">🔒 {prepNextScene.dm_notes}</p>}
+              </div>
+            ) : (
+              <div className="prep-empty">Keine geplante Szene vorhanden.</div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
