@@ -15,7 +15,7 @@ function getDbPath(campaignName) {
 // lateinische Unicode-Buchstaben (für Umlaute/é/ñ/…). Kein '.', '/', '\\' etc.
 const SAFE_NAME_PATTERN = /^[a-zA-Z0-9_\-\u00C0-\u024F ]+$/;
 
-function sanitizeName(raw, label = 'Name') {
+export function sanitizeName(raw, label = 'Name') {
   const candidate = String(raw || '')
     .trim()
     .replace(/[\\/]+/g, ' ')
@@ -32,7 +32,7 @@ function sanitizeName(raw, label = 'Name') {
 
 // Stellt sicher, dass ein aufgelöster Pfad tatsächlich innerhalb des erwarteten
 // Basisverzeichnisses liegt. Schutz vor Path-Traversal.
-function ensureWithin(base, target) {
+export function ensureWithin(base, target) {
   const baseResolved = path.resolve(base);
   const targetResolved = path.resolve(target);
   if (targetResolved !== baseResolved && !targetResolved.startsWith(baseResolved + path.sep)) {
