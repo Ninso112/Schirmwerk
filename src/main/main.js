@@ -323,6 +323,12 @@ function registerIpcHandlers() {
     catch (err) { return { ok: false, error: err.message }; }
   });
 
+  // Auto-Backup-Intervall nach Settings-Aenderung neu starten
+  ipcMain.handle('settings:rescheduleBackup', () => {
+    scheduleAutoBackup();
+    return { ok: true };
+  });
+
   // --- Changelog-Handler ---
   ipcMain.handle('changelog:getAll', () => {
     try {
@@ -484,9 +490,24 @@ function createMainWindow() {
   }
 }
 
-// Auto-Backup: alle 30 Minuten ein Backup der aktiven Kampagne.
-const AUTO_BACKUP_INTERVAL_MS = 30 * 60 * 1000;
+// Auto-Backup: Intervall kommt aus den Settings (ui.backupIntervalMinutes).
+// Default: 30 Minuten. 0 deaktiviert Auto-Backup.
+const DEFAULT_BACKUP_INTERVAL_MIN = 30;
 let autoBackupTimer = null;
+
+function scheduleAutoBackup() {
+  if (autoBackupTimer) {
+    clearInterval(autoBackupTimer);
+    autoBackupTimer = null;
+  }
+  const settings = getSettings();
+  const minutes = Number.isFinite(settings?.ui?.backupIntervalMinutes)
+    ? settings.ui.backupIntervalMinutes
+    : DEFAULT_BACKUP_INTERVAL_MIN;
+  if (minutes <= 0) return; // deaktiviert
+  const intervalMs = minutes * 60 * 1000;
+  autoBackupTimer = setInterval(runAutoBackup, intervalMs);
+}
 
 // KI-Tool-Loop: maximale Iterationen, damit Endlosschleifen verhindert werden.
 const MAX_TOOL_ITERATIONS = 5;
@@ -517,8 +538,8 @@ app.whenReady().then(() => {
     createAppMenu();
     registerIpcHandlers();
     createMainWindow();
-    // Auto-Backup-Timer starten
-    autoBackupTimer = setInterval(runAutoBackup, AUTO_BACKUP_INTERVAL_MS);
+    // Auto-Backup-Timer mit Settings-Intervall starten
+    scheduleAutoBackup();
   });
 
   app.on('activate', () => {

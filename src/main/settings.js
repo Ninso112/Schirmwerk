@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
   ui: {
     theme: 'system',
     fontSize: 13,
+    backupIntervalMinutes: 30,  // 0 = Auto-Backup deaktiviert
     hotkeys: {
       tabPrefix: 'Digit',  // Ctrl+1..N für Tab-Wechsel
       search: 'KeyF',     // Ctrl+F für Volltextsuche

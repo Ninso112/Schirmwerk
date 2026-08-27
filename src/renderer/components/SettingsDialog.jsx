@@ -50,6 +50,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   // Darstellung tab
   const [theme, setTheme] = useState('system');
   const [fontSize, setFontSize] = useState(13);
+  const [backupInterval, setBackupInterval] = useState(30);
   const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
 
   const [status, setStatus] = useState('');
@@ -94,6 +95,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       if (res?.ui) {
         setTheme(res.ui.theme || 'dark');
         setFontSize(res.ui.fontSize || 13);
+        setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
         if (res.ui.hotkeys) setHotkeys({ ...hotkeys, ...res.ui.hotkeys });
       }
     } catch (err) {
@@ -148,7 +150,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         },
         systemPrompt: customSystemPrompt,
         useCustomPrompt,
-        ui: { theme, fontSize, hotkeys },
+        ui: { theme, fontSize, hotkeys, backupIntervalMinutes: backupInterval },
       };
 
       const res = await ipc.invoke('settings:set', payload);
@@ -156,6 +158,8 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       setApiKey('');
       setShowApiKey(false);
       setStatus('Gespeichert.');
+      // Auto-Backup-Intervall im Main-Prozess neu setzen
+      ipc.invoke('settings:rescheduleBackup').catch(() => {});
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setStatus(`Speichern fehlgeschlagen: ${message}`);
@@ -186,6 +190,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       if (res?.ui) {
         setTheme(res.ui.theme || 'system');
         setFontSize(res.ui.fontSize || 13);
+        setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
         if (res.ui.hotkeys) setHotkeys({ ...hotkeys, ...res.ui.hotkeys });
       }
       if (res?.systemPrompt !== undefined) {
@@ -558,6 +563,23 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 </div>
 
                 <HotkeySettings hotkeys={hotkeys} onChange={setHotkeys} />
+
+                <div className="settings-field">
+                  <div className="settings-row settings-row--between">
+                    <label className="settings-label" htmlFor="backup-interval">Auto-Backup-Intervall (Minuten, 0 = aus)</label>
+                    <span className="settings-value">{backupInterval} Min</span>
+                  </div>
+                  <input
+                    id="backup-interval"
+                    className="settings-slider"
+                    type="range"
+                    min="0"
+                    max="120"
+                    step="5"
+                    value={backupInterval}
+                    onChange={e => setBackupInterval(Number(e.target.value))}
+                  />
+                </div>
 
                 <div className="settings-field">
                   <div className="settings-row settings-row--between">
