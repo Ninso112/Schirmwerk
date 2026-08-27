@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
+import '../styles/story.css';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
 const STATUSES = SCENE_STATUSES;
