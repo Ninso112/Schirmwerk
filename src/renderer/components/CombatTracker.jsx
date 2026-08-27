@@ -13,6 +13,7 @@ export default function CombatTracker({ open, onClose }) {
   const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
   const [round, setRound] = useState(1);
   const [combatLog, setCombatLog] = useState([]);
+  const [logRoundFilter, setLogRoundFilter] = useState(1);
 
   const ipc = window?.electron?.ipc;
   const stateRef = useRef(null);
@@ -116,14 +117,19 @@ export default function CombatTracker({ open, onClose }) {
     setCurrentTurnIndex(0);
     setRound(1);
     setCombatLog([`⚔️ Kampf beginnt! Runde 1`]);
+    setLogRoundFilter(1);
     setPhase('combat');
   }, [participants]);
 
   const nextTurn = useCallback(() => {
     const nextIdx = (currentTurnIndex + 1) % participants.length;
     if (nextIdx === 0) {
-      setRound(r => r + 1);
-      setCombatLog(prev => [...prev, `--- Runde ${round + 1} ---`]);
+      setRound(r => {
+        const newRound = r + 1;
+        setLogRoundFilter(newRound);
+        setCombatLog(prev => [...prev, `--- Runde ${newRound} ---`]);
+        return newRound;
+      });
     }
     setCurrentTurnIndex(nextIdx);
     const next = participants[nextIdx];
@@ -313,11 +319,40 @@ export default function CombatTracker({ open, onClose }) {
 
               {/* Combat log */}
               <div className="combat-log">
-                <div className="combat-log-title">Kampf-Log</div>
+                <div className="combat-log-title">
+                  Kampf-Log
+                  {combatLog.length > 0 && (() => {
+                    const maxRound = round;
+                    return (
+                      <div className="combat-log-scrubber">
+                        <span className="combat-log-scrubber-label">Runde:</span>
+                        <input
+                          type="range"
+                          min={1}
+                          max={maxRound}
+                          value={logRoundFilter}
+                          onChange={(e) => setLogRoundFilter(Number(e.target.value))}
+                          aria-label="Kampf-Log nach Runde filtern"
+                        />
+                        <span className="combat-log-scrubber-value">
+                          {logRoundFilter === maxRound ? `${maxRound} (aktuell)` : logRoundFilter}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
                 <div className="combat-log-entries">
-                  {combatLog.map((entry, idx) => (
-                    <div key={idx} className="combat-log-entry">{entry}</div>
-                  ))}
+                  {combatLog
+                    .map((entry, idx) => {
+                      // Runden aus dem Log-Eintrag parsen (z.B. "--- Runde 3 ---" oder "Kampf beginnt! Runde 1")
+                      const roundMatch = entry.match(/Runde (\d+)/);
+                      const entryRound = roundMatch ? Number(roundMatch[1]) : 1;
+                      return { entry, idx, round: entryRound };
+                    })
+                    .filter(({ round }) => round <= logRoundFilter)
+                    .map(({ entry, idx }) => (
+                      <div key={idx} className="combat-log-entry">{entry}</div>
+                    ))}
                 </div>
               </div>
             </div>
