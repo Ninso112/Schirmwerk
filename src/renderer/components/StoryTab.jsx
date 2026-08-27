@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
+import { useAutoSave } from '../hooks/useAutoSave.js';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
 const STATUSES = SCENE_STATUSES;
@@ -106,6 +107,17 @@ export default function StoryTab() {
     }
   };
 
+  // Auto-Save für existierende Szenen
+  useAutoSave(editData, async (value) => {
+    if (!value || !value.id || !ipc?.invoke) return;
+    setSaving(true);
+    try {
+      await ipc.invoke('story:update', { id: value.id, data: value });
+    } finally {
+      setSaving(false);
+    }
+  }, { delay: 1500, enabled: activeSubTab === 'szenen' });
+
   const handleNewScene = () => {
     setSelectedSceneId(null);
     setEditData({ title: '', description: '', act: 1, chapter: 1, sort_order: 0, status: 'Geplant', dm_notes: '', linked_npc_ids: [], linked_location_id: null });
@@ -181,6 +193,17 @@ export default function StoryTab() {
     }
   };
 
+  // Auto-Save für existierende Quests
+  useAutoSave(questEdit, async (value) => {
+    if (!value || !value.id || !ipc?.invoke) return;
+    setSavingQuest(true);
+    try {
+      await ipc.invoke('quests:update', { id: value.id, data: value });
+    } finally {
+      setSavingQuest(false);
+    }
+  }, { delay: 1500, enabled: activeSubTab === 'quests' });
+
   const handleDeleteQuest = async () => {
     if (!selectedQuestId || !ipc?.invoke) return;
     const ok = await confirmDialog({
@@ -217,6 +240,17 @@ export default function StoryTab() {
       setSavingFaction(false);
     }
   };
+
+  // Auto-Save für existierende Fraktionen
+  useAutoSave(factionEdit, async (value) => {
+    if (!value || !value.id || !ipc?.invoke) return;
+    setSavingFaction(true);
+    try {
+      await ipc.invoke('factions:update', { id: value.id, data: value });
+    } finally {
+      setSavingFaction(false);
+    }
+  }, { delay: 1500, enabled: activeSubTab === 'fraktionen' });
 
   const handleDeleteFaction = async () => {
     if (!selectedFactionId || !ipc?.invoke) return;
@@ -362,6 +396,11 @@ export default function StoryTab() {
               <div className="story-editor">
                 <div className="story-editor-header">
                   <h2 className="story-section-title">{editData.id ? 'Szene bearbeiten' : 'Neue Szene'}</h2>
+                  {editData.id && (
+                    <span className="log-autosave-status" aria-live="polite">
+                      {saving ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                    </span>
+                  )}
                   <div className="story-editor-actions">
                     {editData.id && (
                       <button type="button" className="story-btn story-btn--danger" onClick={handleDeleteScene}>Löschen</button>
@@ -493,6 +532,11 @@ export default function StoryTab() {
               <div className="story-editor">
                 <div className="story-editor-header">
                   <h2 className="story-section-title">{questEdit.id ? 'Quest bearbeiten' : 'Neue Quest'}</h2>
+                  {questEdit.id && (
+                    <span className="log-autosave-status" aria-live="polite">
+                      {savingQuest ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                    </span>
+                  )}
                   <div className="story-editor-actions">
                     {questEdit.id && <button type="button" className="story-btn story-btn--danger" onClick={handleDeleteQuest}>Löschen</button>}
                     <button type="button" className="story-btn" onClick={() => { setSelectedQuestId(null); setQuestEdit(null); }}>Abbrechen</button>
@@ -571,6 +615,11 @@ export default function StoryTab() {
               <div className="story-editor">
                 <div className="story-editor-header">
                   <h2 className="story-section-title">{factionEdit.id ? 'Fraktion bearbeiten' : 'Neue Fraktion'}</h2>
+                  {factionEdit.id && (
+                    <span className="log-autosave-status" aria-live="polite">
+                      {savingFaction ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                    </span>
+                  )}
                   <div className="story-editor-actions">
                     {factionEdit.id && <button type="button" className="story-btn story-btn--danger" onClick={handleDeleteFaction}>Löschen</button>}
                     <button type="button" className="story-btn" onClick={() => { setSelectedFactionId(null); setFactionEdit(null); }}>Abbrechen</button>
