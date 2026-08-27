@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
-import { swallowError } from '../hooks/useSwallowError.js';
+import { swallow as swallowError } from '../hooks/useSwallowError.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import '../styles/app.css';
