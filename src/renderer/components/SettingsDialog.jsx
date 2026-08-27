@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '../styles/settings.css';
+import { swallow } from '../hooks/useSwallowError.js';
 
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
@@ -158,6 +159,40 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       setSaving(false);
     }
   }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, fontSize, apiBackend, ollamaEndpoint]);
+
+  const handleReset = useCallback(async () => {
+    if (!ipc?.invoke) return;
+    const ok = await confirmDialog({
+      title: 'Einstellungen zurücksetzen',
+      message: 'Alle Einstellungen auf Standardwerte zurücksetzen? Bestehende API-Keys werden dabei nicht gelöscht.',
+      confirmLabel: 'Zurücksetzen',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await ipc.invoke('settings:reset');
+      const res = await swallow(() => ipc.invoke('settings:get'), null);
+      if (res?.api) {
+        setModel(res.api.model || 'openai/gpt-4o-mini');
+        setTemperature(typeof res.api.temperature === 'number' ? res.api.temperature : 0.7);
+        setMaxTokens(res.api.maxTokens || 4096);
+        setApiBackend(res.api.apiBackend || 'openrouter');
+        setOllamaEndpoint(res.api.ollamaEndpoint || 'http://localhost:11434');
+      }
+      if (res?.ui) {
+        setTheme(res.ui.theme || 'system');
+        setFontSize(res.ui.fontSize || 13);
+      }
+      if (res?.systemPrompt !== undefined) {
+        setCustomSystemPrompt(res.systemPrompt || '');
+        setUseCustomPrompt(Boolean(res.useCustomPrompt));
+      }
+      setStatus('Auf Standardwerte zurückgesetzt.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setStatus(`Zurücksetzen fehlgeschlagen: ${message}`);
+    }
+  }, [ipc]);
 
   const handleLoadOllamaModels = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -538,6 +573,14 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     disabled={saving}
                   >
                     {saving ? 'Speichere…' : 'Speichern'}
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-button settings-button--secondary"
+                    onClick={handleReset}
+                    title="Setzt alle Einstellungen auf Standardwerte zurueck (API-Key bleibt erhalten)"
+                  >
+                    ↺ Zurücksetzen
                   </button>
                 </div>
                 {status && <div className="settings-status">{status}</div>}

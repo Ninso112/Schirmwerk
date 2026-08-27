@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron';
 import path from 'node:path';
 import { sendChatMessage, getOllamaModels } from './api.js';
-import { getPublicSettings, getSettings, loadSettings, saveSettings } from './settings.js';
+import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings } from './settings.js';
 import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
 import {
   initDatabase,
@@ -146,6 +146,10 @@ function registerIpcHandlers() {
 
   ipcMain.handle('settings:set', async (_event, payload) => {
     return await saveSettings(payload);
+  });
+
+  ipcMain.handle('settings:reset', async () => {
+    return await resetSettings();
   });
 
   ipcMain.handle('settings:testConnection', async (_event, payload) => {

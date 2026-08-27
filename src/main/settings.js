@@ -279,3 +279,32 @@ export async function saveSettings(next) {
   return getPublicSettings();
 }
 
+/**
+ * Setzt alle Einstellungen auf die Standardwerte zurueck. API-Key bleibt
+ * erhalten, da er separat verschluesselt gespeichert wird.
+ */
+export async function resetSettings() {
+  // Aktuellen API-Key sichern
+  const currentApiKey = cachedSettings.api.apiKey;
+  const currentApiKeyEncrypted = cachedSettings.api.apiKeyEncrypted;
+  const currentApiKeyEncryption = cachedSettings.api.apiKeyEncryption;
+
+  // Defaults laden
+  const defaults = structuredClone(DEFAULT_SETTINGS);
+
+  // API-Key erhalten
+  defaults.api.apiKey = currentApiKey;
+  defaults.api.apiKeyEncrypted = currentApiKeyEncrypted;
+  defaults.api.apiKeyEncryption = currentApiKeyEncryption;
+
+  cachedSettings = defaults;
+  cachedApiKey = currentApiKey;
+
+  // Speichern
+  const configPath = getConfigPath();
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
+
+  return getPublicSettings();
+}
+
