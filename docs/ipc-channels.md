@@ -1,0 +1,153 @@
+# IPC-Channel-Referenz
+
+Schirmwerk nutzt Electron IPC für die Kommunikation zwischen Renderer
+(React) und Main (Node.js). Diese Datei listet alle verfügbaren Kanäle
+auf. Konvention: `<domäne>:<aktion>`.
+
+Alle Handler sind in `src/main/main.js` (`registerIpcHandlers()`)
+registriert. Auf der Renderer-Seite erreichbar via
+`window.electron.ipc.invoke(channel, ...args)`.
+
+## App
+
+| Channel              | Richtung   | Payload            | Rückgabe            |
+|----------------------|------------|--------------------|---------------------|
+| `app:getVersion`     | R → M      | —                  | `string`            |
+
+## Settings
+
+| Channel                       | Richtung   | Payload                              | Rückgabe                  |
+|-------------------------------|------------|--------------------------------------|---------------------------|
+| `settings:get`                | R → M      | —                                    | PublicSettings            |
+| `settings:set`                | R → M      | `SettingsInput`                      | gespeicherte Settings     |
+| `settings:testConnection`     | R → M      | `{ apiKey?, model?, temperature?, maxTokens?, apiBackend?, ollamaEndpoint? }` | `{ ok, latencyMs, model, preview }` |
+| `settings:getOllamaModels`    | R → M      | `endpoint?`                          | `OllamaModel[]`           |
+
+## Kampagnen
+
+| Channel              | Richtung   | Payload           | Rückgabe                          |
+|----------------------|------------|-------------------|-----------------------------------|
+| `campaign:list`      | R → M      | —                 | `string[]` (Kampagnen-Namen)      |
+| `campaign:create`    | R → M      | `name: string`    | `string` (sanitized Name)         |
+| `campaign:switch`    | R → M      | `name: string`    | `string`                          |
+| `campaign:export`    | R → M      | `name: string`    | `{ ok, canceled?, path? }`        |
+| `campaign:import`    | R → M      | —                 | `{ ok, canceled?, name? }`        |
+| `campaign:delete`    | R → M      | `name: string`    | `{ ok }`                          |
+
+Events: `campaign:switched` (M → R, payload: `name`)
+
+## Charaktere
+
+| Channel                    | Richtung | Payload                | Rückgabe        |
+|----------------------------|----------|------------------------|-----------------|
+| `characters:getAll`        | R → M    | —                      | `Character[]`   |
+| `characters:getById`       | R → M    | `id: number`           | `Character \| null` |
+| `characters:create`        | R → M    | `CharacterInput`       | `number` (neue ID) |
+| `characters:update`        | R → M    | `{ id, data }`         | `number` (changes) |
+| `characters:delete`        | R → M    | `id: number`           | —               |
+
+## NPCs
+
+| Channel          | Richtung | Payload      | Rückgabe      |
+|------------------|----------|--------------|---------------|
+| `npcs:getAll`    | R → M    | `filters?`   | `Npc[]`       |
+| `npcs:getById`   | R → M    | `id`         | `Npc \| null` |
+| `npcs:create`    | R → M    | `NpcInput`   | `number`      |
+| `npcs:update`    | R → M    | `{ id, data }` | `number`    |
+| `npcs:delete`    | R → M    | `id`         | —             |
+
+## Story (Szenen, Plot-Hooks)
+
+| Channel              | Richtung | Payload        | Rückgabe          |
+|----------------------|----------|----------------|-------------------|
+| `story:getAll`       | R → M    | `filters?`     | `Scene[]`         |
+| `story:getById`      | R → M    | `id`           | `Scene \| null`   |
+| `story:create`       | R → M    | `SceneInput`   | `number`          |
+| `story:update`       | R → M    | `{ id, data }` | `number`          |
+| `story:delete`       | R → M    | `id`           | —                 |
+| `plotHooks:getAll`   | R → M    | `filters?`     | `PlotHook[]`      |
+| `plotHooks:create`   | R → M    | `PlotHookInput` | `number`         |
+| `plotHooks:resolve`  | R → M    | `id`           | —                 |
+| `plotHooks:delete`   | R → M    | `id`           | —                 |
+
+## Locations, Sessions, Notes, Quests, Factions
+
+Folgen dem gleichen `<domäne>:{getAll, getById, create, update, delete}`-
+Schema wie oben.
+
+## Context & Changelog
+
+| Channel             | Richtung | Payload      | Rückgabe       |
+|---------------------|----------|--------------|----------------|
+| `context:build`     | R → M    | —            | `Context`      |
+| `changelog:getAll`  | R → M    | —            | `ChangelogEntry[]` (letzte 200) |
+| `changelog:undo`    | R → M    | `id`         | `{ ok, message? }` |
+
+## KI-Chat
+
+| Channel             | Richtung | Payload                              | Rückgabe                  |
+|---------------------|----------|--------------------------------------|---------------------------|
+| `chat:getContextInfo` | R → M  | `context?`                           | `ContextInfo`             |
+| `chat:sendMessage`  | R → M    | `MessagesInput`                      | `{ requestId, content }`  |
+
+Events: `chat:streamChunk` (M → R, payload: `{ requestId, delta?, done?, error? }`)
+
+## Tool-Bestätigungen
+
+| Channel                    | Richtung | Payload              | Rückgabe |
+|----------------------------|----------|----------------------|----------|
+| `tool:confirmRequest` (M→R) | Event  | `{ requestId, toolName, toolArgs, isWrite, humanDescription }` | — |
+| `tool:confirmResponse` (R→M) | —     | `{ requestId, approved: boolean }` | — |
+
+## Volltextsuche
+
+| Channel          | Richtung | Payload     | Rückgabe                |
+|------------------|----------|-------------|-------------------------|
+| `search:global`  | R → M    | `query`     | `SearchResult[]` (max. 50) |
+
+## Combat
+
+| Channel          | Richtung | Payload     | Rückgabe            |
+|------------------|----------|-------------|---------------------|
+| `combat:load`    | R → M    | —           | `CombatState \| null` |
+| `combat:save`    | R → M    | `CombatState` | `{ ok }`          |
+| `combat:clear`   | R → M    | —           | `{ ok }`            |
+
+## Dice-Log
+
+| Channel           | Richtung | Payload      | Rückgabe          |
+|-------------------|----------|--------------|-------------------|
+| `diceLog:append`  | R → M    | `DiceLogEntry` | `{ ok, id }`     |
+| `diceLog:list`    | R → M    | `{ limit?, character? }` | `DiceLogEntry[]` |
+| `diceLog:clear`   | R → M    | —            | `{ ok }`          |
+
+## Backups
+
+| Channel           | Richtung | Payload              | Rückgabe                      |
+|-------------------|----------|----------------------|-------------------------------|
+| `backups:create`  | R → M    | `campaignName`       | `{ ok, path }`                |
+| `backups:list`    | R → M    | `campaignName?`      | `BackupInfo[]`                |
+| `backups:prune`   | R → M    | `campaignName, keep` | `{ ok, removed }`             |
+
+## Dialog
+
+| Channel           | Richtung | Payload           | Rückgabe       |
+|-------------------|----------|-------------------|----------------|
+| `dialog:openFile` | R → M    | `{ title?, filters? }` | `string \| null` (Pfad) |
+
+## Globale Events (M → R)
+
+| Event                 | Payload                  | Bedeutung                              |
+|-----------------------|--------------------------|----------------------------------------|
+| `app:openSettings`    | —                        | Menü/Kürzel: Einstellungen öffnen      |
+| `campaign:new`        | —                        | Menü: Neue Kampagne                    |
+| `campaign:open`       | —                        | Menü: Kampagne öffnen                  |
+| `campaign:switched`   | `name: string`           | DB wurde auf andere Kampagne umgestellt |
+
+## Sicherheits-Hinweise
+
+- Alle SQL-Operationen gehen durch `database.js` mit Whitelist (kein
+  direkter SQL-String aus User-Input)
+- Markdown-Rendering via `SafeMarkdown` (rehype-sanitize aktiv)
+- Kampagnen-Pfade über `sanitizeName` + `ensureWithin` validiert
+- `setTimeout` für Bestätigungen mit `clearTimeout` aufgelöst
