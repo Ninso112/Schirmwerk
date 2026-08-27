@@ -1,6 +1,20 @@
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 /**
+ * Entfernt versehentlich in Fehlermeldungen oder Log-Strings enthaltene
+ * API-Keys, bevor sie geloggt oder angezeigt werden. Schützt davor, dass
+ * z.B. eine 401-Antwort des Providers den Key im Klartext enthält.
+ */
+export function redactApiKey(input) {
+  if (typeof input !== 'string') return input;
+  // Bearer-Tokens, OpenRouter-Keys (sk-…) und längere Hex-Strings
+  return input
+    .replace(/Bearer\s+[A-Za-z0-9_\-]{16,}/gi, 'Bearer [REDACTED]')
+    .replace(/\bsk-[A-Za-z0-9_\-]{16,}\b/g, 'sk-[REDACTED]')
+    .replace(/sk-or-[A-Za-z0-9_\-]{16,}/g, 'sk-or-[REDACTED]');
+}
+
+/**
  * Validiert eine Ollama-Endpoint-URL gegen SSRF.
  * Erlaubt nur http(s) und private/Loopback-Hosts.
  */
@@ -40,7 +54,7 @@ function getChatUrl(options) {
 
 class OpenRouterError extends Error {
   constructor(message, { status = null, retryAfterMs = null, cause = null } = {}) {
-    super(message);
+    super(redactApiKey(String(message || '')));
     this.name = 'OpenRouterError';
     this.status = status;
     this.retryAfterMs = retryAfterMs;
