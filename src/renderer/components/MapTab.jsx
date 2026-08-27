@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import MapView from './MapView.jsx';
+import '../styles/map.css';
 
 const LOCATION_TYPES = ['Ort', 'Stadt', 'Dorf', 'Dungeon', 'Wildnis', 'Gebäude', 'Taverne', 'Burg', 'Ruine', 'Sonstiges'];
 
