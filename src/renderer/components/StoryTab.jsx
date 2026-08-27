@@ -187,6 +187,27 @@ export default function StoryTab() {
     setPlotHooks((prev) => prev.map((h) => (h.id === hookId ? { ...h, resolved: 1 } : h)));
   };
 
+  // Drag-and-Drop: Szene A vor Szene B verschieben, sort_order neu vergeben.
+  const handleReorderScene = useCallback(async (fromId, toId) => {
+    if (!ipc?.invoke || fromId === toId) return;
+    const ordered = [...scenes].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    const fromIdx = ordered.findIndex((s) => s.id === fromId);
+    const toIdx = ordered.findIndex((s) => s.id === toId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = ordered.splice(fromIdx, 1);
+    ordered.splice(toIdx, 0, moved);
+    // Optimistisch: sort_order lokal setzen
+    const updates = ordered.map((s, i) => ({ id: s.id, sort_order: i }));
+    for (const u of updates) {
+      const original = scenes.find((s) => s.id === u.id);
+      if (original && original.sort_order !== u.sort_order) {
+        updateSceneLocal(u.id, { sort_order: u.sort_order });
+        // Persistieren
+        await ipc.invoke('story:update', { id: u.id, data: { sort_order: u.sort_order } }).catch(() => {});
+      }
+    }
+  }, [scenes, ipc, updateSceneLocal]);
+
   const handleNewHook = async () => {
     const desc = await promptDialog({
       title: 'Neuer Plot-Hook',
@@ -422,6 +443,17 @@ export default function StoryTab() {
                         onClick={() => { setSelectedSceneId(scene.id); setView('tree'); }}
                         role="button"
                         tabIndex={0}
+                        draggable
+                        onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(scene.id)); e.dataTransfer.effectAllowed = 'move'; }}
+                        onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                        onDrop={async (e) => {
+                          e.preventDefault();
+                          const fromId = Number(e.dataTransfer.getData('text/plain'));
+                          if (!Number.isInteger(fromId) || fromId === scene.id) return;
+                          // Nur innerhalb derselben Akt/Kapitel-Gruppe sortieren
+                          if (scenes.find(s => s.id === fromId)?.act !== scene.act) return;
+                          await handleReorderScene(fromId, scene.id);
+                        }}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedSceneId(scene.id); } }}
                       >
                         <div className="story-timeline-dot" />

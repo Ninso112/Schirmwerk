@@ -1936,11 +1936,12 @@ body {
 .story-timeline-item {
   position: relative;
   padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
-  cursor: pointer;
+  cursor: grab;
   transition: background 0.1s;
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
+.story-timeline-item:active { cursor: grabbing; }
 .story-timeline-item:hover { background: rgba(255, 255, 255, 0.03); }
 
 .story-timeline-dot {
