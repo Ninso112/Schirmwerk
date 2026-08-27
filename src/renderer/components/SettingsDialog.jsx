@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '../styles/settings.css';
 import { swallow } from '../hooks/useSwallowError.js';
+import { useLocale, SUPPORTED_LOCALES } from '../hooks/useLocale.js';
 
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
@@ -548,6 +549,11 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 </div>
 
                 <div className="settings-field">
+                  <label className="settings-label">Sprache</label>
+                  <LanguageSwitcher />
+                </div>
+
+                <div className="settings-field">
                   <div className="settings-row settings-row--between">
                     <label className="settings-label" htmlFor="font-size">Schriftgröße</label>
                     <span className="settings-value">{fontSize}px</span>
@@ -595,6 +601,27 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
           </button>
         </footer>
       </div>
+    </div>
+  );
+}
+
+function LanguageSwitcher() {
+  const { locale, setLocale, supported } = useLocale();
+  const labels = { de: 'Deutsch', en: 'English' };
+  return (
+    <div className="settings-theme-row" role="radiogroup" aria-label="Sprache">
+      {supported.map((code) => (
+        <label key={code} className="settings-theme-option">
+          <input
+            type="radio"
+            name="locale"
+            value={code}
+            checked={locale === code}
+            onChange={() => setLocale(code)}
+          />
+          <span className="settings-theme-preview">{labels[code] || code}</span>
+        </label>
+      ))}
     </div>
   );
 }
