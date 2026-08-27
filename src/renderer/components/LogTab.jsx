@@ -144,7 +144,8 @@ export default function LogTab() {
     try {
       const allSessions = sessions.slice(-5);
       const prompt = `Erstelle eine "Was bisher geschah"-Zusammenfassung der letzten Sessions im Stil "${style}". Sessions:\n${allSessions.map(s => `Session ${s.session_number}: ${s.summary || 'keine Zusammenfassung'}`).join('\n')}`;
-      await ipc.invoke('chat:sendMessage', { messages: [{ role: 'user', content: prompt }] });
+      const requestId = `recap-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      await ipc.invoke('chat:sendMessage', { requestId, messages: [{ role: 'user', content: prompt }] });
     } finally {
       setGeneratingRecap(false);
     }
