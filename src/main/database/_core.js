@@ -289,10 +289,24 @@ export function assertTable(table) {
 // Generische CRUD helpers
 // ---------------------------------------------------------------------------
 
-export function dbGetAll(table, where = {}, jsonFields = []) {
+// Erlaubte ORDER-BY-Klauseln je Tabelle (Whitelist, verhindert SQL-Injection).
+const ALLOWED_ORDER_COLUMNS = {
+  characters: new Set(['name', 'created_at', 'updated_at']),
+  npcs: new Set(['name', 'created_at', 'updated_at']),
+  story_scenes: new Set(['act', 'chapter', 'sort_order', 'title', 'created_at']),
+  plot_hooks: new Set(['created_at']),
+  locations: new Set(['name', 'created_at', 'updated_at']),
+  sessions: new Set(['session_number', 'date', 'created_at']),
+  notes: new Set(['title', 'updated_at', 'created_at']),
+  quests: new Set(['title', 'priority', 'created_at']),
+  factions: new Set(['name', 'created_at']),
+};
+
+export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
   assertTable(table);
   const database = getDb();
   const allowedCols = ALLOWED_WHERE_COLUMNS[table] || new Set();
+  const allowedOrder = ALLOWED_ORDER_COLUMNS[table] || new Set();
   const keys = Object.keys(where).filter(
     (k) => where[k] !== undefined && where[k] !== null && where[k] !== '',
   );
@@ -313,6 +327,15 @@ export function dbGetAll(table, where = {}, jsonFields = []) {
       return `${k} = ?`;
     });
     sql += ` WHERE ${conditions.join(' AND ')}`;
+  }
+
+  if (options.orderBy && allowedOrder.has(options.orderBy)) {
+    const dir = options.orderDir === 'DESC' ? 'DESC' : 'ASC';
+    sql += ` ORDER BY ${options.orderBy} ${dir}`;
+    if (options.orderBy2 && allowedOrder.has(options.orderBy2)) {
+      const dir2 = options.orderDir2 === 'DESC' ? 'DESC' : 'ASC';
+      sql += `, ${options.orderBy2} ${dir2}`;
+    }
   }
 
   const rows = database.prepare(sql).all(...params);

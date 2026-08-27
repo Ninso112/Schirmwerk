@@ -1,17 +1,13 @@
-import { getDb, parseJsonFields, writeChangelog, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { getDb, writeChangelog, dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 const SCENE_JSON_FIELDS = ['linked_npc_ids'];
 
 export function getAllStoryScenes(filters = {}) {
-  const database = getDb();
-  let sql = 'SELECT * FROM story_scenes';
-  const params = [];
-  if (filters.status) {
-    sql += ' WHERE status = ?';
-    params.push(filters.status);
-  }
-  sql += ' ORDER BY act, chapter, sort_order';
-  return database.prepare(sql).all(...params).map(row => parseJsonFields(row, SCENE_JSON_FIELDS));
+  return dbGetAll('story_scenes', filters, SCENE_JSON_FIELDS, {
+    orderBy: 'act',
+    orderBy2: 'chapter',
+    orderDir2: 'ASC',
+  });
 }
 
 export function getSceneById(id) {
