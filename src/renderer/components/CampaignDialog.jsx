@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import '../styles/settings.css';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
   const [campaigns, setCampaigns] = useState([]);
