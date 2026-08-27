@@ -4,6 +4,13 @@ import '../styles/combat.css';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
 const STATUS_ICONS = { Vergiftet: '☠️', Betäubt: '💫', Blutend: '🩸', Verlangsamt: '🐢', Geblendet: '👁️' };
+const STATUS_DESCRIPTIONS = {
+  Vergiftet: 'Erleidet zu Beginn jedes Zuges 1W4 Schaden (Stacks erhöhen den Schaden).',
+  Betäubt: 'Kann eine Aktion nicht ausführen, wenn nicht bestätigt (SG Würfelwurf).',
+  Blutend: 'Verliert 1 LP pro Zug. Bei 3 Stacks kritische Blutung.',
+  Verlangsamt: 'Bewegung halbiert. Initiative -2 pro Stack.',
+  Geblendet: 'Angriffe haben Nachteil. Fernkampf nicht möglich.',
+};
 
 export default function CombatTracker({ open, onClose }) {
   const [phase, setPhase] = useState('setup'); // 'setup' | 'combat'
@@ -298,13 +305,17 @@ export default function CombatTracker({ open, onClose }) {
                         {STATUS_EFFECTS.map(effect => {
                           const stack = p.statusEffects.find(e => e === effect || e.startsWith(`${effect}:`));
                           const stackNum = stack && stack.includes(':') ? stack.split(':')[1] : (stack ? 1 : 0);
+                          const desc = STATUS_DESCRIPTIONS[effect] || '';
+                          const title = stackNum > 0
+                            ? `${effect} (×${stackNum}, Klick für mehr/weniger) — ${desc}`
+                            : `${effect} — ${desc}`;
                           return (
                             <button
                               key={effect}
                               type="button"
                               className={`combat-status-btn ${stackNum > 0 ? 'is-active' : ''}`}
                               onClick={() => toggleStatus(key, effect)}
-                              title={stackNum > 0 ? `${effect} (×${stackNum}, Klick für mehr/weniger)` : effect}
+                              title={title}
                             >
                               {STATUS_ICONS[effect]}
                               {stackNum > 1 && <span className="combat-status-stack">{stackNum}</span>}
