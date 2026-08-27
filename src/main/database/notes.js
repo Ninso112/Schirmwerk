@@ -1,20 +1,9 @@
-import { getDb, parseJsonFields, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 const NOTE_JSON_FIELDS = ['tags'];
 
 export function getAllNotes(filters = {}) {
-  const database = getDb();
-  let sql = 'SELECT * FROM notes';
-  const params = [];
-  const conditions = [];
-  if (filters.folder) { conditions.push('folder = ?'); params.push(filters.folder); }
-  if (filters.search) {
-    conditions.push('(title LIKE ? OR content LIKE ?)');
-    params.push(`%${filters.search}%`, `%${filters.search}%`);
-  }
-  if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
-  sql += ' ORDER BY updated_at DESC';
-  return database.prepare(sql).all(...params).map(row => parseJsonFields(row, NOTE_JSON_FIELDS));
+  return dbGetAll('notes', filters, NOTE_JSON_FIELDS, { orderBy: 'updated_at', orderDir: 'DESC' });
 }
 
 export function getNoteById(id) {

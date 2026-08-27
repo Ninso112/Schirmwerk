@@ -1,14 +1,7 @@
-import { getDb, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 export function getAllQuests(filters = {}) {
-  const database = getDb();
-  let sql = 'SELECT * FROM quests';
-  const params = [];
-  const conditions = [];
-  if (filters.status) { conditions.push('status = ?'); params.push(filters.status); }
-  if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
-  sql += ' ORDER BY priority DESC, created_at DESC';
-  return database.prepare(sql).all(...params);
+  return dbGetAll('quests', filters, [], { orderBy: 'priority', orderDir: 'DESC' });
 }
 
 export function getQuestById(id) {
