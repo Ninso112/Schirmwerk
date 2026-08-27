@@ -1,9 +1,39 @@
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
+/**
+ * Validiert eine Ollama-Endpoint-URL gegen SSRF.
+ * Erlaubt nur http(s) und private/Loopback-Hosts.
+ */
+export function validateOllamaEndpoint(raw) {
+  const candidate = String(raw || '').trim();
+  if (!candidate) {
+    return { ok: true, url: 'http://localhost:11434' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    return { ok: false, error: 'Ungültige URL.' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, error: 'Nur http und https erlaubt.' };
+  }
+  const host = parsed.hostname.toLowerCase();
+  const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  const isPrivate = /^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(host);
+  if (!isLoopback && !isPrivate) {
+    return { ok: false, error: 'Ollama-Endpoint muss Loopback oder privates Netz sein.' };
+  }
+  return { ok: true, url: parsed.toString().replace(/\/$/, '') };
+}
+
 function getChatUrl(options) {
   if (options?.apiBackend === 'ollama') {
-    const base = (options?.ollamaEndpoint || 'http://localhost:11434').replace(/\/$/, '');
-    return `${base}/v1/chat/completions`;
+    const validation = validateOllamaEndpoint(options?.ollamaEndpoint || 'http://localhost:11434');
+    if (!validation.ok) {
+      throw new Error(`Ollama-Endpoint ungültig: ${validation.error}`);
+    }
+    return `${validation.url}/v1/chat/completions`;
   }
   return OPENROUTER_URL;
 }
@@ -310,7 +340,11 @@ export async function sendChatMessage(
 }
 
 export async function getOllamaModels(ollamaEndpoint = 'http://localhost:11434') {
-  const base = String(ollamaEndpoint || 'http://localhost:11434').replace(/\/$/, '');
+  const validation = validateOllamaEndpoint(ollamaEndpoint);
+  if (!validation.ok) {
+    throw new Error(`Ollama-Endpoint ungültig: ${validation.error}`);
+  }
+  const base = validation.url;
   const response = await fetch(`${base}/api/tags`, { method: 'GET' });
   if (!response.ok) {
     throw new Error(`Ollama antwortet nicht (${response.status}). Läuft Ollama auf ${base}?`);
