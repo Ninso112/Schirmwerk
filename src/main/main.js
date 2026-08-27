@@ -26,8 +26,8 @@ import {
   listDiceLog,
   clearDiceLog,
 } from './database.js';
-import { TOOLS, WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
-import { executeTool } from './toolExecutor.js';
+import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
+import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
 import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups } from './filemanager.js';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -411,127 +411,16 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
-    const input = Array.isArray(payload) ? { messages: payload } : payload || {};
-
-    const requestId =
-      typeof input.requestId === 'string' && input.requestId.length > 0
-        ? input.requestId
-        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-
-    // Kontext aus DB holen (buildContext() läuft synchron)
-    let context = {};
+    const prepared = prepareChatRequest(payload);
     try {
-      context = buildContext();
-    } catch {
-      // DB noch nicht bereit (z.B. beim ersten Start)
-    }
-
-    // System-Prompt aufbauen und als erste Message einfügen
-    const systemPromptText = buildSystemPrompt(context);
-    const systemMessage = { role: 'system', content: systemPromptText };
-
-    // Eingehende Nachrichten: bestehende System-Messages filtern, dann neu voranstellen
-    const userMessages = Array.isArray(input.messages)
-      ? input.messages.filter((m) => m?.role !== 'system')
-      : [];
-    const messages = [systemMessage, ...userMessages];
-
-    const tools = Array.isArray(input.tools) ? input.tools : TOOLS;
-    const settings = getSettings();
-    const model =
-      typeof input.model === 'string' && input.model.trim()
-        ? input.model.trim()
-        : settings.api.model;
-    const temperature =
-      typeof input.temperature === 'number' && Number.isFinite(input.temperature)
-        ? input.temperature
-        : settings.api.temperature;
-    const maxTokens =
-      typeof input.maxTokens === 'number' && Number.isFinite(input.maxTokens)
-        ? input.maxTokens
-        : settings.api.maxTokens;
-    const apiKey =
-      typeof input.apiKey === 'string' && input.apiKey.trim()
-        ? input.apiKey.trim()
-        : settings.api.apiKey;
-    const apiBackend = settings.api.apiBackend || 'openrouter';
-    const ollamaEndpoint = settings.api.ollamaEndpoint || 'http://localhost:11434';
-
-    try {
-      const MAX_TOOL_ITERATIONS = 5;
-      let iteration = 0;
-      let conversationMessages = [...messages];
-
-      while (iteration < MAX_TOOL_ITERATIONS) {
-        iteration++;
-        const isLastIteration = iteration >= MAX_TOOL_ITERATIONS;
-
-        // Non-streaming call to detect tool_calls
-        const result = await sendChatMessage(conversationMessages, tools, model, temperature, maxTokens, { stream: false, apiKey, apiBackend, ollamaEndpoint });
-
-        if (result.tool_calls && result.tool_calls.length > 0 && !isLastIteration) {
-          // Add assistant message with tool_calls to conversation
-          conversationMessages.push({ role: 'assistant', content: result.content ?? '', tool_calls: result.tool_calls });
-
-          for (const tc of result.tool_calls) {
-            const toolName = tc.function.name;
-            let toolArgs = {};
-            try { toolArgs = JSON.parse(tc.function.arguments || '{}'); } catch { /* ignore parse errors */ }
-
-            // Notify renderer about tool use
-            event.sender.send('chat:streamChunk', { requestId, delta: `\n\n*[Tool: ${toolName}]*\n`, done: false });
-
-            let approved = true;
-            if (WRITE_TOOLS.has(toolName)) {
-              approved = await requestConfirmation(event.sender, toolName, toolArgs);
-              if (!approved) {
-                conversationMessages.push({
-                  role: 'tool',
-                  tool_call_id: tc.id,
-                  content: 'Tool-Ausführung vom Nutzer abgelehnt.',
-                });
-                continue;
-              }
-            }
-
-            const toolResult = executeTool(toolName, toolArgs);
-            conversationMessages.push({
-              role: 'tool',
-              tool_call_id: tc.id,
-              content: String(toolResult),
-            });
-          }
-
-          // Next iteration: AI sees tool results
-          continue;
-        }
-
-        // No tool call → send final answer via streaming
-        const finalResult = await sendChatMessage(
-          conversationMessages,
-          tools,
-          model,
-          temperature,
-          maxTokens,
-          {
-            stream: true,
-            apiKey,
-            apiBackend,
-            ollamaEndpoint,
-            onDelta: (delta) => { event.sender.send('chat:streamChunk', { requestId, delta }); },
-          }
-        );
-
-        event.sender.send('chat:streamChunk', { requestId, done: true });
-        return { requestId, content: finalResult.content ?? '' };
-      }
-
-      // Fallback when MAX_TOOL_ITERATIONS reached
-      event.sender.send('chat:streamChunk', { requestId, done: true });
-      return { requestId, content: 'Maximale Tool-Iterationen erreicht.' };
+      return await runChatLoop({
+        ...prepared,
+        sender: event.sender,
+        requestConfirmation,
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      event.sender.send('chat:streamChunk', { requestId, error: message, done: true });
+      event.sender.send('chat:streamChunk', { requestId: prepared.requestId, error: message, done: true });
       throw err;
     }
   });
@@ -593,6 +482,9 @@ function createMainWindow() {
 // Auto-Backup: alle 30 Minuten ein Backup der aktiven Kampagne.
 const AUTO_BACKUP_INTERVAL_MS = 30 * 60 * 1000;
 let autoBackupTimer = null;
+
+// KI-Tool-Loop: maximale Iterationen, damit Endlosschleifen verhindert werden.
+const MAX_TOOL_ITERATIONS = 5;
 
 async function runAutoBackup() {
   try {
