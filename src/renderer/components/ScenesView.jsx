@@ -1,0 +1,269 @@
+// Szenen-Sub-View in StoryTab.
+// Enthaelt Szenen-Baum (Akt/Kapitel), Plot-Hooks, Timeline-Ansicht
+// und den vollstaendigen Szenen-Editor.
+
+import React, { useState, useCallback, useEffect } from 'react';
+
+const STATUSES = ['Geplant', 'Aktiv', 'Abgeschlossen', 'Übersprungen'];
+
+const STATUS_ICONS = { Geplant: '⏳', Aktiv: '▶', Abgeschlossen: '✅' };
+
+const STATUS_CLASS_MAP = {
+  Geplant: 'geplant', Aktiv: 'aktiv', Abgeschlossen: 'abgeschlossen', Übersprungen: 'übersprungen',
+};
+function statusClass(status) {
+  return STATUS_CLASS_MAP[status] || 'geplant';
+}
+
+export default function ScenesView({
+  scenes,
+  npcs,
+  locations,
+  plotHooks,
+  openHooks,
+  closedHooks,
+  tree,
+  view,
+  setView,
+  editData,
+  setEditData,
+  selectedSceneId,
+  setSelectedSceneId,
+  saving,
+  onNewScene,
+  onSaveScene,
+  onDeleteScene,
+  onNewHook,
+  onResolveHook,
+  onDeleteHook,
+  onToggleNpc,
+  onReorderScene,
+}) {
+  // Lokaler Edit-State, der mit editData synchronisiert wird
+  const [local, setLocal] = useState(editData);
+  useEffect(() => { setLocal(editData); }, [editData]);
+
+  const update = useCallback((patch) => {
+    setLocal((d) => ({ ...(d || {}), ...patch }));
+    setEditData((d) => ({ ...(d || {}), ...patch }));
+  }, [setEditData]);
+
+  const handleSave = useCallback(() => { if (local) onSaveScene(local); }, [local, onSaveScene]);
+
+  return (
+    <div className="story-body">
+      {/* Sidebar */}
+      <aside className="story-sidebar">
+        <div className="story-sidebar-section">
+          <div className="story-sidebar-header">
+            <span>Szenen ({scenes.length})</span>
+            <button type="button" className="story-add-btn" onClick={onNewScene} title="Neue Szene">+</button>
+          </div>
+          <div className="story-tree">
+            {Object.keys(tree).sort((a, b) => Number(a) - Number(b)).map((act) => (
+              <div key={act} className="story-act">
+                <div className="story-act-header">Akt {act}</div>
+                {Object.keys(tree[act]).sort((a, b) => Number(a) - Number(b)).map((chapter) => (
+                  <div key={chapter} className="story-chapter">
+                    <div className="story-chapter-header">Kapitel {chapter}</div>
+                    {tree[act][chapter].map((scene) => (
+                      <button
+                        key={scene.id}
+                        type="button"
+                        className={`story-scene-item ${scene.id === selectedSceneId ? 'is-selected' : ''}`}
+                        onClick={() => { setSelectedSceneId(scene.id); setView('tree'); }}
+                      >
+                        <span className="story-scene-status-icon">{STATUS_ICONS[scene.status] || '⏳'}</span>
+                        <span className="story-scene-title">{scene.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
+            {scenes.length === 0 && (
+              <div className="story-empty">Noch keine Szenen. Klicke + zum Erstellen.</div>
+            )}
+          </div>
+        </div>
+
+        <div className="story-sidebar-section">
+          <div className="story-sidebar-header">
+            <span>Plot-Hooks ({openHooks.length})</span>
+            <button type="button" className="story-add-btn" onClick={onNewHook} title="Neuer Plot-Hook">+</button>
+          </div>
+          <div className="story-hooks">
+            {openHooks.map((hook) => (
+              <div key={hook.id} className="story-hook-item">
+                <span className="story-hook-desc">{hook.description}</span>
+                <div className="story-hook-actions">
+                  <button type="button" className="story-hook-btn" onClick={() => onResolveHook(hook.id)} title="Aufgelöst markieren">✓</button>
+                  <button type="button" className="story-hook-btn story-hook-btn--danger" onClick={() => onDeleteHook(hook.id)} title="Löschen">✕</button>
+                </div>
+              </div>
+            ))}
+            {closedHooks.length > 0 && (
+              <details className="story-hooks-resolved">
+                <summary>{closedHooks.length} aufgelöst</summary>
+                {closedHooks.map((hook) => (
+                  <div key={hook.id} className="story-hook-item is-resolved">
+                    <span className="story-hook-desc">✓ {hook.description}</span>
+                    <button type="button" className="story-hook-btn story-hook-btn--danger" onClick={() => onDeleteHook(hook.id)}>✕</button>
+                  </div>
+                ))}
+              </details>
+            )}
+            {plotHooks.length === 0 && <div className="story-empty">Keine Plot-Hooks.</div>}
+          </div>
+        </div>
+      </aside>
+
+      <main className="story-main">
+        {view === 'timeline' ? (
+          <div className="story-timeline">
+            <h2 className="story-section-title">Timeline</h2>
+            {scenes.length === 0 ? (
+              <div className="story-empty">Noch keine Szenen.</div>
+            ) : (
+              <div className="story-timeline-list">
+                {scenes.map((scene) => (
+                  <div
+                    key={scene.id}
+                    className={`story-timeline-item story-timeline-item--${statusClass(scene.status)}`}
+                    onClick={() => { setSelectedSceneId(scene.id); setView('tree'); }}
+                    role="button"
+                    tabIndex={0}
+                    draggable
+                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(scene.id)); e.dataTransfer.effectAllowed = 'move'; }}
+                    onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                    onDrop={async (e) => {
+                      e.preventDefault();
+                      const fromId = Number(e.dataTransfer.getData('text/plain'));
+                      if (!Number.isInteger(fromId) || fromId === scene.id) return;
+                      if (scenes.find((s) => s.id === fromId)?.act !== scene.act) return;
+                      await onReorderScene(fromId, scene.id);
+                    }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedSceneId(scene.id); } }}
+                  >
+                    <div className="story-timeline-dot" />
+                    <div className="story-timeline-content">
+                      <div className="story-timeline-meta">Akt {scene.act} · Kap {scene.chapter}</div>
+                      <div className="story-timeline-title">{STATUS_ICONS[scene.status] || '⏳'} {scene.title}</div>
+                      {scene.description && (
+                        <div className="story-timeline-desc">{scene.description.slice(0, 120)}{scene.description.length > 120 ? '…' : ''}</div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : local ? (
+          <div className="story-editor">
+            <div className="story-editor-header">
+              <h2 className="story-section-title">{local.id ? 'Szene bearbeiten' : 'Neue Szene'}</h2>
+              {local.id && (
+                <span className="log-autosave-status" aria-live="polite">
+                  {saving ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                </span>
+              )}
+              <div className="story-editor-actions">
+                {local.id && (
+                  <button type="button" className="story-btn story-btn--danger" onClick={onDeleteScene}>Löschen</button>
+                )}
+                <button type="button" className="story-btn" onClick={() => { setSelectedSceneId(null); }}>Abbrechen</button>
+                <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={saving}>
+                  {saving ? 'Speichere…' : 'Speichern'}
+                </button>
+              </div>
+            </div>
+
+            <div className="story-editor-form">
+              <div className="story-field">
+                <label className="story-label">Titel *</label>
+                <input
+                  className="story-input"
+                  value={local.title || ''}
+                  onChange={(e) => update({ title: e.target.value })}
+                  placeholder="Szenenname…"
+                />
+              </div>
+
+              <div className="story-field-row">
+                <div className="story-field">
+                  <label className="story-label">Akt</label>
+                  <input className="story-input story-input--small" type="number" min={1} value={local.act || 1} onChange={(e) => update({ act: Number(e.target.value) })} />
+                </div>
+                <div className="story-field">
+                  <label className="story-label">Kapitel</label>
+                  <input className="story-input story-input--small" type="number" min={1} value={local.chapter || 1} onChange={(e) => update({ chapter: Number(e.target.value) })} />
+                </div>
+                <div className="story-field">
+                  <label className="story-label">Status</label>
+                  <select className="story-select" value={local.status || 'Geplant'} onChange={(e) => update({ status: e.target.value })}>
+                    {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="story-field">
+                <label className="story-label">Beschreibung</label>
+                <textarea
+                  className="story-textarea"
+                  rows={4}
+                  value={local.description || ''}
+                  onChange={(e) => update({ description: e.target.value })}
+                  placeholder="Was passiert in dieser Szene?"
+                />
+              </div>
+
+              <div className="story-field">
+                <label className="story-label">Ort</label>
+                <select
+                  className="story-select"
+                  value={local.linked_location_id || ''}
+                  onChange={(e) => update({ linked_location_id: e.target.value ? Number(e.target.value) : null })}
+                >
+                  <option value="">— Kein Ort —</option>
+                  {locations.map((loc) => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
+                </select>
+              </div>
+
+              <div className="story-field">
+                <label className="story-label">Beteiligte NPCs</label>
+                <div className="story-npc-multi">
+                  {npcs.map((npc) => {
+                    const ids = Array.isArray(local.linked_npc_ids) ? local.linked_npc_ids : [];
+                    return (
+                      <label key={npc.id} className="story-npc-checkbox">
+                        <input type="checkbox" checked={ids.includes(npc.id)} onChange={() => onToggleNpc(npc.id)} />
+                        {npc.name}
+                      </label>
+                    );
+                  })}
+                  {npcs.length === 0 && <span className="story-hint">Noch keine NPCs angelegt.</span>}
+                </div>
+              </div>
+
+              <div className="story-field">
+                <label className="story-label">SL-Notizen (privat)</label>
+                <textarea
+                  className="story-textarea"
+                  rows={3}
+                  value={local.dm_notes || ''}
+                  onChange={(e) => update({ dm_notes: e.target.value })}
+                  placeholder="Geheimnisse, Hinweise, Pläne…"
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="story-placeholder">
+            <div className="story-placeholder-icon">📖</div>
+            <p>Wähle eine Szene aus dem Baum oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
