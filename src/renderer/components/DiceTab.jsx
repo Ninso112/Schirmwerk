@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
+import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
 
 export default function DiceTab() {
   const [skill, setSkill] = useState(50);
@@ -203,17 +204,27 @@ export default function DiceTab() {
             <div className="dice-card-subtitle">
               Letzte Würfe dieser Kampagne
               {diceLog.length > 0 && (
-                <button
-                  type="button"
-                  className="dice-button dice-button--small"
-                  style={{ marginLeft: 'var(--space-sm)' }}
-                  onClick={async () => {
-                    await window?.electron?.ipc?.invoke('diceLog:clear');
-                    reloadLog();
-                  }}
-                >
-                  Leeren
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="dice-button dice-button--small"
+                    style={{ marginLeft: 'var(--space-sm)' }}
+                    onClick={() => openPrintableHtml(exportDiceLog(diceLog))}
+                  >
+                    🖨 Drucken
+                  </button>
+                  <button
+                    type="button"
+                    className="dice-button dice-button--small"
+                    style={{ marginLeft: 'var(--space-sm)' }}
+                    onClick={async () => {
+                      await window?.electron?.ipc?.invoke('diceLog:clear');
+                      reloadLog();
+                    }}
+                  >
+                    Leeren
+                  </button>
+                </>
               )}
             </div>
           </div>
