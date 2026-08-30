@@ -50,7 +50,7 @@
     "@swc/core": "^1.16.1",
     "@vitejs/plugin-react-swc": "^4.2.3",
     "@vitest/coverage-v8": "^4.1.11",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^11.10.0",
     "concurrently": "^10.0.5",
     "cross-env": "^10.1.0",
     "electron": "^28.3.3",
