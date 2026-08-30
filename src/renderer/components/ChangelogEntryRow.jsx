@@ -1,40 +1,29 @@
 // Einzelner Eintrag in der Changelog-Liste.
 
 import React, { memo } from 'react';
+import { useT } from '../hooks/useT.js';
 
-function actionLabel(action) {
-  if (action === 'create') return 'Erstellt';
-  if (action === 'update') return 'Geändert';
-  if (action === 'delete') return 'Gelöscht';
-  return action;
-}
-
-function entityLabel(type) {
-  if (type === 'character') return 'Charakter';
-  if (type === 'npc') return 'NPC';
-  if (type === 'scene') return 'Szene';
-  if (type === 'quest') return 'Quest';
-  if (type === 'faction') return 'Fraktion';
-  if (type === 'location') return 'Ort';
-  if (type === 'session') return 'Session';
-  if (type === 'note') return 'Notiz';
-  if (type === 'plot_hook') return 'Plot-Hook';
-  return type;
-}
+const STATUS_TEXTS = {
+  pending: '…',
+  done: '✓ Rückgängig',
+  error: '✕ Fehler',
+  default: '↩ Rückgängig',
+};
 
 const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUndo }) {
+  const t = useT();
   const canUndo = (entry.action === 'update' || entry.action === 'delete') && entry.old_value;
   return (
     <li className="changelog-entry">
       <div className="changelog-entry-main">
         <span className={`changelog-badge changelog-badge--${entry.action}`}>
-          {actionLabel(entry.action)}
+          {t(`changelog${entry.action.charAt(0).toUpperCase() + entry.action.slice(1)}`)}
         </span>
-        <span className="changelog-entity">
-          {entityLabel(entry.entity_type)} #{entry.entity_id}
+        <span className="changelog-entry-entity">
+          {t(`changelogEntity${entry.entity_type.charAt(0).toUpperCase() + entry.entity_type.slice(1)}`)} #{entry.entity_id}
         </span>
         {entry.source === 'ai' && (
-          <span className="changelog-badge changelog-badge--ai">KI</span>
+          <span className="changelog-badge changelog-badge--ai">{t('changelogAiBadge')}</span>
         )}
       </div>
       <div className="changelog-entry-meta">
@@ -47,7 +36,7 @@ const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUnd
           disabled={status === 'pending' || status === 'done'}
           onClick={() => onUndo(entry.id)}
         >
-          {status === 'pending' ? '…' : status === 'done' ? '✓ Rückgängig' : status === 'error' ? '✕ Fehler' : '↩ Rückgängig'}
+          {STATUS_TEXTS[status] || t('changelogUndo')}
         </button>
       )}
     </li>
@@ -65,4 +54,4 @@ function formatTimestamp(ts) {
 }
 
 export default ChangelogEntryRow;
-export { formatTimestamp, actionLabel, entityLabel };
+export { formatTimestamp };

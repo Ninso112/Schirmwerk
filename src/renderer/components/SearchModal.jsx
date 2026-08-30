@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { swallow } from '../hooks/useSwallowError.js';
+import { useT } from '../hooks/useT.js';
 import '../styles/search.css';
 
 const TYPE_ICONS = {
