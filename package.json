@@ -4,7 +4,7 @@
   "description": "Schirmwerk — Der digitale SL-Schirm für How to be a Hero. Kampagnen verwalten, Würfel werfen, Welten bauen — mit KI an deiner Seite.",
   "main": "src/main/main.js",
   "scripts": {
-    "dev": "concurrently -k -n vite,electron -c blue,green \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
+    "dev": "concurrently -k -n vite,electron -c blue,green \"vite\" \"wait-on tcp:5173 && cross-env NODE_ENV=development electron .\"",
     "dev:vite": "vite",
     "dev:electron": "wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .",
     "build": "vite build",
