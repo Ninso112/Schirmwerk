@@ -1,6 +1,8 @@
 # Dependencies & Build Artefakte
 node_modules
 dist
+build
+.nyc_output
 
 # App-Daten
 data
