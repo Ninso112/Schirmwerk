@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '../styles/settings.css';
 import { swallow } from '../hooks/useSwallowError.js';
 import { useLocale, SUPPORTED_LOCALES } from '../hooks/useLocale.js';
+import { useT } from '../hooks/useT.js';
 import HotkeySettings from './HotkeySettings.jsx';
 
 const MODEL_OPTIONS = [
@@ -25,6 +26,7 @@ function clamp(n, min, max) {
 }
 
 export default function SettingsDialog({ open, onClose, onThemeChange }) {
+  const t = useT();
   const [activeTab, setActiveTab] = useState('api');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -258,13 +260,13 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="settings-dialog" role="dialog" aria-modal="true" aria-label="Einstellungen">
+      <div className="settings-dialog" role="dialog" aria-modal="true" aria-label={t('tabSettings')}>
         <header className="settings-header">
           <div>
-            <div className="settings-title">Einstellungen</div>
-            <div className="settings-subtitle">API-Konfiguration und App-Defaults</div>
+            <div className="settings-title">{t('tabSettings')}</div>
+            <div className="settings-subtitle">{t('settingsSubtitle')}</div>
           </div>
-          <button type="button" className="settings-close" onClick={onClose} aria-label="Schließen">
+          <button type="button" className="settings-close" onClick={onClose} aria-label={t('close')}>
             ✕
           </button>
         </header>
@@ -272,9 +274,9 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         <div className="settings-body">
           <nav className="settings-tabs" aria-label="Settings Tabs">
             {[
-              { id: 'api', label: 'API' },
-              { id: 'prompt', label: 'System-Prompt' },
-              { id: 'ui', label: 'Darstellung' },
+              { id: 'api', i18nKey: 'settingsTabApi' },
+              { id: 'prompt', i18nKey: 'settingsTabPrompt' },
+              { id: 'ui', i18nKey: 'settingsTabUI' },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -282,7 +284,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 className={`settings-tab ${activeTab === tab.id ? 'is-active' : ''}`}
                 onClick={() => setActiveTab(tab.id)}
               >
-                {tab.label}
+                {t(tab.i18nKey)}
               </button>
             ))}
           </nav>
@@ -291,7 +293,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
             {activeTab === 'api' && (
               <div className="settings-form">
                 <div className="settings-field">
-                  <label className="settings-label">API-Backend</label>
+                  <label className="settings-label">{t('apiBackend')}</label>
                   <div className="settings-theme-row">
                     <label className="settings-theme-option">
                       <input
@@ -302,7 +304,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         onChange={() => setApiBackend('openrouter')}
                         disabled={!canInteract || loading || saving}
                       />
-                      <span className="settings-theme-preview">☁️ OpenRouter</span>
+                      <span className="settings-theme-preview">☁️ {t('backendOpenRouter')}</span>
                     </label>
                     <label className="settings-theme-option">
                       <input
@@ -313,7 +315,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         onChange={() => setApiBackend('ollama')}
                         disabled={!canInteract || loading || saving}
                       />
-                      <span className="settings-theme-preview">🦙 Ollama (lokal)</span>
+                      <span className="settings-theme-preview">🦙 {t('backendOllama')}</span>
                     </label>
                   </div>
                 </div>
@@ -466,12 +468,12 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 {testResult && (
                   <div className="settings-test-result">
                     <div className="settings-test-line">
-                      <span className="settings-test-label">Ergebnis</span>
-                      <span className="settings-test-value">{testResult.ok ? 'OK' : 'Fehler'}</span>
+                      <span className="settings-test-label">{t('settingsTestResult')}</span>
+                      <span className="settings-test-value">{testResult.ok ? t('settingsTestOK') : t('settingsTestError')}</span>
                     </div>
                     {typeof testResult.latencyMs === 'number' && (
                       <div className="settings-test-line">
-                        <span className="settings-test-label">Latenz</span>
+                        <span className="settings-test-label">{t('settingsTestLatency')}</span>
                         <span className="settings-test-value">{testResult.latencyMs} ms</span>
                       </div>
                     )}
@@ -499,7 +501,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 </div>
 
                 <div className="settings-field">
-                  <label className="settings-label" htmlFor="custom-prompt">System-Prompt</label>
+                  <label className="settings-label" htmlFor="custom-prompt">{t('customPrompt')}</label>
                   <textarea
                     id="custom-prompt"
                     className="settings-textarea"
@@ -540,7 +542,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
             {activeTab === 'ui' && (
               <div className="settings-form">
                 <div className="settings-field">
-                  <label className="settings-label">Farbschema</label>
+                  <label className="settings-label">{t('settingsThemeLabel')}</label>
                   <div className="settings-theme-row">
                     <label className="settings-theme-option">
                       <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => handleThemeChange('dark')} />
@@ -558,7 +560,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 </div>
 
                 <div className="settings-field">
-                  <label className="settings-label">Sprache</label>
+                  <label className="settings-label">{t('language')}</label>
                   <LanguageSwitcher />
                 </div>
 
@@ -583,7 +585,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 
                 <div className="settings-field">
                   <div className="settings-row settings-row--between">
-                    <label className="settings-label" htmlFor="font-size">Schriftgröße</label>
+                    <label className="settings-label" htmlFor="font-size">{t('fontSize')}</label>
                     <span className="settings-value">{fontSize}px</span>
                   </div>
                   <input

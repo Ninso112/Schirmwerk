@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SafeMarkdown from './SafeMarkdown.jsx';
 import useChat from '../hooks/useChat.js';
 import ChangelogViewer from './ChangelogViewer.jsx';
+import { useT } from '../hooks/useT.js';
 import '../styles/chat.css';
 
 const QUICK_PROMPTS = [
@@ -24,6 +25,7 @@ function formatTimestamp(timestamp) {
 }
 
 export default function ChatPanel({ collapsed, onToggle }) {
+  const t = useT();
   const { messages, loading, error, sendMessage } = useChat();
   const [inputValue, setInputValue] = useState('');
   const [contextInfo, setContextInfo] = useState(null);
@@ -185,7 +187,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
           </div>
 
           {/* Quick-Prompts */}
-          <div className="chat-quick-prompts" aria-label="Schnell-Prompts">
+          <div className="chat-quick-prompts" aria-label={t('chatQuickPrompts')}>
             {QUICK_PROMPTS.map((qp) => (
               <button
                 key={qp.label}
@@ -215,7 +217,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
                 id="chat-input"
                 ref={inputRef}
                 className="chat-input"
-                placeholder="Schreibe an die KI…"
+                placeholder={t('placeholderChat')}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
