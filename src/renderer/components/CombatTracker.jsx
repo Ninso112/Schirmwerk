@@ -22,6 +22,43 @@ export default function CombatTracker({ open, onClose }) {
   const [combatLog, setCombatLog] = useState([]);
   const [logRoundFilter, setLogRoundFilter] = useState(1);
 
+  // Benutzerdefinierte Buffs: werden im Combat-Log angezeigt.
+  const [customBuffs, setCustomBuffs] = useState(() => {
+    try {
+      const stored = localStorage.getItem('schirmwerk.combatCustomBuffs');
+      if (stored) return JSON.parse(stored);
+    } catch { /* ignore */ }
+    return [];
+  });
+  const [showBuffEditor, setShowBuffEditor] = useState(false);
+  const [newBuffName, setNewBuffName] = useState('');
+  const [newBuffDesc, setNewBuffDesc] = useState('');
+  const [newBuffIcon, setNewBuffIcon] = useState('⚡');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('schirmwerk.combatCustomBuffs', JSON.stringify(customBuffs));
+    } catch { /* ignore */ }
+  }, [customBuffs]);
+
+  const allBuffs = [...STATUS_EFFECTS, ...customBuffs.map((b) => b.name)];
+  const allIcons = { ...STATUS_ICONS, ...Object.fromEntries(customBuffs.map((b) => [b.name, b.icon || '⚡'])) };
+  const allDescriptions = { ...STATUS_DESCRIPTIONS, ...Object.fromEntries(customBuffs.map((b) => [b.name, b.description || ''])) };
+
+  const addCustomBuff = useCallback(() => {
+    const name = newBuffName.trim();
+    if (!name) return;
+    setCustomBuffs((prev) => [...prev, { name, description: newBuffDesc.trim(), icon: newBuffIcon.trim() || '⚡' }]);
+    setNewBuffName('');
+    setNewBuffDesc('');
+    setNewBuffIcon('⚡');
+    setShowBuffEditor(false);
+  }, [newBuffName, newBuffDesc, newBuffIcon]);
+
+  const removeCustomBuff = useCallback((name) => {
+    setCustomBuffs((prev) => prev.filter((b) => b.name !== name));
+  }, []);
+
   const ipc = window?.electron?.ipc;
   const stateRef = useRef(null);
 
@@ -313,10 +350,10 @@ export default function CombatTracker({ open, onClose }) {
                       </div>
 
                       <div className="combat-status-effects">
-                        {STATUS_EFFECTS.map(effect => {
+                        {allBuffs.map(effect => {
                           const stack = p.statusEffects.find(e => e === effect || e.startsWith(`${effect}:`));
                           const stackNum = stack && stack.includes(':') ? stack.split(':')[1] : (stack ? 1 : 0);
-                          const desc = STATUS_DESCRIPTIONS[effect] || '';
+                          const desc = allDescriptions[effect] || '';
                           const title = stackNum > 0
                             ? `${effect} (×${stackNum}, Klick für mehr/weniger) — ${desc}`
                             : `${effect} — ${desc}`;
@@ -328,12 +365,79 @@ export default function CombatTracker({ open, onClose }) {
                               onClick={() => toggleStatus(key, effect)}
                               title={title}
                             >
-                              {STATUS_ICONS[effect]}
+                              {allIcons[effect] || '⚡'}
                               {stackNum > 1 && <span className="combat-status-stack">{stackNum}</span>}
                             </button>
                           );
                         })}
+                        <button
+                          type="button"
+                          className="combat-status-btn combat-status-btn--add"
+                          onClick={() => setShowBuffEditor((v) => !v)}
+                          title="Eigenen Buff hinzufügen"
+                          aria-label="Eigenen Buff hinzufügen"
+                        >
+                          +
+                        </button>
                       </div>
+                      {showBuffEditor && (
+                        <div className="combat-buff-editor">
+                          <div className="combat-buff-editor-row">
+                            <input
+                              type="text"
+                              className="combat-input combat-buff-icon-input"
+                              value={newBuffIcon}
+                              onChange={(e) => setNewBuffIcon(e.target.value)}
+                              placeholder="⚡"
+                              maxLength={4}
+                              aria-label="Buff-Icon"
+                            />
+                            <input
+                              type="text"
+                              className="combat-input"
+                              value={newBuffName}
+                              onChange={(e) => setNewBuffName(e.target.value)}
+                              placeholder="Buff-Name"
+                              aria-label="Buff-Name"
+                            />
+                            <button
+                              type="button"
+                              className="combat-btn combat-btn--primary"
+                              onClick={addCustomBuff}
+                              disabled={!newBuffName.trim()}
+                            >
+                              +
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            className="combat-input"
+                            value={newBuffDesc}
+                            onChange={(e) => setNewBuffDesc(e.target.value)}
+                            placeholder="Beschreibung (optional)"
+                            aria-label="Buff-Beschreibung"
+                          />
+                          {customBuffs.length > 0 && (
+                            <div className="combat-buff-list">
+                              <div className="combat-buff-list-title">Eigene Buffs:</div>
+                              {customBuffs.map((b) => (
+                                <div key={b.name} className="combat-buff-list-item">
+                                  <span>{b.icon} {b.name}</span>
+                                  <button
+                                    type="button"
+                                    className="combat-buff-remove"
+                                    onClick={() => removeCustomBuff(b.name)}
+                                    title="Buff entfernen"
+                                    aria-label={`Buff ${b.name} entfernen`}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
