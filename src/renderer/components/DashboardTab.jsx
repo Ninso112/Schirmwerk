@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useT } from '../hooks/useT.js';
 import '../styles/dashboard.css';
 
 export default function DashboardTab() {
+  const t = useT();
   const [lastSession, setLastSession] = useState(null);
   const [activeQuests, setActiveQuests] = useState([]);
   const [openHooks, setOpenHooks] = useState([]);
@@ -87,7 +89,7 @@ export default function DashboardTab() {
               ))}
             </div>
           ) : (
-            <div className="dashboard-card-empty">Keine aktiven Quests.</div>
+            <div className="dashboard-card-empty">{t('dashboardNoQuests')}</div>
           )}
         </div>
 
@@ -104,7 +106,7 @@ export default function DashboardTab() {
               ))}
             </div>
           ) : (
-            <div className="dashboard-card-empty">Keine offenen Plot-Hooks.</div>
+            <div className="dashboard-card-empty">{t('dashboardNoHooks')}</div>
           )}
         </div>
 

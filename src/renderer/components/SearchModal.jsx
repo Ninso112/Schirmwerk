@@ -27,6 +27,7 @@ const TYPE_TABS = {
 };
 
 export default function SearchModal({ open, onClose, onNavigate }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -106,7 +107,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
             ref={inputRef}
             type="text"
             className="search-modal-input"
-            placeholder="Suche in Charakteren, NPCs, Szenen, Orten, Notizen…"
+            placeholder={t('placeholderSearch')}
             value={query}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
@@ -118,11 +119,11 @@ export default function SearchModal({ open, onClose, onNavigate }) {
         <div className="search-modal-results">
           {query.length < 2 && (
             <div className="search-modal-hint">
-              Mindestens 2 Zeichen eingeben.
+              {t('typeAtLeast2')}
             </div>
           )}
           {query.length >= 2 && !loading && results.length === 0 && (
-            <div className="search-modal-empty">Keine Treffer.</div>
+            <div className="search-modal-empty">{t('noResults')}</div>
           )}
           {results.map((r, idx) => (
             <button

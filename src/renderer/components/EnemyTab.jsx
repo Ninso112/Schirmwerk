@@ -1,4 +1,5 @@
 import React, { memo, useState, useCallback, useEffect } from 'react';
+import { useT } from '../hooks/useT.js';
 import { useNpcs } from '../hooks/useDatabase.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/enemies.css';
@@ -251,7 +252,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 type="text"
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
-                placeholder="Name"
+                placeholder={t('placeholderNPC')}
                 required
               />
             </div>
@@ -262,7 +263,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 type="text"
                 value={form.role}
                 onChange={(e) => set('role', e.target.value)}
-                placeholder="z.B. Händler, Wächter"
+                placeholder={t('placeholderNPCRole')}
               />
             </div>
           </div>
@@ -288,30 +289,30 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 onChange={(e) => set('disposition', e.target.value)}
               >
                 <option>Freundlich</option>
-                <option>Neutral</option>
+                <option>{t('statusAktiv')}</option>
                 <option>Feindlich</option>
                 <option>Unbekannt</option>
               </select>
             </div>
             <div className="npc-field">
-              <label className="npc-field-label">Fraktion</label>
+              <label className="npc-field-label">{t('npcFaction')}</label>
               <input
                 className="npc-input"
                 type="text"
                 value={form.faction}
                 onChange={(e) => set('faction', e.target.value)}
-                placeholder="Fraktion / Gruppe"
+                placeholder={t('placeholderNPCFaction')}
               />
             </div>
           </div>
 
           <div className="npc-field">
-            <label className="npc-field-label">Beschreibung</label>
+            <label className="npc-field-label">{t('npcDescription')}</label>
             <textarea
               className="npc-textarea"
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
-              placeholder="Äußerliche Merkmale, Aussehen…"
+              placeholder={t('placeholderNPCAussehen')}
               rows={3}
             />
           </div>
@@ -322,7 +323,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               className="npc-textarea"
               value={form.motivation}
               onChange={(e) => set('motivation', e.target.value)}
-              placeholder="Was treibt diesen NPC an?"
+              placeholder={t('placeholderNPMotivation')}
               rows={2}
             />
           </div>
@@ -396,7 +397,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
         {/* Skills */}
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">Skills</div>
+          <div className="npc-sheet-section-title">{t('skills')}</div>
 
           {skillEntries.length === 0 && (
             <div className="npc-list-empty">Noch keine Skills eingetragen.</div>
@@ -430,7 +431,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               value={newSkillName}
               onChange={(e) => setNewSkillName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') addSkill(); }}
-              placeholder="Neuer Skill…"
+              placeholder={t('placeholderSkillNew')}
             />
             <button className="npc-btn" onClick={addSkill}>
               + Skill
@@ -440,7 +441,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
         {/* Angriffe */}
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">Angriffe</div>
+          <div className="npc-sheet-section-title">{t('skills')}</div>
 
           {form.attacks.length === 0 && (
             <div className="npc-list-empty">Noch keine Angriffe definiert.</div>
@@ -453,14 +454,14 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 type="text"
                 value={atk.name}
                 onChange={(e) => updateAttack(i, 'name', e.target.value)}
-                placeholder="Angriffsname"
+                placeholder={t('placeholderAttackName')}
               />
               <input
                 className="npc-input npc-attack-formula"
                 type="text"
                 value={atk.formula}
                 onChange={(e) => updateAttack(i, 'formula', e.target.value)}
-                placeholder="z.B. 2W6+3"
+                placeholder={t('placeholderAttackFormula')}
               />
               <button
                 className="npc-btn npc-btn--icon"
@@ -479,7 +480,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               value={newAttackName}
               onChange={(e) => setNewAttackName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') addAttack(); }}
-              placeholder="Angriffsname…"
+              placeholder={t('placeholderAttackNameOptional')}
             />
             <input
               className="npc-input npc-attack-formula"
@@ -487,7 +488,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               value={newAttackFormula}
               onChange={(e) => setNewAttackFormula(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') addAttack(); }}
-              placeholder="Formel z.B. 2W6+3"
+              placeholder={t('placeholderAttackFormulaOptional')}
             />
             <button className="npc-btn" onClick={addAttack}>
               + Angriff
@@ -503,20 +504,20 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               className="npc-textarea"
               value={form.specials}
               onChange={(e) => set('specials', e.target.value)}
-              placeholder="Spezialfähigkeiten, Resistenzen, Schwächen…"
+              placeholder={t('placeholderNPCSpecials')}
               rows={3}
             />
           </div>
         </div>
 
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">Notizen</div>
+          <div className="npc-sheet-section-title">{t('notes')}</div>
           <div className="npc-field">
             <textarea
               className="npc-textarea"
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
-              placeholder="Freie Notizen zum NPC…"
+              placeholder={t('placeholderNPCNotes')}
               rows={3}
             />
           </div>
@@ -581,6 +582,7 @@ const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
 /* ─── Main EnemyTab ──────────────────────────────────────────────────────── */
 
 export default function EnemyTab() {
+  const t = useT();
   const { npcs, loading, error, reload, createNpc, updateNpc, deleteNpc } = useNpcs();
 
   // Auf Undo-Event reagieren: Daten neu laden
@@ -700,7 +702,7 @@ export default function EnemyTab() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="NPCs durchsuchen…"
+          placeholder={t('placeholderNPCSearch')}
         />
 
         <div className="npc-filter-group">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useT } from '../hooks/useT.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
 import { computeInitiativeBonus } from '../utils/combat.js';
 import '../styles/combat.css';
@@ -14,6 +15,7 @@ const STATUS_DESCRIPTIONS = {
 };
 
 export default function CombatTracker({ open, onClose }) {
+  const t = useT();
   const [phase, setPhase] = useState('setup'); // 'setup' | 'combat'
   const [characters, setCharacters] = useState([]);
   const [npcs, setNpcs] = useState([]);
@@ -282,7 +284,7 @@ export default function CombatTracker({ open, onClose }) {
             </div>
 
             <div className="combat-setup-footer">
-              <button type="button" className="combat-btn" onClick={onClose}>Abbrechen</button>
+              <button type="button" className="combat-btn" onClick={onClose}>{t('cancel')}</button>
               <button type="button" className="combat-btn combat-btn--primary" onClick={startCombat} disabled={participants.length === 0}>
                 ⚔️ Kampf starten!
               </button>
@@ -371,7 +373,7 @@ export default function CombatTracker({ open, onClose }) {
                               className="combat-input combat-buff-icon-input"
                               value={newBuffIcon}
                               onChange={(e) => setNewBuffIcon(e.target.value)}
-                              placeholder="⚡"
+                              placeholder={t('placeholderBuffIcon')}
                               maxLength={4}
                               aria-label="Buff-Icon"
                             />
@@ -380,7 +382,7 @@ export default function CombatTracker({ open, onClose }) {
                               className="combat-input"
                               value={newBuffName}
                               onChange={(e) => setNewBuffName(e.target.value)}
-                              placeholder="Buff-Name"
+                              placeholder={t('placeholderBuffName')}
                               aria-label="Buff-Name"
                             />
                             <button
@@ -397,12 +399,12 @@ export default function CombatTracker({ open, onClose }) {
                             className="combat-input"
                             value={newBuffDesc}
                             onChange={(e) => setNewBuffDesc(e.target.value)}
-                            placeholder="Beschreibung (optional)"
+                            placeholder={t('placeholderBuffDesc')}
                             aria-label="Buff-Beschreibung"
                           />
                           {customBuffs.length > 0 && (
                             <div className="combat-buff-list">
-                              <div className="combat-buff-list-title">Eigene Buffs:</div>
+                              <div className="combat-buff-list-title">{t('combatBuffCustom')}</div>
                               {customBuffs.map((b) => (
                                 <div key={b.name} className="combat-buff-list-item">
                                   <span>{b.icon} {b.name}</span>
@@ -467,7 +469,7 @@ export default function CombatTracker({ open, onClose }) {
             </div>
 
             <div className="combat-active-footer">
-              <button type="button" className="combat-btn combat-btn--danger" onClick={endCombat}>Kampf beenden & LP speichern</button>
+              <button type="button" className="combat-btn combat-btn--danger" onClick={endCombat}>{t('killPoints')}</button>
               <button type="button" className="combat-btn combat-btn--primary" onClick={nextTurn}>
                 Nächster Zug ➡
               </button>

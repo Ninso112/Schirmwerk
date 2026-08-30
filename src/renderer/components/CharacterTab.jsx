@@ -1,4 +1,5 @@
 import { memo, useState, useCallback, useEffect, useMemo } from 'react';
+import { useT } from '../hooks/useT.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
@@ -248,7 +249,7 @@ function SkillCategory({ category, skills, onChange }) {
           <input
             type="text"
             className="char-add-input"
-            placeholder="Skill-Name"
+            placeholder={t('placeholderSkill')}
             value={newSkillName}
             autoFocus
             onChange={(e) => setNewSkillName(e.target.value)}
@@ -257,8 +258,8 @@ function SkillCategory({ category, skills, onChange }) {
               if (e.key === 'Escape') { setAdding(false); setNewSkillName(''); }
             }}
           />
-          <button className="char-btn char-btn--small" onClick={handleAdd}>Hinzufügen</button>
-          <button className="char-btn char-btn--ghost char-btn--small" onClick={() => { setAdding(false); setNewSkillName(''); }}>Abbrechen</button>
+          <button className="char-btn char-btn--small" onClick={handleAdd}>{t('add')}</button>
+          <button className="char-btn char-btn--ghost char-btn--small" onClick={() => { setAdding(false); setNewSkillName(''); }}>{t('cancel')}</button>
         </div>
       ) : (
         <button className="char-add-skill-btn" onClick={() => setAdding(true)}>
@@ -299,7 +300,7 @@ function InventorySection({ inventory, onChange }) {
         <input
           type="text"
           className="char-add-input"
-          placeholder="Gegenstand hinzufügen..."
+          placeholder={t('placeholderItem')}
           value={newItem}
           onChange={(e) => setNewItem(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
@@ -377,7 +378,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
     <div className="char-sheet">
       <div className="char-sheet-topbar">
         <button className="char-back-btn" onClick={onBack}>
-          ← Zurück zur Übersicht
+          {t('backOverview')}
         </button>
         <div className="char-sheet-actions">
           <button className="char-btn char-btn--primary" onClick={handleSave} disabled={saving}>
@@ -405,7 +406,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
               className="char-input"
               value={form.name}
               onChange={(e) => setField('name', e.target.value)}
-              placeholder="Charaktername"
+              placeholder={t('placeholderCharName')}
               required
             />
           </div>
@@ -427,7 +428,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
               className="char-input"
               value={form.profession}
               onChange={(e) => setField('profession', e.target.value)}
-              placeholder="z.B. Detektivin"
+              placeholder={t('placeholderProfession')}
             />
           </div>
           <div className="char-field char-field--full">
@@ -436,7 +437,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
               className="char-textarea"
               value={form.background}
               onChange={(e) => setField('background', e.target.value)}
-              placeholder="Woher kommt der Charakter? Was prägt ihn?"
+              placeholder={t('placeholderBackground')}
               rows={4}
             />
           </div>
@@ -445,7 +446,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
       {/* LP */}
       <div className="char-sheet-section">
-        <div className="char-sheet-section-title">Lebenspunkte</div>
+        <div className="char-sheet-section-title">{t('lifePoints')}</div>
         <div className="char-hp-bar-wrapper char-hp-bar-wrapper--spaced">
           <div
             className={`char-hp-bar ${barClass}`}
@@ -464,7 +465,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
       {/* Skills */}
       <div className="char-sheet-section">
-        <div className="char-sheet-section-title">Skills</div>
+        <div className="char-sheet-section-title">{t('skills')}</div>
         <div className="char-skills-grid">
           {SKILL_CATEGORIES.map((cat) => (
             <SkillCategory
@@ -479,7 +480,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
       {/* Inventar */}
       <div className="char-sheet-section">
-        <div className="char-sheet-section-title">Inventar</div>
+        <div className="char-sheet-section-title">{t('inventory')}</div>
         <InventorySection
           inventory={form.inventory}
           onChange={(inv) => setField('inventory', inv)}
@@ -488,12 +489,12 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
       {/* Notizen */}
       <div className="char-sheet-section">
-        <div className="char-sheet-section-title">Notizen</div>
+        <div className="char-sheet-section-title">{t('notes')}</div>
         <textarea
           className="char-textarea"
           value={form.notes}
           onChange={(e) => setField('notes', e.target.value)}
-          placeholder="Freie Notizen zum Charakter..."
+          placeholder={t('placeholderCharNotes')}
           rows={5}
         />
       </div>
@@ -504,6 +505,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 // ---- Root Component ----
 
 export default function CharacterTab() {
+  const t = useT();
   const { characters, loading, error, createCharacter, updateCharacter, deleteCharacter, reload } = useCharacters();
   const [view, setView] = useState('overview'); // 'overview' | 'sheet'
   const [selected, setSelected] = useState(null);

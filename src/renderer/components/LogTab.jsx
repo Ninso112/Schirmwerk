@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useT } from '../hooks/useT.js';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
@@ -9,6 +10,7 @@ import '../styles/log.css';
 import '../styles/prep.css';
 
 export default function LogTab() {
+  const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('sessions');
 
   // Prep state
@@ -238,9 +240,9 @@ export default function LogTab() {
       <header className="log-header">
         <h1 className="tab-page-title">📝 Log & Notizen</h1>
         <div className="log-subtabs">
-          <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>Sessions</button>
-          <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>Notizen</button>
-          <button type="button" className={`log-subtab ${activeSubTab === 'prep' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('prep')}>Vorbereitung</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>{t('tabSessions')}</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>{t('tabNotes')}</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'prep' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('prep')}>{t('tabPrep')}</button>
         </div>
       </header>
 

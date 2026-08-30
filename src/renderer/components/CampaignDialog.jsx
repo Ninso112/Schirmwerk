@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import '../styles/settings.css';
 import '../styles/campaign.css';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
+  const t = useT();
   const [campaigns, setCampaigns] = useState([]);
   const [activeName, setActiveName] = useState('');
   const [newName, setNewName] = useState('');
@@ -145,7 +147,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
 
               {/* New Campaign */}
               <div className="settings-field">
-                <label className="settings-label">Neue Kampagne erstellen</label>
+                <label className="settings-label">{t('newCampaignLabel')}</label>
                 <div className="settings-row">
                   <input
                     className="settings-input"
@@ -153,7 +155,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                     value={newName}
                     onChange={e => setNewName(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') handleCreate(); }}
-                    placeholder="Kampagnenname…"
+                    placeholder={t('placeholderLocationName')}
                     disabled={loading}
                   />
                   <button
@@ -169,10 +171,10 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
 
               {/* Campaign List */}
               <div className="settings-field">
-                <div className="settings-label">Vorhandene Kampagnen</div>
+                <div className="settings-label">{t('existingCampaigns')}</div>
                 {loading && <div className="settings-help">Lade…</div>}
                 {!loading && campaigns.length === 0 && (
-                  <div className="settings-help">Keine Kampagnen gefunden.</div>
+                  <div className="settings-help">{t('noCampaigns')}</div>
                 )}
                 <div className="campaign-list">
                   {campaigns.map(name => (
@@ -216,7 +218,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
 
               {/* Import */}
               <div className="settings-field">
-                <label className="settings-label">Kampagne importieren</label>
+                <label className="settings-label">{t('importCampaign')}</label>
                 <div className="settings-help">Lädt eine .db-Datei und aktiviert sie als neue Kampagne.</div>
                 <div className="settings-actions">
                   <button
@@ -236,7 +238,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
         </div>
 
         <footer className="settings-footer">
-          <button type="button" className="settings-button" onClick={onClose}>Schließen</button>
+          <button type="button" className="settings-button" onClick={onClose}>{t('close')}</button>
         </footer>
       </div>
     </div>

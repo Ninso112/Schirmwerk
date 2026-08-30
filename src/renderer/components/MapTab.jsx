@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import MapView from './MapView.jsx';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
 
 export default function MapTab() {
+  const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('map');
   const [mapImage, setMapImage] = useState(null);
   const [markers, setMarkers] = useState([]);
@@ -116,7 +118,7 @@ export default function MapTab() {
       {activeSubTab === 'map' ? (
         <div className="map-view">
           <div className="map-toolbar">
-            <button type="button" className="map-tool-btn" onClick={handleUploadMap}>📂 Karte laden</button>
+            <button type="button" className="map-tool-btn" onClick={handleUploadMap}>{t('mapLoad')}</button>
           </div>
           <MapView
             mapImage={mapImage}
