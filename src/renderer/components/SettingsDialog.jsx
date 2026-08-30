@@ -634,8 +634,13 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 }
 
 function LanguageSwitcher() {
-  const { locale, setLocale, supported } = useLocale();
-  const labels = { de: 'Deutsch', en: 'English' };
+  const { locale, setLocale, supported, t } = useLocale();
+  // Locale-Labels sind selbst uebersetzbar: "Deutsch" auf Deutsch,
+  // "German" auf Englisch etc. Wir nutzen einen einfachen Mapping-
+  // Ansatz, der spaeter durch eine vollstaendige UI-Strings-Erweiterung
+  // ersetzt werden kann.
+  const labels = { de: { de: 'Deutsch', en: 'German' }, en: { de: 'Englisch', en: 'English' } };
+  const label = labels[locale]?.[locale] || locale.toUpperCase();
   return (
     <div className="settings-theme-row" role="radiogroup" aria-label="Sprache">
       {supported.map((code) => (
@@ -647,7 +652,7 @@ function LanguageSwitcher() {
             checked={locale === code}
             onChange={() => setLocale(code)}
           />
-          <span className="settings-theme-preview">{labels[code] || code}</span>
+          <span className="settings-theme-preview">{labels[code]?.[locale] || code}</span>
         </label>
       ))}
     </div>
