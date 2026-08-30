@@ -8,7 +8,7 @@ import { t as tRaw, getLocale, setLocale as setLocaleRaw, SUPPORTED_LOCALES } fr
  * @returns {{
  *   locale: string,
  *   setLocale: (locale: string) => void,
- *   t: (key: string) => string,
+ *   t: (key: string, params?: Record<string, string|number>) => string,
  *   supported: string[]
  * }}
  */
@@ -30,3 +30,7 @@ export function useLocale() {
 
   return { locale, setLocale, t, supported: SUPPORTED_LOCALES };
 }
+
+// Re-Export fuer Komponenten, die SUPPORTED_LOCALES direkt importieren
+export { SUPPORTED_LOCALES };
+
