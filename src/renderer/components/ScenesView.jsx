@@ -43,8 +43,19 @@ export default function ScenesView({
   const [local, setLocal] = useState(editData);
   useEffect(() => { setLocal(editData); }, [editData]);
 
-  // Status-Filter für den Szenen-Baum ('Alle' | 'Geplant' | 'Aktiv' | 'Abgeschlossen' | 'Übersprungen')
-  const [statusFilter, setStatusFilter] = useState('Alle');
+  // Status-Filter: Set erlaubt Mehrfachauswahl. Leeres Set = Alle.
+  const [statusFilters, setStatusFilters] = useState(() => new Set());
+
+  const toggleStatusFilter = useCallback((status) => {
+    setStatusFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
+  }, []);
+
+  const clearStatusFilters = useCallback(() => setStatusFilters(new Set()), []);
 
   const update = useCallback((patch) => {
     setLocal((d) => ({ ...(d || {}), ...patch }));
@@ -53,20 +64,20 @@ export default function ScenesView({
 
   const handleSave = useCallback(() => { if (local) onSaveScene(local); }, [local, onSaveScene]);
 
-  // Tree nach Status filtern
+  // Tree nach Status filtern (leeres Set = alle anzeigen)
   const filteredTree = useMemo(() => {
-    if (statusFilter === 'Alle') return tree;
+    if (statusFilters.size === 0) return tree;
     const out = {};
     for (const [act, chapters] of Object.entries(tree)) {
       const newChapters = {};
       for (const [chapter, scns] of Object.entries(chapters)) {
-        const filtered = scns.filter((s) => s.status === statusFilter);
+        const filtered = scns.filter((s) => statusFilters.has(s.status));
         if (filtered.length > 0) newChapters[chapter] = filtered;
       }
       if (Object.keys(newChapters).length > 0) out[act] = newChapters;
     }
     return out;
-  }, [tree, statusFilter]);
+  }, [tree, statusFilters]);
 
   return (
     <div className="story-body">
@@ -78,16 +89,31 @@ export default function ScenesView({
             <button type="button" className="story-add-btn" onClick={onNewScene} title="Neue Szene">+</button>
           </div>
           <div className="story-filter-row">
-            <label className="story-filter-label">Filter:</label>
-            <select
-              className="story-select"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Szenen nach Status filtern"
-            >
-              <option>Alle</option>
-              {STATUSES.map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <span className="story-filter-label">
+              Filter{statusFilters.size > 0 ? ` (${statusFilters.size})` : ''}:
+            </span>
+            <div className="story-filter-checkboxes" role="group" aria-label="Szenen nach Status filtern">
+              {STATUSES.map((s) => (
+                <label key={s} className="story-filter-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={statusFilters.has(s)}
+                    onChange={() => toggleStatusFilter(s)}
+                  />
+                  <span>{s}</span>
+                </label>
+              ))}
+              {statusFilters.size > 0 && (
+                <button
+                  type="button"
+                  className="story-filter-clear"
+                  onClick={clearStatusFilters}
+                  title="Alle Filter entfernen"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
           <div className="story-tree">
             {Object.keys(filteredTree).sort((a, b) => Number(a) - Number(b)).map((act) => (
@@ -111,8 +137,10 @@ export default function ScenesView({
                 ))}
               </div>
             ))}
-            {Object.keys(filteredTree).length === 0 && statusFilter !== 'Alle' && (
-              <div className="story-empty">Keine Szenen mit Status "{statusFilter}".</div>
+            {Object.keys(filteredTree).length === 0 && statusFilters.size > 0 && (
+              <div className="story-empty">
+                Keine Szenen mit Status {Array.from(statusFilters).join(', ')}.
+              </div>
             )}
             {scenes.length === 0 && (
               <div className="story-empty">Noch keine Szenen. Klicke + zum Erstellen.</div>

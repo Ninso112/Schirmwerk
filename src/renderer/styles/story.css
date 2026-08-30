@@ -497,3 +497,34 @@
 }
 .story-filter-label { text-transform: uppercase; letter-spacing: 0.04em; }
 .story-filter-row select { flex: 1; padding: 4px 8px; }
+
+/* Status-Filter-Checkboxen (Mehrfachauswahl) */
+.story-filter-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.story-filter-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.story-filter-checkbox input { accent-color: var(--color-accent); }
+.story-filter-checkbox:has(input:checked) {
+  color: var(--color-text);
+}
+.story-filter-clear {
+  background: none;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.story-filter-clear:hover { color: #ff6b6b; border-color: rgba(255, 100, 100, 0.4); }
