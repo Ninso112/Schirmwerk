@@ -457,7 +457,9 @@ function registerIpcHandlers() {
 }
 
 function createMainWindow() {
+  const fs = require('node:fs');
   const iconPath = path.join(mainDir, 'assets', 'icon.png');
+  const hasIcon = fs.existsSync(iconPath);
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -465,7 +467,8 @@ function createMainWindow() {
     minWidth: 960,
     minHeight: 600,
     title: 'Schirmwerk',
-    icon: iconPath,
+    ...(hasIcon ? { icon: iconPath } : {}),
+    show: true,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
