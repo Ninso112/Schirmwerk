@@ -248,6 +248,20 @@ export default function StoryTab() {
     });
   }, []);
 
+  // DnD-Reihenfolge fuer Plot-Hooks: identische Logik
+  const handleReorderHook = useCallback((fromId, toId) => {
+    if (fromId === toId) return;
+    setPlotHooks((prev) => {
+      const fromIdx = prev.findIndex((h) => h.id === fromId);
+      const toIdx = prev.findIndex((h) => h.id === toId);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }, []);
+
   const handleNewHook = async () => {
     const desc = await promptDialog({
       title: 'Neuer Plot-Hook',
@@ -417,6 +431,7 @@ export default function StoryTab() {
           onDeleteHook={handleDeleteHook}
           onToggleNpc={toggleNpc}
           onReorderScene={handleReorderScene}
+          onReorderHook={handleReorderHook}
         />
       )}
 

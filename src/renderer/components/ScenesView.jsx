@@ -38,6 +38,7 @@ export default function ScenesView({
   onDeleteHook,
   onToggleNpc,
   onReorderScene,
+  onReorderHook,
 }) {
   // Lokaler Edit-State, der mit editData synchronisiert wird
   const [local, setLocal] = useState(editData);
@@ -155,7 +156,18 @@ export default function ScenesView({
           </div>
           <div className="story-hooks">
             {openHooks.map((hook) => (
-              <div key={hook.id} className="story-hook-item">
+              <div
+                key={hook.id}
+                className="story-hook-item"
+                draggable
+                onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(hook.id)); e.dataTransfer.effectAllowed = 'move'; }}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const fromId = Number(e.dataTransfer.getData('text/plain'));
+                  if (Number.isInteger(fromId) && fromId !== hook.id) onReorderHook?.(fromId, hook.id);
+                }}
+              >
                 <span className="story-hook-desc">{hook.description}</span>
                 <div className="story-hook-actions">
                   <button type="button" className="story-hook-btn" onClick={() => onResolveHook(hook.id)} title="Aufgelöst markieren">✓</button>
