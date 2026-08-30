@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { rollDie as rollD10 } from '../../shared/dice.js';
+import { computeInitiativeBonus } from '../utils/combat.js';
 import '../styles/combat.css';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
@@ -114,31 +115,6 @@ export default function CombatTracker({ open, onClose }) {
   // Berechnet den Initiative-Bonus aus den Charakter-Skills.
   // Bevorzugt einen Skill namens 'Initiative', sonst den hoechsten
   // Skill-Wert in der 'Handeln'-Kategorie, sonst 0.
-  const computeInitiativeBonus = useCallback((participant) => {
-    const source = participant.isPlayer
-      ? characters.find((c) => c.id === participant.id)
-      : npcs.find((n) => n.id === participant.id);
-    if (!source || !source.skills) return 0;
-    const skills = source.skills;
-    // 1) Direkter "Initiative"-Skill
-    for (const cat of Object.values(skills)) {
-      if (cat && typeof cat === 'object' && 'Initiative' in cat) {
-        return Math.round(Number(cat.Initiative) / 10);
-      }
-    }
-    // 2) Hoechster Wert in Handeln
-    const handeln = skills.Handeln || skills['Handeln'];
-    if (handeln && typeof handeln === 'object') {
-      let max = 0;
-      for (const v of Object.values(handeln)) {
-        const n = Number(v);
-        if (Number.isFinite(n) && n > max) max = n;
-      }
-      if (max > 0) return Math.round(max / 10);
-    }
-    return 0;
-  }, [characters, npcs]);
-
   const handleRollInitiative = useCallback((key) => {
     setParticipants((prev) => prev.map((p) => {
       if (`${p.isPlayer}-${p.id}` !== key) return p;
