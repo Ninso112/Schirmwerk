@@ -5,6 +5,7 @@
 import React, { useState, useCallback } from 'react';
 
 export default function PrepView({ prepData, ipc, onReload }) {
+  const t = useT();
   const {
     prepSession, prepQuests, prepHooks, prepNextScene, prepNotes, prepNoteEdit,
   } = prepData;
@@ -66,22 +67,22 @@ export default function PrepView({ prepData, ipc, onReload }) {
           <div className="prep-note-editor">
             <input
               className="log-input"
-              placeholder="Titel…"
+              placeholder={t('placeholderPrepTitle')}
               value={localEdit.title || ''}
               onChange={e => setLocalEdit(d => ({ ...d, title: e.target.value }))}
             />
             <textarea
               className="log-textarea"
               rows={4}
-              placeholder="Inhalt…"
+              placeholder={t('placeholderPrepContent')}
               value={localEdit.content || ''}
               onChange={e => setLocalEdit(d => ({ ...d, content: e.target.value }))}
             />
             <div className="prep-note-actions">
               {localEdit.id && (
-                <button type="button" className="log-btn log-btn--danger" onClick={handleDelete}>Löschen</button>
+                <button type="button" className="log-btn log-btn--danger" onClick={handleDelete}>{t('delete')}</button>
               )}
-              <button type="button" className="log-btn" onClick={() => setLocalEdit(null)}>Abbrechen</button>
+              <button type="button" className="log-btn" onClick={() => setLocalEdit(null)}>{t('cancel')}</button>
               <button type="button" className="log-btn log-btn--primary" disabled={saving} onClick={handleSave}>
                 {saving ? 'Speichere…' : 'Speichern'}
               </button>

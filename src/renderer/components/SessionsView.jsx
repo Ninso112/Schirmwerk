@@ -3,6 +3,7 @@
 // und einen vollstaendigen Session-Editor.
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useT } from '../hooks/useT.js';
 
 export default function SessionsView({
   sessions,
@@ -16,6 +17,7 @@ export default function SessionsView({
   generatingRecap,
   savingSession,
 }) {
+  const t = useT();
   // Lokaler Editor-State: spiegelt sessionEdit, damit Auto-Save moeglich ist
   const [local, setLocal] = useState(sessionEdit);
 
@@ -76,7 +78,7 @@ export default function SessionsView({
               <h2 className="log-section-title">{local.id ? `Session #${local.session_number}` : 'Neue Session'}</h2>
               <div className="log-editor-actions">
                 {local.id && (
-                  <button type="button" className="log-btn log-btn--danger" onClick={onDeleteSession}>Löschen</button>
+                  <button type="button" className="log-btn log-btn--danger" onClick={onDeleteSession}>{t('delete')}</button>
                 )}
                 <button type="button" className="log-btn log-btn--primary" onClick={handleSave} disabled={savingSession}>
                   {savingSession ? 'Speichere…' : 'Speichern'}
@@ -87,7 +89,7 @@ export default function SessionsView({
             <div className="log-editor-form">
               <div className="log-field-row">
                 <div className="log-field">
-                  <label className="log-label">Session #</label>
+                  <label className="log-label">{t('sessionNumber')}</label>
                   <input
                     className="log-input log-input--small"
                     type="number"
@@ -97,34 +99,34 @@ export default function SessionsView({
                   />
                 </div>
                 <div className="log-field">
-                  <label className="log-label">Datum</label>
+                  <label className="log-label">{t('sessionDate')}</label>
                   <input className="log-input" type="date" value={local.date || ''} onChange={(e) => update({ date: e.target.value })} />
                 </div>
               </div>
 
               <div className="log-field">
-                <label className="log-label">Anwesende Spieler (kommagetrennt)</label>
+                <label className="log-label">{t('sessionPlayers')}</label>
                 <input
                   className="log-input"
                   value={Array.isArray(local.players_present) ? local.players_present.join(', ') : ''}
                   onChange={(e) => update({ players_present: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })}
-                  placeholder="Anna, Bob, Carol…"
+                  placeholder={t('placeholderSessionPlayers')}
                 />
               </div>
 
               <div className="log-field">
-                <label className="log-label">Zusammenfassung</label>
-                <textarea className="log-textarea" rows={5} value={local.summary || ''} onChange={(e) => update({ summary: e.target.value })} placeholder="Was ist passiert?" />
+                <label className="log-label">{t('sessionSummary')}</label>
+                <textarea className="log-textarea" rows={5} value={local.summary || ''} onChange={(e) => update({ summary: e.target.value })} placeholder={t('sessionPlaceholderSummary')} />
               </div>
 
               <div className="log-field">
-                <label className="log-label">Wichtige Entscheidungen</label>
-                <textarea className="log-textarea" rows={3} value={local.decisions || ''} onChange={(e) => update({ decisions: e.target.value })} placeholder="Welche Entscheidungen haben die Spieler getroffen?" />
+                <label className="log-label">{t('sessionDecisions')}</label>
+                <textarea className="log-textarea" rows={3} value={local.decisions || ''} onChange={(e) => update({ decisions: e.target.value })} placeholder={t('sessionPlaceholderDecisions')} />
               </div>
 
               <div className="log-field">
-                <label className="log-label">Cliffhanger</label>
-                <textarea className="log-textarea" rows={2} value={local.cliffhanger || ''} onChange={(e) => update({ cliffhanger: e.target.value })} placeholder="Womit endet die Session?" />
+                <label className="log-label">{t('sessionCliffhanger')}</label>
+                <textarea className="log-textarea" rows={2} value={local.cliffhanger || ''} onChange={(e) => update({ cliffhanger: e.target.value })} placeholder={t('sessionPlaceholderCliffhanger')} />
               </div>
             </div>
           </div>

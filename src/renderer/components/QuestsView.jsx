@@ -18,6 +18,7 @@ export default function QuestsView({
   onDeleteQuest,
   onReorderQuest,
 }) {
+  const t = useT();
   const [local, setLocal] = useState(questEdit);
   useEffect(() => { setLocal(questEdit); }, [questEdit]);
 
@@ -99,8 +100,8 @@ export default function QuestsView({
                 </span>
               )}
               <div className="story-editor-actions">
-                {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteQuest}>Löschen</button>}
-                <button type="button" className="story-btn" onClick={() => onSelectQuest(null)}>Abbrechen</button>
+                {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteQuest}>{t('delete')}</button>}
+                <button type="button" className="story-btn" onClick={() => onSelectQuest(null)}>{t('cancel')}</button>
                 <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={savingQuest}>
                   {savingQuest ? 'Speichere…' : 'Speichern'}
                 </button>
@@ -108,30 +109,30 @@ export default function QuestsView({
             </div>
             <div className="story-editor-form">
               <div className="story-field">
-                <label className="story-label">Titel *</label>
-                <input className="story-input" value={local.title || ''} onChange={(e) => update({ title: e.target.value })} placeholder="Questname…" />
+                <label className="story-label">{t('questTitle')}</label>
+                <input className="story-input" value={local.title || ''} onChange={(e) => update({ title: e.target.value })} placeholder={t('placeholderQuestName')} />
               </div>
               <div className="story-field-row">
                 <div className="story-field">
-                  <label className="story-label">Status</label>
+                  <label className="story-label">{t('questStatus')}</label>
                   <select className="story-select" value={local.status || 'Aktiv'} onChange={(e) => update({ status: e.target.value })}>
                     {QUEST_STATUSES.map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </div>
                 <div className="story-field">
-                  <label className="story-label">Priorität</label>
+                  <label className="story-label">{t('questPriority')}</label>
                   <select className="story-select" value={local.priority || 'Normal'} onChange={(e) => update({ priority: e.target.value })}>
                     {QUEST_PRIORITIES.map((p) => <option key={p}>{p}</option>)}
                   </select>
                 </div>
               </div>
               <div className="story-field">
-                <label className="story-label">Beschreibung</label>
-                <textarea className="story-textarea" rows={4} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder="Was müssen die Spieler tun?" />
+                <label className="story-label">{t('questDescription')}</label>
+                <textarea className="story-textarea" rows={4} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder={t('placeholderQuestDesc')} />
               </div>
               <div className="story-field">
                 <label className="story-label">Belohnung</label>
-                <input className="story-input" value={local.reward || ''} onChange={(e) => update({ reward: e.target.value })} placeholder="Gold, Ruhm, Gegenstände…" />
+                <input className="story-input" value={local.reward || ''} onChange={(e) => update({ reward: e.target.value })} placeholder={t('placeholderQuestReward')} />
               </div>
             </div>
           </div>

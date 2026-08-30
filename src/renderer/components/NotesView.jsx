@@ -24,6 +24,7 @@ export default function NotesView({
   onNewFolder,
   savingNote,
 }) {
+  const t = useT();
   // Lokaler Edit-State, der bei jedem noteEdit-Reset synchronisiert wird
   const [local, setLocal] = useState(noteEdit);
   useEffect(() => {
@@ -96,7 +97,7 @@ export default function NotesView({
                 <button type="button" className={`log-btn ${notePreview ? 'log-btn--active' : ''}`} onClick={() => setNotePreview((p) => !p)}>
                   {notePreview ? 'Bearbeiten' : 'Vorschau'}
                 </button>
-                {local.id && <button type="button" className="log-btn log-btn--danger" onClick={onDeleteNote}>Löschen</button>}
+                {local.id && <button type="button" className="log-btn log-btn--danger" onClick={onDeleteNote}>{t('delete')}</button>}
                 <button type="button" className="log-btn log-btn--primary" onClick={handleSave} disabled={savingNote}>
                   {savingNote ? 'Speichere…' : 'Speichern'}
                 </button>

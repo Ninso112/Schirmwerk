@@ -18,6 +18,7 @@ export default function LocationsView({
   onDeleteLocation,
   onToggleNpc,
 }) {
+  const t = useT();
   const [local, setLocal] = useState(locationEdit);
   useEffect(() => { setLocal(locationEdit); }, [locationEdit]);
 
@@ -58,8 +59,8 @@ export default function LocationsView({
             <div className="map-loc-editor-header">
               <h2 className="map-section-title">{local.id ? 'Ort bearbeiten' : 'Neuer Ort'}</h2>
               <div className="map-editor-actions">
-                {local.id && <button type="button" className="map-btn map-btn--danger" onClick={onDeleteLocation}>Löschen</button>}
-                <button type="button" className="map-btn" onClick={() => setSelectedLocationId(null)}>Abbrechen</button>
+                {local.id && <button type="button" className="map-btn map-btn--danger" onClick={onDeleteLocation}>{t('delete')}</button>}
+                <button type="button" className="map-btn" onClick={() => setSelectedLocationId(null)}>{t('cancel')}</button>
                 <button type="button" className="map-btn map-btn--primary" onClick={handleSave} disabled={saving}>
                   {saving ? 'Speichere…' : 'Speichern'}
                 </button>
@@ -69,11 +70,11 @@ export default function LocationsView({
             <div className="map-loc-form">
               <div className="map-field-row">
                 <div className="map-field" style={{ flex: 2 }}>
-                  <label className="map-label">Name *</label>
-                  <input className="map-input" value={local.name || ''} onChange={(e) => update({ name: e.target.value })} placeholder="Ortsname…" />
+                  <label className="map-label">{t('locName')}</label>
+                  <input className="map-input" value={local.name || ''} onChange={(e) => update({ name: e.target.value })} placeholder={t('placeholderLocationName')} />
                 </div>
                 <div className="map-field">
-                  <label className="map-label">Typ</label>
+                  <label className="map-label">{t('locType')}</label>
                   <select className="map-select" value={local.type || 'Ort'} onChange={(e) => update({ type: e.target.value })}>
                     {LOCATION_TYPES.map((t) => <option key={t}>{t}</option>)}
                   </select>
@@ -81,22 +82,22 @@ export default function LocationsView({
               </div>
 
               <div className="map-field">
-                <label className="map-label">Beschreibung</label>
-                <textarea className="map-textarea" rows={3} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder="Allgemeine Beschreibung für Spieler…" />
+                <label className="map-label">{t('locDescription')}</label>
+                <textarea className="map-textarea" rows={3} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder={t('placeholderLocationDesc')} />
               </div>
 
               <div className="map-field">
-                <label className="map-label">Atmosphäre</label>
-                <textarea className="map-textarea" rows={2} value={local.atmosphere || ''} onChange={(e) => update({ atmosphere: e.target.value })} placeholder="Stimmung, Gerüche, Geräusche…" />
+                <label className="map-label">{t('locAtmosphere')}</label>
+                <textarea className="map-textarea" rows={2} value={local.atmosphere || ''} onChange={(e) => update({ atmosphere: e.target.value })} placeholder={t('placeholderLocationAtmosphere')} />
               </div>
 
               <div className="map-field">
-                <label className="map-label">Geheimnisse (SL-privat)</label>
-                <textarea className="map-textarea" rows={2} value={local.secrets || ''} onChange={(e) => update({ secrets: e.target.value })} placeholder="Was wissen die Spieler nicht?" />
+                <label className="map-label">{t('locSecrets')}</label>
+                <textarea className="map-textarea" rows={2} value={local.secrets || ''} onChange={(e) => update({ secrets: e.target.value })} placeholder={t('placeholderLocationSecrets')} />
               </div>
 
               <div className="map-field">
-                <label className="map-label">Verbundene NPCs</label>
+                <label className="map-label">{t('sceneNPCs')}</label>
                 <div className="map-npc-multi">
                   {npcs.map((npc) => {
                     const ids = Array.isArray(local.linked_npc_ids) ? local.linked_npc_ids : [];

@@ -18,6 +18,7 @@ export default function FactionsView({
   onToggleFactionNpc,
   onReorderFaction,
 }) {
+  const t = useT();
   const [local, setLocal] = useState(factionEdit);
   useEffect(() => { setLocal(factionEdit); }, [factionEdit]);
 
@@ -73,8 +74,8 @@ export default function FactionsView({
                 </span>
               )}
               <div className="story-editor-actions">
-                {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteFaction}>Löschen</button>}
-                <button type="button" className="story-btn" onClick={() => { onSelectFaction(null); }}>Abbrechen</button>
+                {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteFaction}>{t('delete')}</button>}
+                <button type="button" className="story-btn" onClick={() => { onSelectFaction(null); }}>{t('cancel')}</button>
                 <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={savingFaction}>
                   {savingFaction ? 'Speichere…' : 'Speichern'}
                 </button>
@@ -82,29 +83,29 @@ export default function FactionsView({
             </div>
             <div className="story-editor-form">
               <div className="story-field">
-                <label className="story-label">Name *</label>
-                <input className="story-input" value={local.name || ''} onChange={(e) => update({ name: e.target.value })} placeholder="Fraktionsname…" />
+                <label className="story-label">{t('factionName')}</label>
+                <input className="story-input" value={local.name || ''} onChange={(e) => update({ name: e.target.value })} placeholder={t('placeholderFactionName')} />
               </div>
               <div className="story-field">
-                <label className="story-label">Gesinnung</label>
+                <label className="story-label">{t('factionAlignment')}</label>
                 <select className="story-select" value={local.alignment || 'Unbekannt'} onChange={(e) => update({ alignment: e.target.value })}>
                   {ALIGNMENTS.map((a) => <option key={a}>{a}</option>)}
                 </select>
               </div>
               <div className="story-field">
-                <label className="story-label">Beschreibung</label>
-                <textarea className="story-textarea" rows={3} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder="Wer sind sie?" />
+                <label className="story-label">{t('factionDescription')}</label>
+                <textarea className="story-textarea" rows={3} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder={t('placeholderFactionDesc')} />
               </div>
               <div className="story-field">
-                <label className="story-label">Ziele</label>
-                <textarea className="story-textarea" rows={3} value={local.goals || ''} onChange={(e) => update({ goals: e.target.value })} placeholder="Was wollen sie erreichen?" />
+                <label className="story-label">{t('factionGoals')}</label>
+                <textarea className="story-textarea" rows={3} value={local.goals || ''} onChange={(e) => update({ goals: e.target.value })} placeholder={t('placeholderFactionGoals')} />
               </div>
               <div className="story-field">
-                <label className="story-label">Geheimnisse (SL)</label>
-                <textarea className="story-textarea" rows={3} value={local.secrets || ''} onChange={(e) => update({ secrets: e.target.value })} placeholder="Was verbergen sie?" />
+                <label className="story-label">{t('factionSecrets')}</label>
+                <textarea className="story-textarea" rows={3} value={local.secrets || ''} onChange={(e) => update({ secrets: e.target.value })} placeholder={t('placeholderFactionSecrets')} />
               </div>
               <div className="story-field">
-                <label className="story-label">Zugehörige NPCs</label>
+                <label className="story-label">{t('factionNPCs')}</label>
                 <div className="story-npc-multi">
                   {npcs.map((npc) => {
                     const ids = Array.isArray(local.related_npc_ids) ? local.related_npc_ids : [];
