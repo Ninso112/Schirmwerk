@@ -123,7 +123,10 @@ export default function ScenesView({
                 {Object.keys(filteredTree[act]).sort((a, b) => Number(a) - Number(b)).map((chapter) => (
                   <div key={chapter} className="story-chapter">
                     <div className="story-chapter-header">Kapitel {chapter}</div>
-                    {filteredTree[act][chapter].map((scene) => (
+                    {filteredTree[act][chapter]
+                      .slice()
+                      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || (a.id - b.id))
+                      .map((scene) => (
                       <button
                         key={scene.id}
                         type="button"

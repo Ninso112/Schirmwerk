@@ -330,8 +330,15 @@ export default function CombatTracker({ open, onClose }) {
                           const stack = p.statusEffects.find(e => e === effect || e.startsWith(`${effect}:`));
                           const stackNum = stack && stack.includes(':') ? stack.split(':')[1] : (stack ? 1 : 0);
                           const desc = allDescriptions[effect] || '';
+                          // Pro-Stack-Eskalation: zeigt wie sich der Effekt
+                          // mit jedem weiteren Stack veraendert
+                          const stackSuffix = stackNum > 1
+                            ? ` (×${stackNum} — Effekt kumuliert)`
+                            : stackNum === 1
+                              ? ' (aktiv)'
+                              : '';
                           const title = stackNum > 0
-                            ? `${effect} (×${stackNum}, Klick für mehr/weniger) — ${desc}`
+                            ? `${effect}${stackSuffix}, Klick für mehr/weniger — ${desc}`
                             : `${effect} — ${desc}`;
                           return (
                             <button

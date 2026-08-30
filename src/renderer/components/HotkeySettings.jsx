@@ -18,10 +18,35 @@ const HOTKEY_DESCRIPTIONS = {
   undo: 'Macht die letzte Aktion rückgängig (Shift+Ctrl+Z für Redo).',
 };
 
+const HOTKEY_DEFAULTS = {
+  tabPrefix: 'Digit',
+  search: 'KeyF',
+  combat: 'KeyK',
+  undo: 'KeyZ',
+};
+
 export default function HotkeySettings({ hotkeys, onChange }) {
+  // Erkennt, ob der User von den Standardwerten abweicht
+  const isModified = Object.entries(HOTKEY_DEFAULTS).some(
+    ([k, v]) => hotkeys[k] !== v && hotkeys[k] !== undefined,
+  );
+
   return (
     <div className="settings-field">
-      <label className="settings-label">Tastenkürzel</label>
+      <label className="settings-label">
+        Tastenkürzel
+        {isModified && (
+          <button
+            type="button"
+            className="settings-button settings-button--secondary settings-button--small"
+            onClick={() => onChange({ ...HOTKEY_DEFAULTS })}
+            title="Alle Hotkeys auf Standard zurücksetzen"
+            style={{ marginLeft: 8, fontSize: 11 }}
+          >
+            ↺ Auf Standard
+          </button>
+        )}
+      </label>
       <div className="settings-help" style={{ marginBottom: 8 }}>
         Klicke auf ein Feld und drücke die gewünschte Taste. Mit Escape brichst du ab.
       </div>
@@ -31,7 +56,7 @@ export default function HotkeySettings({ hotkeys, onChange }) {
           hotkeyKey={key}
           label={HOTKEY_LABELS[key]}
           description={HOTKEY_DESCRIPTIONS[key]}
-          value={hotkeys[key] || 'Digit'}
+          value={hotkeys[key] || HOTKEY_DEFAULTS[key]}
           onChange={(newValue) => onChange({ ...hotkeys, [key]: newValue })}
         />
       ))}
