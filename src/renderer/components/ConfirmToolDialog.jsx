@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useT } from '../hooks/useT.js';
 
 const AUTO_APPROVE_KEY = 'schirmwerk.toolAutoApprove';
 const AUTO_APPROVE_DEFAULT_KEY = 'schirmwerk.toolAutoApproveDefault';
@@ -38,6 +39,7 @@ function writeAutoApproveDefault(value) {
 }
 
 export default function ConfirmToolDialog() {
+  const t = useT();
   const [pending, setPending] = useState(null);
   // pending = { requestId, toolName, toolArgs, humanDescription } | null
 
@@ -98,17 +100,17 @@ export default function ConfirmToolDialog() {
   if (!pending) return null;
 
   return (
-    <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="KI-Bestätigung">
+    <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label={t('confirmToolAria')}>
       <div className="confirm-dialog">
         <div className="confirm-header">
           <span className="confirm-icon">🤖</span>
-          <h2 className="confirm-title">KI möchte Daten ändern</h2>
+          <h2 className="confirm-title">{t('confirmToolTitle')}</h2>
         </div>
 
         <div className="confirm-body">
           <p className="confirm-description">{pending.humanDescription}</p>
           <details className="confirm-details">
-            <summary>Details anzeigen</summary>
+            <summary>{t('confirmShowDetails')}</summary>
             <pre className="confirm-args">{JSON.stringify(pending.toolArgs, null, 2)}</pre>
           </details>
         </div>
@@ -138,7 +140,7 @@ export default function ConfirmToolDialog() {
             className="confirm-btn confirm-btn--deny"
             onClick={() => respond(false)}
           >
-            Ablehnen
+            {t('no')}
           </button>
           <button
             type="button"
@@ -146,7 +148,7 @@ export default function ConfirmToolDialog() {
             onClick={() => respond(true)}
             autoFocus
           >
-            Erlauben
+            {t('yes')}
           </button>
         </div>
       </div>
