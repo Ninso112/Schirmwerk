@@ -219,6 +219,21 @@ export default function StoryTab() {
     }
   }, [scenes, ipc, updateSceneLocal]);
 
+  // DnD-Reihenfolge fuer Quests: aendert die Reihenfolge der Quests
+  // (rein lokal, da quests keine sort_order-Spalte haben).
+  const handleReorderQuest = useCallback((fromId, toId) => {
+    if (fromId === toId) return;
+    setQuests((prev) => {
+      const fromIdx = prev.findIndex((q) => q.id === fromId);
+      const toIdx = prev.findIndex((q) => q.id === toId);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }, []);
+
   const handleNewHook = async () => {
     const desc = await promptDialog({
       title: 'Neuer Plot-Hook',
@@ -403,6 +418,7 @@ export default function StoryTab() {
           onNewQuest={handleNewQuest}
           onSaveQuest={handleSaveQuest}
           onDeleteQuest={handleDeleteQuest}
+          onReorderQuest={handleReorderQuest}
         />
       )}
 

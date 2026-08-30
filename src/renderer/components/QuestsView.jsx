@@ -16,6 +16,7 @@ export default function QuestsView({
   onNewQuest,
   onSaveQuest,
   onDeleteQuest,
+  onReorderQuest,
 }) {
   const [local, setLocal] = useState(questEdit);
   useEffect(() => { setLocal(questEdit); }, [questEdit]);
@@ -27,6 +28,28 @@ export default function QuestsView({
 
   const handleSave = useCallback(() => { if (local) onSaveQuest(local); }, [local, onSaveQuest]);
 
+  // Lokale DnD-Reihenfolge (ueberschreibt die sortierte Liste)
+  const [reorderedIds, setReorderedIds] = useState(null);
+  const orderedQuests = reorderedIds
+    ? reorderedIds.map((id) => quests.find((q) => q.id === id)).filter(Boolean)
+    : [...quests]
+        .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1))
+        .map((q) => q.id);
+
+  const handleReorder = useCallback((fromId, toId) => {
+    setReorderedIds((prev) => {
+      const ids = prev || orderedQuests;
+      const fromIdx = ids.indexOf(fromId);
+      const toIdx = ids.indexOf(toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
+      const next = [...ids];
+      next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, fromId);
+      return next;
+    });
+    onReorderQuest?.(fromId, toId);
+  }, [orderedQuests, onReorderQuest]);
+
   return (
     <div className="story-body">
       <aside className="story-sidebar">
@@ -36,20 +59,30 @@ export default function QuestsView({
             <button type="button" className="story-add-btn" onClick={onNewQuest} title="Neue Quest">+</button>
           </div>
           <div className="story-tree">
-            {[...quests]
-              .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1))
-              .map((quest) => (
+            {orderedQuests.map((id) => {
+              const quest = quests.find((q) => q.id === id);
+              if (!quest) return null;
+              return (
                 <button
                   key={quest.id}
                   type="button"
                   className={`story-scene-item ${quest.id === selectedQuestId ? 'is-selected' : ''}`}
                   onClick={() => onSelectQuest(quest.id)}
+                  draggable
+                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(quest.id)); e.dataTransfer.effectAllowed = 'move'; }}
+                  onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fromId = Number(e.dataTransfer.getData('text/plain'));
+                    if (Number.isInteger(fromId) && fromId !== quest.id) handleReorder(fromId, quest.id);
+                  }}
                 >
                   <span className={`quest-priority-badge quest-priority-badge--${(quest.priority || 'Normal').toLowerCase()}`}>{quest.priority || 'Normal'}</span>
                   <span className="story-scene-title">{quest.title}</span>
                   <span className="story-scene-status-icon">{quest.status === 'Abgeschlossen' ? '✅' : quest.status === 'Fehlgeschlagen' ? '❌' : '🗡️'}</span>
                 </button>
-              ))}
+              );
+            })}
             {quests.length === 0 && <div className="story-empty">Noch keine Quests. Klicke + zum Erstellen.</div>}
           </div>
         </div>
