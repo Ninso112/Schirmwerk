@@ -314,6 +314,7 @@ function InventorySection({ inventory, onChange }) {
 // ---- Character Sheet (Detail View) ----
 
 function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
+  const t = useT();
   const isNew = !character.id;
   const [form, setForm] = useState(() => parseCharacter(character));
   const [saving, setSaving] = useState(false);

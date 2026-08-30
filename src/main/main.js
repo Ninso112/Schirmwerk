@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron';
 import path from 'node:path';
+import fs from 'node:fs';
 import { sendChatMessage, getOllamaModels } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings } from './settings.js';
 import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
@@ -457,7 +458,6 @@ function registerIpcHandlers() {
 }
 
 function createMainWindow() {
-  const fs = require('node:fs');
   const iconPath = path.join(mainDir, 'assets', 'icon.png');
   const hasIcon = fs.existsSync(iconPath);
 

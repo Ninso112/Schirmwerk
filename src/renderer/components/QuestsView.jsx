@@ -1,6 +1,7 @@
 // Quests-Sub-View in StoryTab.
 
 import React, { useState, useCallback, useEffect } from 'react';
+import { useT } from '../hooks/useT.js';
 
 const QUEST_STATUSES = ['Aktiv', 'Abgeschlossen', 'Fehlgeschlagen', 'Pausiert'];
 const QUEST_PRIORITIES = ['Niedrig', 'Normal', 'Kritisch'];

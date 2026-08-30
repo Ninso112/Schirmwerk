@@ -71,6 +71,7 @@ function parseAttacks(raw) {
 /* ─── NPC Sheet (Datenblatt) ────────────────────────────────────────────── */
 
 function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
+  const t = useT();
   const [form, setForm] = useState(() => {
     const base = { ...EMPTY_NPC, ...initial };
     return {
