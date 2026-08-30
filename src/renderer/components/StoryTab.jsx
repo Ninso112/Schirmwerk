@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
+import { useT } from '../hooks/useT.js';
 import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
 import ScenesView from './ScenesView.jsx';
@@ -9,6 +10,18 @@ import '../styles/story.css';
 
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
 const STATUSES = SCENE_STATUSES;
+
+function SubtabButton({ id, active, setActive, i18nKey, t, count }) {
+  return (
+    <button
+      type="button"
+      className={`story-subtab ${active === id ? 'is-active' : ''}`}
+      onClick={() => setActive(id)}
+    >
+      {count !== undefined ? t(i18nKey, { count }) : t(i18nKey)}
+    </button>
+  );
+}
 
 // Mappt einen Status auf eine bekannte CSS-Mod-Klasse. Unbekannte Status
 // (z.B. Legacy-Daten) bekommen einen neutralen Default.
@@ -25,6 +38,7 @@ const QUEST_PRIORITIES = ['Niedrig', 'Normal', 'Kritisch'];
 const ALIGNMENTS = ['Gut', 'Neutral', 'Böse', 'Unbekannt'];
 
 export default function StoryTab() {
+  const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('szenen');
 
   // Scenes state
@@ -281,6 +295,8 @@ export default function StoryTab() {
 
   const openHooks = plotHooks.filter(h => !h.resolved);
   const closedHooks = plotHooks.filter(h => h.resolved);
+  const questCount = quests.filter(q => q.status === 'Aktiv').length;
+  const factionCount = factions.length;
 
   const toggleNpc = (npcId) => {
     if (!editData) return;
@@ -399,11 +415,11 @@ export default function StoryTab() {
   return (
     <section className="tab-page story-tab">
       <header className="story-header">
-        <h1 className="tab-page-title">📖 Story</h1>
+        <h1 className="tab-page-title">📖 {t('tabStory')}</h1>
         <div className="story-subtabs">
-          <button type="button" className={`story-subtab ${activeSubTab === 'szenen' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('szenen')}>Szenen</button>
-          <button type="button" className={`story-subtab ${activeSubTab === 'quests' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('quests')}>Quests ({quests.filter(q => q.status === 'Aktiv').length})</button>
-          <button type="button" className={`story-subtab ${activeSubTab === 'fraktionen' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('fraktionen')}>Fraktionen ({factions.length})</button>
+          <SubtabButton id="szenen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subScenes" t={t} />
+          <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} count={questCount} />
+          <SubtabButton id="fraktionen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subFactionsBtn" t={t} count={factionCount} />
         </div>
       </header>
 
