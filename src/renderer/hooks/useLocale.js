@@ -26,7 +26,7 @@ export function useLocale() {
     // setLocaleRaw dispatched das Event, das unseren Listener triggert
   }, []);
 
-  const t = useCallback((key) => tRaw(key, locale), [locale]);
+  const t = useCallback((key, params) => tRaw(key, params, locale), [locale]);
 
   return { locale, setLocale, t, supported: SUPPORTED_LOCALES };
 }

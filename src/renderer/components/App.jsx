@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
+import { useLocale } from '../hooks/useLocale.js';
 import { swallow as swallowError } from '../hooks/useSwallowError.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
@@ -20,13 +21,13 @@ import ConfirmDialogHost from './ConfirmDialog.jsx';
 import SearchModal from './SearchModal.jsx';
 
 const TABS = [
-  { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
-  { id: 'story', label: 'Story', icon: '📖' },
-  { id: 'dice', label: 'Würfel', icon: '🎲' },
-  { id: 'characters', label: 'Charaktere', icon: '👥' },
-  { id: 'enemies', label: 'Gegner', icon: '⚔️' },
-  { id: 'map', label: 'Karte', icon: '🗺️' },
-  { id: 'log', label: 'Log', icon: '📝' },
+  { id: 'dashboard', i18nKey: 'tabDashboard', icon: '🏠' },
+  { id: 'story', i18nKey: 'tabStory', icon: '📖' },
+  { id: 'dice', i18nKey: 'tabDice', icon: '🎲' },
+  { id: 'characters', i18nKey: 'tabCharacters', icon: '👥' },
+  { id: 'enemies', i18nKey: 'tabEnemies', icon: '⚔️' },
+  { id: 'map', i18nKey: 'tabMap', icon: '🗺️' },
+  { id: 'log', i18nKey: 'tabLog', icon: '📝' },
 ];
 
 const TAB_IDS = TABS.map(t => t.id);
@@ -50,6 +51,16 @@ function renderActiveTab(id) {
     default:
       return null;
   }
+}
+
+function TabBarWrapper({ tabs, activeTab, onChange }) {
+  // Tabs sind als i18nKey definiert; hier uebersetzen wir sie.
+  const { t } = useLocale();
+  const localized = useMemo(
+    () => tabs.map((tab) => ({ ...tab, label: t(tab.i18nKey) })),
+    [tabs, t],
+  );
+  return <TabBar tabs={localized} activeTab={activeTab} onChange={onChange} />;
 }
 
 export default function App() {
@@ -277,7 +288,7 @@ export default function App() {
       </header>
 
       <div className="app-shell">
-        <TabBar tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
+        <TabBarWrapper tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
 
         <div className="app-main">
           <main className="app-main-content">{renderActiveTab(activeTab)}</main>

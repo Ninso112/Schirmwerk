@@ -18,7 +18,17 @@ describe('uiStrings', () => {
   });
 
   it('faellt auf Default-Locale zurueck bei unbekanntem Key', () => {
-    expect(t('nonExistentKey', 'de')).toBe('nonExistentKey');
+    expect(t('nonExistentKey', null, 'de')).toBe('nonExistentKey');
+  });
+
+  it('ersetzt Platzhalter im Format {key}', () => {
+    expect(t('activeCampaign', { name: 'Default' }, 'de')).toBe('Aktive Kampagne: Default');
+    expect(t('questTitle', null, 'de')).toBe('Titel *');
+  });
+
+  it('verwendet uebergebenes Locale', () => {
+    expect(t('save', null, 'en')).toBe('Save');
+    expect(t('save', null, 'de')).toBe('Speichern');
   });
 
   it('unterstuetzt Locale-Switching', () => {

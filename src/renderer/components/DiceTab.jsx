@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
 import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
+import { useT } from '../hooks/useT.js';
 import '../styles/dice.css';
 
 export default function DiceTab() {
+  const t = useT();
   const [skill, setSkill] = useState(50);
   const [lastRoll, setLastRoll] = useState(null);
   const [formulaInput, setFormulaInput] = useState('');
@@ -75,18 +77,18 @@ export default function DiceTab() {
   return (
     <section className="tab-page">
       <header className="tab-page-header">
-        <h1 className="tab-page-title">🎲 Würfel</h1>
+        <h1 className="tab-page-title">🎲 {t('tabDice')}</h1>
         <p className="tab-page-subtitle">
-          Würfelwürfe und Proben nach HTBAH-Regeln (W100 inkl. Erfolgs- und Pasch-Auswertung).
+          {t('diceSubtitle')}
         </p>
       </header>
 
       <div className="dice-grid">
         <section className="dice-card">
           <div className="dice-card-header">
-            <div className="dice-card-title">Würfel</div>
+            <div className="dice-card-title">{t('diceInstantTitle')}</div>
             <div className="dice-card-subtitle">
-              Sofort würfeln (Zufallszahl via <span className="dice-mono">Math.random()</span>)
+              {t('diceInstantSubtitle')}
             </div>
           </div>
 
@@ -103,13 +105,13 @@ export default function DiceTab() {
 
         <section className="dice-card">
           <div className="dice-card-header">
-            <div className="dice-card-title">Probe (W100)</div>
-            <div className="dice-card-subtitle">Erfolg bei Wurf ≤ Skill-Wert</div>
+            <div className="dice-card-title">{t('diceProbeTitle')}</div>
+            <div className="dice-card-subtitle">{t('diceProbeSubtitle')}</div>
           </div>
 
           <div className="dice-form-row">
             <label className="dice-label" htmlFor="skillValue">
-              Skill-Wert (1–100)
+              {t('diceSkillValue')}
             </label>
             <input
               id="skillValue"
@@ -124,27 +126,27 @@ export default function DiceTab() {
           </div>
 
           <div className="dice-hint">
-            Kritisch bei <span className="dice-mono">Pasch</span> (11, 22, 33 …) – je nach Erfolg oder Misserfolg.
+            {t('diceHint')}{' '}<span className="dice-mono">Pasch</span> {t('diceHintSuffix')}
           </div>
         </section>
 
         <section className="dice-card dice-formula-card">
           <div className="dice-card-header">
-            <div className="dice-card-title">Würfelformel</div>
-            <div className="dice-card-subtitle">z.B. <span className="dice-mono">3W6+5</span>, <span className="dice-mono">2W10-2</span></div>
+            <div className="dice-card-title">{t('diceFormulaTitle')}</div>
+            <div className="dice-card-subtitle">{t('diceFormulaSubtitle')}</div>
           </div>
 
           <div className="dice-formula-row">
             <input
               className="dice-input dice-input--formula"
               type="text"
-              placeholder="3W6+5"
+              placeholder={t('placeholderDiceFormula')}
               value={formulaInput}
               onChange={e => setFormulaInput(e.target.value)}
               onKeyDown={handleFormulaKeyDown}
             />
             <button type="button" className="dice-button dice-button--formula" onClick={handleFormulaRoll}>
-              Würfeln
+              {t('diceRollButton')}
             </button>
           </div>
 
@@ -165,13 +167,13 @@ export default function DiceTab() {
 
         <section className="dice-result-card">
           <div className="dice-result-header">
-            <div className="dice-card-title">Ergebnis</div>
+            <div className="dice-card-title">{t('diceResultTitle')}</div>
             {lastRoll ? (
               <div className="dice-card-subtitle">
-                Letzter Wurf: <span className="dice-mono">W{lastRoll.sides}</span>
+                {t('diceLastRoll')} <span className="dice-mono">W{lastRoll.sides}</span>
               </div>
             ) : (
-              <div className="dice-card-subtitle">Noch kein Wurf.</div>
+              <div className="dice-card-subtitle">{t('noRolls')}</div>
             )}
           </div>
 
@@ -195,22 +197,22 @@ export default function DiceTab() {
             </div>
           ) : lastRoll?.sides === 100 ? (
             <div className="dice-result-label">
-              <div className="dice-result-label-text">Skill-Wert wird verwendet: {clampedSkill}</div>
-              <div className="dice-result-label-detail">Würfle erneut mit W100, um auszuwerten.</div>
+              <div className="dice-result-label-text">{t('diceSkillUsed', { n: clampedSkill })}</div>
+              <div className="dice-result-label-detail">{t('diceReRollHint')}</div>
             </div>
           ) : (
             <div className="dice-result-label">
-              <div className="dice-result-label-text">Tipp</div>
-              <div className="dice-result-label-detail">Für eine Probe nutze W100.</div>
+              <div className="dice-result-label-text">{t('diceTip')}</div>
+              <div className="dice-result-label-detail">{t('diceUseW100')}</div>
             </div>
           )}
         </section>
 
         <section className="dice-card dice-log-card">
           <div className="dice-card-header">
-            <div className="dice-card-title">Würfel-Log</div>
+            <div className="dice-card-title">{t('diceLogCardTitle')}</div>
             <div className="dice-card-subtitle">
-              Letzte Würfe dieser Kampagne
+              {t('diceLogSubtitle', { n: diceLog.length })}
               {diceLog.length > 0 && (
                 <>
                   <button
@@ -219,7 +221,7 @@ export default function DiceTab() {
                     style={{ marginLeft: 'var(--space-sm)' }}
                     onClick={() => openPrintableHtml(exportDiceLog(diceLog))}
                   >
-                    🖨 Drucken
+                    🖨 {t('print')}
                   </button>
                   <button
                     type="button"
@@ -230,14 +232,14 @@ export default function DiceTab() {
                       reloadLog();
                     }}
                   >
-                    Leeren
+                    {t('diceClear')}
                   </button>
                 </>
               )}
             </div>
           </div>
           <div className="dice-log-list">
-            {diceLog.length === 0 && <div className="dice-empty">Noch keine Würfe protokolliert.</div>}
+            {diceLog.length === 0 && <div className="dice-empty">{t('noRolls')}</div>}
             {diceLog.map((e) => (
               <div key={e.id} className={`dice-log-entry ${e.hidden ? 'is-hidden' : ''}`}>
                 <span className="dice-log-time">{new Date(e.timestamp + 'Z').toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
