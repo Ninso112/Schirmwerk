@@ -3,6 +3,7 @@
 // und den vollstaendigen Szenen-Editor.
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { useT } from '../hooks/useT.js';
 
 const STATUSES = ['Geplant', 'Aktiv', 'Abgeschlossen', 'Übersprungen'];
 
@@ -40,6 +41,7 @@ export default function ScenesView({
   onReorderScene,
   onReorderHook,
 }) {
+  const t = useT();
   // Lokaler Edit-State, der mit editData synchronisiert wird
   const [local, setLocal] = useState(editData);
   useEffect(() => { setLocal(editData); }, [editData]);
@@ -197,7 +199,7 @@ export default function ScenesView({
       <main className="story-main">
         {view === 'timeline' ? (
           <div className="story-timeline">
-            <h2 className="story-section-title">Timeline</h2>
+            <h2 className="story-section-title">{t('viewTimeline')}</h2>
             {scenes.length === 0 ? (
               <div className="story-empty">Noch keine Szenen.</div>
             ) : (
@@ -245,9 +247,9 @@ export default function ScenesView({
               )}
               <div className="story-editor-actions">
                 {local.id && (
-                  <button type="button" className="story-btn story-btn--danger" onClick={onDeleteScene}>Löschen</button>
+                  <button type="button" className="story-btn story-btn--danger" onClick={onDeleteScene}>{t('delete')}</button>
                 )}
-                <button type="button" className="story-btn" onClick={() => { setSelectedSceneId(null); }}>Abbrechen</button>
+                <button type="button" className="story-btn" onClick={() => { setSelectedSceneId(null); }}>{t('cancel')}</button>
                 <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={saving}>
                   {saving ? 'Speichere…' : 'Speichern'}
                 </button>
@@ -261,7 +263,7 @@ export default function ScenesView({
                   className="story-input"
                   value={local.title || ''}
                   onChange={(e) => update({ title: e.target.value })}
-                  placeholder="Szenenname…"
+                  placeholder={t('placeholderSceneName')}
                 />
               </div>
 
@@ -271,11 +273,11 @@ export default function ScenesView({
                   <input className="story-input story-input--small" type="number" min={1} value={local.act || 1} onChange={(e) => update({ act: Number(e.target.value) })} />
                 </div>
                 <div className="story-field">
-                  <label className="story-label">Kapitel</label>
+                  <label className="story-label">{t('sceneChapter')}</label>
                   <input className="story-input story-input--small" type="number" min={1} value={local.chapter || 1} onChange={(e) => update({ chapter: Number(e.target.value) })} />
                 </div>
                 <div className="story-field">
-                  <label className="story-label">Status</label>
+                  <label className="story-label">{t('sceneStatus')}</label>
                   <select className="story-select" value={local.status || 'Geplant'} onChange={(e) => update({ status: e.target.value })}>
                     {STATUSES.map((s) => <option key={s}>{s}</option>)}
                   </select>
@@ -283,13 +285,13 @@ export default function ScenesView({
               </div>
 
               <div className="story-field">
-                <label className="story-label">Beschreibung</label>
+                <label className="story-label">{t('sceneDescription')}</label>
                 <textarea
                   className="story-textarea"
                   rows={4}
                   value={local.description || ''}
                   onChange={(e) => update({ description: e.target.value })}
-                  placeholder="Was passiert in dieser Szene?"
+                  placeholder={t('placeholderSceneDesc')}
                 />
               </div>
 
@@ -328,7 +330,7 @@ export default function ScenesView({
                   rows={3}
                   value={local.dm_notes || ''}
                   onChange={(e) => update({ dm_notes: e.target.value })}
-                  placeholder="Geheimnisse, Hinweise, Pläne…"
+                  placeholder={t('placeholderSceneDMNotes')}
                 />
               </div>
             </div>
