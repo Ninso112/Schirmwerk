@@ -9,6 +9,14 @@ export default function DiceTab() {
   const [skill, setSkill] = useState(50);
   const [lastRoll, setLastRoll] = useState(null);
   const [formulaInput, setFormulaInput] = useState('');
+
+  // Geclemmter Skill-Wert (1-100) als useMemo, damit handleRoll
+  // und andere Callbacks ihn ohne TDZ-Fehler nutzen koennen.
+  const clampedSkill = useMemo(() => {
+    const n = Number(skill);
+    if (!Number.isFinite(n)) return 50;
+    return Math.min(100, Math.max(1, Math.round(n)));
+  }, [skill]);
   const [formulaResult, setFormulaResult] = useState(null);
   const [diceLog, setDiceLog] = useState([]);
 
@@ -62,12 +70,6 @@ export default function DiceTab() {
   const handleFormulaKeyDown = useCallback((e) => {
     if (e.key === 'Enter') handleFormulaRoll();
   }, [handleFormulaRoll]);
-
-  const clampedSkill = useMemo(() => {
-    const n = Number(skill);
-    if (!Number.isFinite(n)) return 50;
-    return Math.min(100, Math.max(1, Math.round(n)));
-  }, [skill]);
 
   const evaluation = useMemo(() => {
     if (!lastRoll || lastRoll.sides !== 100) return null;
