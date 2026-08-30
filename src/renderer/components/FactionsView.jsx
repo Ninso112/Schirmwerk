@@ -16,6 +16,7 @@ export default function FactionsView({
   onSaveFaction,
   onDeleteFaction,
   onToggleFactionNpc,
+  onReorderFaction,
 }) {
   const [local, setLocal] = useState(factionEdit);
   useEffect(() => { setLocal(factionEdit); }, [factionEdit]);
@@ -42,6 +43,14 @@ export default function FactionsView({
                 type="button"
                 className={`story-scene-item ${faction.id === selectedFactionId ? 'is-selected' : ''}`}
                 onClick={() => onSelectFaction(faction.id)}
+                draggable
+                onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(faction.id)); e.dataTransfer.effectAllowed = 'move'; }}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const fromId = Number(e.dataTransfer.getData('text/plain'));
+                  if (Number.isInteger(fromId) && fromId !== faction.id) onReorderFaction?.(fromId, faction.id);
+                }}
               >
                 <span className={`faction-alignment-dot faction-alignment-dot--${(faction.alignment || 'Unbekannt').toLowerCase()}`} />
                 <span className="story-scene-title">{faction.name}</span>

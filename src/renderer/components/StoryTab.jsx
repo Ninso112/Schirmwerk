@@ -234,6 +234,20 @@ export default function StoryTab() {
     });
   }, []);
 
+  // DnD-Reihenfolge fuer Fraktionen: identische Logik wie Quests
+  const handleReorderFaction = useCallback((fromId, toId) => {
+    if (fromId === toId) return;
+    setFactions((prev) => {
+      const fromIdx = prev.findIndex((f) => f.id === fromId);
+      const toIdx = prev.findIndex((f) => f.id === toId);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }, []);
+
   const handleNewHook = async () => {
     const desc = await promptDialog({
       title: 'Neuer Plot-Hook',
@@ -435,6 +449,7 @@ export default function StoryTab() {
           onSaveFaction={handleSaveFaction}
           onDeleteFaction={handleDeleteFaction}
           onToggleFactionNpc={toggleFactionNpc}
+          onReorderFaction={handleReorderFaction}
         />
       )}
     </section>
