@@ -1,4 +1,5 @@
-import { readFileSync, existsSync, createRequire } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { app } from 'electron';
 import { getSettings } from './settings.js';
