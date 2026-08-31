@@ -13,6 +13,35 @@ if (typeof window !== 'undefined' && !window.electron) {
       'Starte die App mit `npm run dev` und verwende das Electron-Fenster, ' +
       'NICHT den Browser-Tab auf http://localhost:5173/.',
   );
+
+  // Sichtbarer Hinweis im UI
+  setTimeout(() => {
+    const root = document.getElementById('root');
+    if (root) {
+      root.innerHTML = `
+        <div style="padding: 40px; color: #f5f5ff; font-family: system-ui; max-width: 700px; margin: 40px auto;">
+          <h1 style="color: #ff6b6b;">Schirmwerk läuft im falschen Modus</h1>
+          <p style="line-height: 1.6;">
+            Diese Seite wurde im normalen Browser geöffnet, nicht im Electron-Fenster.
+            Dadurch ist <code style="background: #1a1a2e; padding: 2px 6px; border-radius: 4px;">window.electron</code> nicht verfügbar
+            und alle IPC-Funktionen (Datenbank, Backup, AI-Chat) sind deaktiviert.
+          </p>
+          <h2>So startest du es richtig:</h2>
+          <ol style="line-height: 1.8;">
+            <li>Schließe diesen Browser-Tab.</li>
+            <li>Stelle sicher, dass kein Electron-Fenster im Hintergrund offen ist: <code style="background: #1a1a2e; padding: 2px 6px; border-radius: 4px;">pkill -KILL -f electron</code></li>
+            <li>Starte <code style="background: #1a1a2e; padding: 2px 6px; border-radius: 4px;">npm run dev</code> im Projektverzeichnis.</li>
+            <li>Es öffnet sich automatisch ein Electron-Fenster mit dem Titel "Schirmwerk".</li>
+            <li>Verwende NUR dieses Fenster, nicht den Browser-Tab.</li>
+          </ol>
+          <p style="margin-top: 24px; color: #a9a9c7; font-size: 14px;">
+            Falls das Electron-Fenster nicht sichtbar ist: prüfe Task-Leiste,
+            Alt+Tab, oder andere Desktops.
+          </p>
+        </div>
+      `;
+    }
+  }, 100);
 }
 
 class ErrorBoundary extends React.Component {

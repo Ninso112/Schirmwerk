@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, createRequire } from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import { getSettings } from './settings.js';
@@ -21,25 +21,22 @@ async function extractRulesFromPdf() {
   }
 
   try {
-    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const data = new Uint8Array(readFileSync(PDF_PATH));
-    const pdf = await pdfjsLib.getDocument({ data }).promise;
-
-    let fullText = '';
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const content = await page.getTextContent();
-      const pageText = content.items.map((item) => item.str).join(' ');
-      fullText += pageText + '\n\n';
-    }
-
-    rulesCache = fullText
+    // pdfjs-dist/legacy ESM braucht DOMMatrix/Path2D-Polyfills, die in
+    // Electron nicht verfuegbar sind. Stattdessen nutzen wir pdf-parse
+    // als CommonJS-Modul via createRequire, was im Main-Prozess
+    // funktioniert.
+    const require = createRequire(import.meta.url);
+    const pdfParse = require('pdf-parse');
+    const dataBuffer = readFileSync(PDF_PATH);
+    const data = await pdfParse(dataBuffer);
+    const fullText = (data.text || '')
       .replace(/  +/g, ' ')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
       .slice(0, MAX_RULES_CHARS);
 
-    console.log(`[SystemPrompt] Regelwerk geladen: ${rulesCache.length} Zeichen aus ${pdf.numPages} Seiten extrahiert.`);
+    rulesCache = fullText;
+    console.log(`[SystemPrompt] Regelwerk geladen: ${rulesCache.length} Zeichen aus ${data.numpages || 0} Seiten extrahiert.`);
   } catch (err) {
     console.error('[SystemPrompt] PDF-Parsing fehlgeschlagen:', err.message);
     rulesCache = '';
