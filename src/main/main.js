@@ -472,10 +472,12 @@ function createMainWindow() {
   const hasIcon = fs.existsSync(iconPath);
 
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 600,
+    width: 1024,
+    height: 700,
+    minWidth: 800,
+    minHeight: 500,
+    x: 100,
+    y: 100,
     title: 'Schirmwerk',
     ...(hasIcon ? { icon: iconPath } : {}),
     show: true,
