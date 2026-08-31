@@ -34,6 +34,16 @@ import { swallowError } from './logger.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
+// Wayland-Kompatibilitaet: Electron auf Linux braucht oft diese
+// Flags, damit Fenster sichtbar werden. Wenn bereits Umgebungs-
+// Variablen gesetzt sind, ueberschreiben wir sie nicht.
+if (!process.env.ELECTRON_DISABLE_SANDBOX) {
+  app.commandLine.appendSwitch('disable-sandbox');
+}
+if (!process.env.ELECTRON_NO_ATTACH_CONSOLE) {
+  app.commandLine.appendSwitch('no-sandbox');
+}
+
 // Verzeichnis der Hauptprozess-Module (für preload.js, assets).
 // app.getAppPath() zeigt im Dev auf das Projekt-Root, in der Packaged-App auf resources/app/.
 const mainDir = path.join(app.getAppPath(), 'src', 'main');
@@ -512,9 +522,22 @@ function createMainWindow() {
     mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
   }
 
+  // Fenster in den Vordergrund holen (manche Wayland-Compositors
+  // verstecken Fenster nach dem Erstellen)
+  mainWindow.show();
+  mainWindow.focus();
+  mainWindow.moveTop();
+
   if (isDev) {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   }
+
+  // Diagnose-Log: zeige Fensterstatus nach kurzer Verzoegerung
+  setTimeout(() => {
+    const bounds = mainWindow.getBounds();
+    const isVisible = mainWindow.isVisible();
+    console.log(`[Schirmwerk] Electron-Fenster: visible=${isVisible}, bounds=${JSON.stringify(bounds)}`);
+  }, 1500);
 }
 
 // Auto-Backup: Intervall kommt aus den Settings (ui.backupIntervalMinutes).
