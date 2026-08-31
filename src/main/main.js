@@ -502,7 +502,12 @@ function createMainWindow() {
   });
 
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
+    // Vite laeuft moeglicherweise auf einem anderen Port (5173 belegt).
+    // Wir lesen den Port aus einer ENV-Variable oder nutzen 5173 als Default.
+    const vitePort = process.env.SCHIRMWERK_VITE_PORT || '5173';
+    const devUrl = `http://localhost:${vitePort}`;
+    mainWindow.loadURL(devUrl);
+    console.log(`[Schirmwerk] Dev-Mode: lade ${devUrl}`);
   } else {
     mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
   }
