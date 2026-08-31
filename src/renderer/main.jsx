@@ -3,6 +3,18 @@ import ReactDOM from 'react-dom/client';
 import App from './components/App.jsx';
 import './styles/global.css';
 
+// Diagnose: Läuft die App im Electron-Fenster oder im normalen Browser?
+if (typeof window !== 'undefined' && !window.electron) {
+  // eslint-disable-next-line no-console
+  console.warn(
+    '[Schirmwerk] window.electron ist nicht verfügbar. ' +
+      'Die App läuft im normalen Browser statt im Electron-Fenster. ' +
+      'IPC-Funktionen (Datenbank, Backup, AI-Chat) sind deaktiviert. ' +
+      'Starte die App mit `npm run dev` und verwende das Electron-Fenster, ' +
+      'NICHT den Browser-Tab auf http://localhost:5173/.',
+  );
+}
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
