@@ -11,14 +11,14 @@ import '../styles/story.css';
 const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
 const STATUSES = SCENE_STATUSES;
 
-function SubtabButton({ id, active, setActive, i18nKey, t, count }) {
+function SubtabButton({ id, active, setActive, i18nKey, t, n }) {
   return (
     <button
       type="button"
       className={`story-subtab ${active === id ? 'is-active' : ''}`}
       onClick={() => setActive(id)}
     >
-      {count !== undefined ? t(i18nKey, { count }) : t(i18nKey)}
+      {n !== undefined ? t(i18nKey, { n }) : t(i18nKey)}
     </button>
   );
 }
@@ -417,9 +417,9 @@ export default function StoryTab() {
       <header className="story-header">
         <h1 className="tab-page-title">📖 {t('tabStory')}</h1>
         <div className="story-subtabs">
-          <SubtabButton id="szenen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subScenes" t={t} />
-          <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} count={questCount} />
-          <SubtabButton id="fraktionen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subFactionsBtn" t={t} count={factionCount} />
+          <SubtabButton id="szenen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subScenes" t={t} n={scenes.length} />
+          <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} n={questCount} />
+          <SubtabButton id="fraktionen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subFactionsBtn" t={t} n={factionCount} />
         </div>
       </header>
 

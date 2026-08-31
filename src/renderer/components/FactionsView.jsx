@@ -1,6 +1,7 @@
 // Fraktionen-Sub-View in StoryTab.
 
 import React, { useState, useCallback, useEffect } from 'react';
+import { useT } from '../hooks/useT.js';
 
 const ALIGNMENTS = ['Gut', 'Neutral', 'Böse', 'Unbekannt'];
 

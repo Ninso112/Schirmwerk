@@ -14,8 +14,7 @@ const MODEL_OPTIONS = [
   { value: 'mistralai/mistral-large', label: 'Mistral Large (Mistral)' },
 ];
 
-const DEFAULT_SYSTEM_PROMPT_HINT = `Verfügbare Variablen:
-{{characters}} — Spielercharaktere
+const DEFAULT_SYSTEM_PROMPT_HINT = `{{characters}} — Spielercharaktere
 {{npcs}} — NPCs
 {{current_scene}} — Aktive Szene
 {{location}} — Aktueller Ort

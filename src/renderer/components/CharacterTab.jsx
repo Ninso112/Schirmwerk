@@ -203,6 +203,7 @@ function HpControls({ current, max, onChange }) {
 // ---- Skill Category ----
 
 function SkillCategory({ category, skills, onChange }) {
+  const t = useT();
   const [adding, setAdding] = useState(false);
   const [newSkillName, setNewSkillName] = useState('');
 
@@ -273,6 +274,7 @@ function SkillCategory({ category, skills, onChange }) {
 // ---- Inventory Section ----
 
 function InventorySection({ inventory, onChange }) {
+  const t = useT();
   const [newItem, setNewItem] = useState('');
 
   function handleAdd() {
