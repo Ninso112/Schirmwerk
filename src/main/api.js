@@ -9,9 +9,9 @@ export function redactApiKey(input) {
   if (typeof input !== 'string') return input;
   // Reihenfolge wichtig: spezifischere Patterns zuerst.
   return input
-    .replace(/Bearer\s+[A-Za-z0-9_\-]{16,}/gi, 'Bearer [REDACTED]')
-    .replace(/sk-or-[A-Za-z0-9_\-]{16,}/g, 'sk-or-[REDACTED]')
-    .replace(/\bsk-[A-Za-z0-9_\-]{16,}\b/g, 'sk-[REDACTED]');
+    .replace(/Bearer\s+[A-Za-z0-9_-]{16,}/gi, 'Bearer [REDACTED]')
+    .replace(/sk-or-[A-Za-z0-9_-]{16,}/g, 'sk-or-[REDACTED]')
+    .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, 'sk-[REDACTED]');
 }
 
 /**
@@ -115,6 +115,9 @@ function isRetryableStatus(status) {
 }
 
 function isRetryableError(err) {
+  // Ein abgebrochener Stream, der schon Text ausgeliefert hat, darf nicht
+  // wiederholt werden — der Nutzer sähe den Anfang sonst doppelt.
+  if (err?.noRetry) return false;
   if (err instanceof OpenRouterError) {
     if (typeof err.status === 'number') return isRetryableStatus(err.status);
     return false;
@@ -220,6 +223,7 @@ async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollama
   let done = false;
   const toolCallsMap = {}; // index → { id, type, function: { name, arguments } }
 
+  try {
   while (!done) {
     const { value, done: streamDone } = await reader.read();
     if (streamDone) break;
@@ -274,10 +278,17 @@ async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollama
       }
     }
   }
+  } finally {
+    // Verbindung in jedem Fall freigeben, auch wenn read() geworfen hat.
+    try { reader.releaseLock(); } catch { /* Reader bereits freigegeben */ }
+    try { await response.body.cancel(); } catch { /* Stream bereits beendet */ }
+  }
 
   const accToolCalls = Object.values(toolCallsMap);
-  if (accToolCalls.length > 0 && fullText.trim() === '') {
-    return { content: null, tool_calls: accToolCalls };
+  // Tool-Calls auch dann melden, wenn das Modell zusätzlich Text geliefert
+  // hat. Vorher wurden sie in dem Fall stillschweigend verworfen.
+  if (accToolCalls.length > 0) {
+    return { content: fullText || null, tool_calls: accToolCalls };
   }
   return { content: fullText, tool_calls: null };
 }
@@ -311,7 +322,11 @@ export async function sendChatMessage(
   const normalized = normalizeMessages(messages);
   const apiKey = getApiKey(options.apiKey);
 
-  if (!apiKey) {
+  // Ollama läuft lokal und kennt keine Authentifizierung — postChatJson
+  // setzt dort auch keinen Authorization-Header. Nur OpenRouter braucht
+  // den Key. Vorher wurde er unbedingt verlangt, wodurch das gesamte
+  // Ollama-Backend ohne einen (ungenutzten) OpenRouter-Key unbenutzbar war.
+  if (!apiKey && options.apiBackend !== 'ollama') {
     throw new Error('OpenRouter API-Key fehlt. Hinterlege ihn in den Einstellungen oder setze `OPENROUTER_API_KEY` in der Umgebung.');
   }
 
@@ -331,9 +346,22 @@ export async function sendChatMessage(
   const apiBackend = options.apiBackend || 'openrouter';
   const ollamaEndpoint = options.ollamaEndpoint || 'http://localhost:11434';
 
+  // Merkt sich, ob bereits Text beim Aufrufer angekommen ist. Sobald das
+  // passiert ist, darf weder ein Retry noch der Non-Streaming-Fallback den
+  // Text erneut von vorne liefern.
+  let deltaDelivered = false;
+  const trackedOnDelta = onDelta
+    ? (delta) => { deltaDelivered = true; onDelta(delta); }
+    : null;
+
   const executor = async () => {
-    if (tryStreaming && onDelta) {
-      return await sendStreaming({ apiKey, body, onDelta, signal: options.signal, apiBackend, ollamaEndpoint });
+    if (tryStreaming && trackedOnDelta) {
+      try {
+        return await sendStreaming({ apiKey, body, onDelta: trackedOnDelta, signal: options.signal, apiBackend, ollamaEndpoint });
+      } catch (err) {
+        if (deltaDelivered && err && typeof err === 'object') err.noRetry = true;
+        throw err;
+      }
     }
 
     return await sendNonStreaming({ apiKey, body, signal: options.signal, apiBackend, ollamaEndpoint });
@@ -342,7 +370,7 @@ export async function sendChatMessage(
   try {
     return await sendWithRetry(executor, { maxRetries, baseDelayMs });
   } catch (err) {
-    if (tryStreaming && onDelta && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
+    if (tryStreaming && onDelta && !deltaDelivered && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
       return await sendWithRetry(
         async () => await sendNonStreaming({ apiKey, body, signal: options.signal, apiBackend, ollamaEndpoint }),
         { maxRetries, baseDelayMs },

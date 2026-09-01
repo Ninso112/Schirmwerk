@@ -1,0 +1,235 @@
+/* Farbschemata.
+ *
+ * Die Selektoren gelten zusaetzlich fuer .settings-palette, damit die
+ * Vorschau-Kacheln im Einstellungsdialog ihre echten Farben zeigen statt
+ * der gerade aktiven Palette.
+ *
+ * data-palette wählt die Palette, data-theme die Helligkeit. Jede Palette
+ * setzt nur Variablen — es gibt keine palettenspezifischen Regeln, damit
+ * neue Schemata ohne Eingriff in Komponenten-CSS auskommen.
+ *
+ * --accent-rgb wird als Tripel gehalten, weil die Komponenten daraus mit
+ * eigener Deckkraft Rahmen und Flächen mischen.
+ *
+ * Die Werte stammen aus den offiziellen Paletten der jeweiligen Projekte.
+ */
+
+/* Schirmwerk — die Standardpalette. Steht hier zusaetzlich zu :root in
+   global.css, damit die Vorschau-Kachel eigene Werte hat statt der
+   gerade aktiven Palette. */
+:root[data-palette='standard'],
+.settings-palette[data-palette='standard'] {
+  --accent-rgb: 198, 143, 63;
+  --accent-soft-rgb: 226, 191, 130;
+  --color-bg: #131210;
+  --color-bg-elevated: #1c1a17;
+  --color-bg-subtle: #0e0d0c;
+  --color-border-subtle: #2b2822;
+  --color-border-strong: #423d34;
+  --color-text: #ece7dd;
+  --color-text-muted: #9a9285;
+}
+
+:root[data-palette='standard'][data-theme='light'],
+.settings-palette[data-palette='standard'][data-theme='light'] {
+  --accent-rgb: 158, 106, 30;
+  --accent-soft-rgb: 198, 143, 63;
+  --color-bg: #f4f1ea;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #eae5db;
+  --color-border-subtle: #d9d2c5;
+  --color-border-strong: #bcb3a2;
+  --color-text: #23201b;
+  --color-text-muted: #6b6459;
+}
+
+/* Gruvbox — Pawel Zorzan Urban / morhetz */
+:root[data-palette='gruvbox'],
+.settings-palette[data-palette='gruvbox'] {
+  --accent-rgb: 214, 93, 14;
+  --accent-soft-rgb: 250, 189, 47;
+  --color-bg: #282828;
+  --color-bg-elevated: #32302f;
+  --color-bg-subtle: #1d2021;
+  --color-border-subtle: #3c3836;
+  --color-border-strong: #504945;
+  --color-text: #ebdbb2;
+  --color-text-muted: #a89984;
+}
+
+:root[data-palette='gruvbox'][data-theme='light'],
+.settings-palette[data-palette='gruvbox'][data-theme='light'] {
+  --accent-rgb: 175, 58, 3;
+  --accent-soft-rgb: 181, 118, 20;
+  --color-bg: #fbf1c7;
+  --color-bg-elevated: #f9f5d7;
+  --color-bg-subtle: #ebdbb2;
+  --color-border-subtle: #d5c4a1;
+  --color-border-strong: #bdae93;
+  --color-text: #3c3836;
+  --color-text-muted: #6f6459;
+}
+
+/* Nord — Arctic Ice Studio */
+:root[data-palette='nord'],
+.settings-palette[data-palette='nord'] {
+  --accent-rgb: 136, 192, 208;
+  --accent-soft-rgb: 143, 188, 187;
+  --color-bg: #2e3440;
+  --color-bg-elevated: #3b4252;
+  --color-bg-subtle: #272c36;
+  --color-border-subtle: #434c5e;
+  --color-border-strong: #4c566a;
+  --color-text: #eceff4;
+  --color-text-muted: #a9b1c0;
+}
+
+:root[data-palette='nord'][data-theme='light'],
+.settings-palette[data-palette='nord'][data-theme='light'] {
+  --accent-rgb: 94, 129, 172;
+  --accent-soft-rgb: 129, 161, 193;
+  --color-bg: #eceff4;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #e5e9f0;
+  --color-border-subtle: #d8dee9;
+  --color-border-strong: #b8c1d1;
+  --color-text: #2e3440;
+  --color-text-muted: #5b667c;
+}
+
+/* Dracula */
+:root[data-palette='dracula'],
+.settings-palette[data-palette='dracula'] {
+  --accent-rgb: 189, 147, 249;
+  --accent-soft-rgb: 255, 121, 198;
+  --color-bg: #282a36;
+  --color-bg-elevated: #343746;
+  --color-bg-subtle: #21222c;
+  --color-border-subtle: #44475a;
+  --color-border-strong: #6272a4;
+  --color-text: #f8f8f2;
+  --color-text-muted: #9aa3c4;
+}
+
+/* Alucard, die helle Dracula-Variante */
+:root[data-palette='dracula'][data-theme='light'],
+.settings-palette[data-palette='dracula'][data-theme='light'] {
+  --accent-rgb: 100, 74, 201;
+  --accent-soft-rgb: 168, 39, 130;
+  --color-bg: #fffbeb;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #f5f0dd;
+  --color-border-subtle: #dfd9c4;
+  --color-border-strong: #c0baa6;
+  --color-text: #1f1f1f;
+  --color-text-muted: #635d54;
+}
+
+/* Solarized — Ethan Schoonover */
+:root[data-palette='solarized'],
+.settings-palette[data-palette='solarized'] {
+  --accent-rgb: 181, 137, 0;
+  --accent-soft-rgb: 42, 161, 152;
+  --color-bg: #002b36;
+  --color-bg-elevated: #073642;
+  --color-bg-subtle: #00212b;
+  --color-border-subtle: #0f4c5c;
+  --color-border-strong: #586e75;
+  --color-text: #eee8d5;
+  --color-text-muted: #93a1a1;
+}
+
+:root[data-palette='solarized'][data-theme='light'],
+.settings-palette[data-palette='solarized'][data-theme='light'] {
+  --accent-rgb: 38, 139, 210;
+  --accent-soft-rgb: 42, 161, 152;
+  --color-bg: #fdf6e3;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #eee8d5;
+  --color-border-subtle: #ded8c4;
+  --color-border-strong: #93a1a1;
+  --color-text: #073642;
+  --color-text-muted: #5f747b;
+}
+
+/* Catppuccin Mocha */
+:root[data-palette='catppuccin'],
+.settings-palette[data-palette='catppuccin'] {
+  --accent-rgb: 203, 166, 247;
+  --accent-soft-rgb: 250, 179, 135;
+  --color-bg: #1e1e2e;
+  --color-bg-elevated: #313244;
+  --color-bg-subtle: #181825;
+  --color-border-subtle: #45475a;
+  --color-border-strong: #585b70;
+  --color-text: #cdd6f4;
+  --color-text-muted: #a6adc8;
+}
+
+/* Catppuccin Latte */
+:root[data-palette='catppuccin'][data-theme='light'],
+.settings-palette[data-palette='catppuccin'][data-theme='light'] {
+  --accent-rgb: 136, 57, 239;
+  --accent-soft-rgb: 254, 100, 11;
+  --color-bg: #eff1f5;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #e6e9ef;
+  --color-border-subtle: #ccd0da;
+  --color-border-strong: #acb0be;
+  --color-text: #4c4f69;
+  --color-text-muted: #696c81;
+}
+
+/* Everforest — sainnhe */
+:root[data-palette='everforest'],
+.settings-palette[data-palette='everforest'] {
+  --accent-rgb: 167, 192, 128;
+  --accent-soft-rgb: 230, 152, 117;
+  --color-bg: #2d353b;
+  --color-bg-elevated: #343f44;
+  --color-bg-subtle: #272e33;
+  --color-border-subtle: #3d484d;
+  --color-border-strong: #4f585e;
+  --color-text: #d3c6aa;
+  --color-text-muted: #9da9a0;
+}
+
+:root[data-palette='everforest'][data-theme='light'],
+.settings-palette[data-palette='everforest'][data-theme='light'] {
+  --accent-rgb: 125, 143, 1;
+  --accent-soft-rgb: 245, 125, 38;
+  --color-bg: #fdf6e3;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #f4f0d9;
+  --color-border-subtle: #e0dcc7;
+  --color-border-strong: #c3bfae;
+  --color-text: #5c6a72;
+  --color-text-muted: #667265;
+}
+
+/* Tokyo Night — enkia */
+:root[data-palette='tokyonight'],
+.settings-palette[data-palette='tokyonight'] {
+  --accent-rgb: 122, 162, 247;
+  --accent-soft-rgb: 187, 154, 247;
+  --color-bg: #1a1b26;
+  --color-bg-elevated: #24283b;
+  --color-bg-subtle: #16161e;
+  --color-border-subtle: #2f334d;
+  --color-border-strong: #414868;
+  --color-text: #c0caf5;
+  --color-text-muted: #8a93b5;
+}
+
+:root[data-palette='tokyonight'][data-theme='light'],
+.settings-palette[data-palette='tokyonight'][data-theme='light'] {
+  --accent-rgb: 52, 84, 138;
+  --accent-soft-rgb: 90, 74, 158;
+  --color-bg: #e1e2e7;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #d5d6db;
+  --color-border-subtle: #c4c8da;
+  --color-border-strong: #a1a6c5;
+  --color-text: #343b58;
+  --color-text-muted: #536297;
+}

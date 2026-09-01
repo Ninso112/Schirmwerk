@@ -41,9 +41,9 @@ export default function DashboardTab() {
     return (
       <section className="tab-page dashboard-tab">
         <header className="dashboard-header">
-          <h1 className="tab-page-title">🏠 Dashboard</h1>
+          <h1 className="tab-page-title">Dashboard</h1>
         </header>
-        <div className="dashboard-loading">Lade…</div>
+        <div className="dashboard-loading">{t('loading')}</div>
       </section>
     );
   }
@@ -51,14 +51,14 @@ export default function DashboardTab() {
   return (
     <section className="tab-page dashboard-tab">
       <header className="dashboard-header">
-        <h1 className="tab-page-title">🏠 Dashboard</h1>
+        <h1 className="tab-page-title">Dashboard</h1>
         <button type="button" className="dashboard-refresh-btn" onClick={loadData} title="Aktualisieren">↻</button>
       </header>
 
       <div className="dashboard-grid">
         {/* Card: Letzte Session */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">📋 Letzte Session</div>
+          <div className="dashboard-card-title">Letzte Session</div>
           {lastSession ? (
             <div className="dashboard-card-body">
               <div className="dashboard-card-meta">Session #{lastSession.session_number} · {lastSession.date || '?'}</div>
@@ -67,18 +67,18 @@ export default function DashboardTab() {
               )}
               {lastSession.cliffhanger && (
                 <div className="dashboard-card-cliffhanger">
-                  <span className="dashboard-card-label">Cliffhanger:</span> {lastSession.cliffhanger}
+                  <span className="dashboard-card-label">{t('cliffhangerLabel')}</span> {lastSession.cliffhanger}
                 </div>
               )}
             </div>
           ) : (
-            <div className="dashboard-card-empty">Noch keine Sessions angelegt.</div>
+            <div className="dashboard-card-empty">{t('noSessionsYet')}</div>
           )}
         </div>
 
         {/* Card: Aktive Quests */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">🗡️ Aktive Quests</div>
+          <div className="dashboard-card-title">Aktive Quests</div>
           {activeQuests.length > 0 ? (
             <div className="dashboard-card-body">
               {activeQuests.map(q => (
@@ -95,7 +95,7 @@ export default function DashboardTab() {
 
         {/* Card: Offene Plot-Hooks */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">🎭 Offene Plot-Hooks</div>
+          <div className="dashboard-card-title">Offene Plot-Hooks</div>
           {openHooks.length > 0 ? (
             <div className="dashboard-card-body">
               {openHooks.map(h => (
@@ -112,7 +112,7 @@ export default function DashboardTab() {
 
         {/* Card: Nächste Szene */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">▶ Nächste Szene</div>
+          <div className="dashboard-card-title">Nächste Szene</div>
           {nextScene ? (
             <div className="dashboard-card-body">
               <div className="dashboard-card-meta">Akt {nextScene.act} · Kapitel {nextScene.chapter} · {nextScene.status}</div>
@@ -122,7 +122,7 @@ export default function DashboardTab() {
               )}
             </div>
           ) : (
-            <div className="dashboard-card-empty">Keine geplante Szene vorhanden.</div>
+            <div className="dashboard-card-empty">{t('noNextScene')}</div>
           )}
         </div>
       </div>

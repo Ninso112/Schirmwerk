@@ -3,6 +3,7 @@
 // Plus einfache Checkliste mit lokalen Notizen.
 
 import React, { useState, useCallback } from 'react';
+import { useT } from '../hooks/useT.js';
 
 export default function PrepView({ prepData, ipc, onReload }) {
   const t = useT();
@@ -61,7 +62,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
               <span className="log-note-title">{note.title || '(unbenannt)'}</span>
             </button>
           ))}
-          {prepNotes.length === 0 && <div className="log-empty">Keine Einträge.</div>}
+          {prepNotes.length === 0 && <div className="log-empty">{t('noEntries')}</div>}
         </div>
         {localEdit && (
           <div className="prep-note-editor">
@@ -84,7 +85,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
               )}
               <button type="button" className="log-btn" onClick={() => setLocalEdit(null)}>{t('cancel')}</button>
               <button type="button" className="log-btn log-btn--primary" disabled={saving} onClick={handleSave}>
-                {saving ? 'Speichere…' : 'Speichern'}
+                {saving ? t('saving') : t('save')}
               </button>
             </div>
           </div>
@@ -94,51 +95,51 @@ export default function PrepView({ prepData, ipc, onReload }) {
       <main className="log-main">
         <div className="prep-sections">
           <div className="prep-section">
-            <h3 className="prep-section-title">📋 Letzter Cliffhanger</h3>
+            <h3 className="prep-section-title">Letzter Cliffhanger</h3>
             {prepSession ? (
               <div className="prep-section-content">
                 <div className="prep-session-meta">Session #{prepSession.session_number} · {prepSession.date || '?'}</div>
-                <p className="prep-text">{prepSession.cliffhanger || <em>Kein Cliffhanger eingetragen.</em>}</p>
+                <p className="prep-text">{prepSession.cliffhanger || <em>{t('noCliffhanger')}</em>}</p>
               </div>
             ) : (
-              <div className="prep-empty">Noch keine Sessions vorhanden.</div>
+              <div className="prep-empty">{t('noSessionsAvailable')}</div>
             )}
           </div>
 
           <div className="prep-section">
-            <h3 className="prep-section-title">🗡️ Aktive Quests ({prepQuests.length})</h3>
+            <h3 className="prep-section-title">Aktive Quests ({prepQuests.length})</h3>
             <div className="prep-section-content">
               {prepQuests.length > 0 ? prepQuests.map(q => (
                 <div key={q.id} className="prep-item">
                   <span className={`quest-priority-badge quest-priority-badge--${(q.priority || 'Normal').toLowerCase()}`}>{q.priority}</span>
                   <span className="prep-item-title">{q.title}</span>
                 </div>
-              )) : <div className="prep-empty">Keine aktiven Quests.</div>}
+              )) : <div className="prep-empty">{t('noOpenQuests')}</div>}
             </div>
           </div>
 
           <div className="prep-section">
-            <h3 className="prep-section-title">🎭 Offene Plot-Hooks ({prepHooks.length})</h3>
+            <h3 className="prep-section-title">Offene Plot-Hooks ({prepHooks.length})</h3>
             <div className="prep-section-content">
               {prepHooks.length > 0 ? prepHooks.map(h => (
                 <div key={h.id} className="prep-item">
                   <span className="prep-item-title">{h.description}</span>
                 </div>
-              )) : <div className="prep-empty">Keine offenen Plot-Hooks.</div>}
+              )) : <div className="prep-empty">{t('noOpenHooks')}</div>}
             </div>
           </div>
 
           <div className="prep-section">
-            <h3 className="prep-section-title">▶ Nächste Szene</h3>
+            <h3 className="prep-section-title">Nächste Szene</h3>
             {prepNextScene ? (
               <div className="prep-section-content">
                 <div className="prep-session-meta">Akt {prepNextScene.act} · Kapitel {prepNextScene.chapter}</div>
                 <p className="prep-item-title">{prepNextScene.title}</p>
                 {prepNextScene.description && <p className="prep-text">{prepNextScene.description}</p>}
-                {prepNextScene.dm_notes && <p className="prep-text prep-text--private">🔒 {prepNextScene.dm_notes}</p>}
+                {prepNextScene.dm_notes && <p className="prep-text prep-text--private">{prepNextScene.dm_notes}</p>}
               </div>
             ) : (
-              <div className="prep-empty">Keine geplante Szene vorhanden.</div>
+              <div className="prep-empty">{t('noNextScene')}</div>
             )}
           </div>
         </div>

@@ -34,7 +34,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     void load();
   }, [open, load]);
 
-  // Listen for campaign switch events from main
+  // Kampagnenwechsel aus dem Hauptprozess übernehmen
   useEffect(() => {
     if (!ipc?.on) return;
     const off = ipc.on('campaign:switched', (name) => {
@@ -107,7 +107,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     const ok = await confirmDialog({
       title: 'Kampagne löschen',
       message: `Kampagne "${name}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
-      confirmLabel: 'Löschen',
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -122,7 +122,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     } finally {
       setLoading(false);
     }
-  }, [ipc, load]);
+  }, [ipc, load, t]);
 
   if (!open) return null;
 
@@ -135,8 +135,8 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       <div className="settings-dialog campaign-dialog" role="dialog" aria-modal="true" aria-label="Kampagnenverwaltung">
         <header className="settings-header">
           <div>
-            <div className="settings-title">Kampagnenverwaltung</div>
-            <div className="settings-subtitle">Kampagnen erstellen, wechseln und verwalten</div>
+            <div className="settings-title">{t('campaignTitle')}</div>
+            <div className="settings-subtitle">{t('campaignSubtitle')}</div>
           </div>
           <button type="button" className="settings-close" onClick={onClose} aria-label="Schließen">✕</button>
         </header>
@@ -172,7 +172,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
               {/* Campaign List */}
               <div className="settings-field">
                 <div className="settings-label">{t('existingCampaigns')}</div>
-                {loading && <div className="settings-help">Lade…</div>}
+                {loading && <div className="settings-help">{t('loading')}</div>}
                 {!loading && campaigns.length === 0 && (
                   <div className="settings-help">{t('noCampaigns')}</div>
                 )}

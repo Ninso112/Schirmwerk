@@ -1,6 +1,6 @@
 // Sessions-Sub-View in LogTab.
 // Listet alle Sessions mit Nummer/Datum, bietet Recap-Generierung
-// und einen vollstaendigen Session-Editor.
+// und einen vollständigen Session-Editor.
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
@@ -18,7 +18,7 @@ export default function SessionsView({
   savingSession,
 }) {
   const t = useT();
-  // Lokaler Editor-State: spiegelt sessionEdit, damit Auto-Save moeglich ist
+  // Lokaler Editor-State: spiegelt sessionEdit, damit Auto-Save möglich ist
   const [local, setLocal] = useState(sessionEdit);
 
   useEffect(() => {
@@ -53,20 +53,20 @@ export default function SessionsView({
               >
                 <span className="log-session-number">#{session.session_number || '?'}</span>
                 <span className="log-session-date">{session.date || 'kein Datum'}</span>
-                {session.cliffhanger && <span className="log-session-cliff" title={session.cliffhanger}>🎭</span>}
+                {session.cliffhanger && <span className="log-session-cliff" title={session.cliffhanger}>&bull;</span>}
               </button>
             ))}
-          {sessions.length === 0 && <div className="log-empty">Noch keine Sessions.</div>}
+          {sessions.length === 0 && <div className="log-empty">{t('noSessions')}</div>}
         </div>
 
         <div className="log-recap-section">
-          <div className="log-recap-title">Was bisher geschah…</div>
+          <div className="log-recap-title">{t('showCliffhanger')}</div>
           <div className="log-recap-btns">
-            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Neutral')} disabled={generatingRecap || sessions.length === 0}>Neutral</button>
-            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Episch')} disabled={generatingRecap || sessions.length === 0}>Episch</button>
-            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('NPC-Perspektive')} disabled={generatingRecap || sessions.length === 0}>NPC</button>
+            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Neutral')} disabled={generatingRecap || sessions.length === 0}>{t('dispNeutral')}</button>
+            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Episch')} disabled={generatingRecap || sessions.length === 0}>{t('recapEpic')}</button>
+            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('NPC-Perspektive')} disabled={generatingRecap || sessions.length === 0}>{t('recapNpcView')}</button>
           </div>
-          {generatingRecap && <div className="log-generating">KI generiert…</div>}
+          {generatingRecap && <div className="log-generating">{t('combatGenerate')}</div>}
         </div>
       </aside>
 
@@ -81,7 +81,7 @@ export default function SessionsView({
                   <button type="button" className="log-btn log-btn--danger" onClick={onDeleteSession}>{t('delete')}</button>
                 )}
                 <button type="button" className="log-btn log-btn--primary" onClick={handleSave} disabled={savingSession}>
-                  {savingSession ? 'Speichere…' : 'Speichern'}
+                  {savingSession ? t('saving') : t('save')}
                 </button>
               </div>
             </div>
@@ -132,8 +132,7 @@ export default function SessionsView({
           </div>
         ) : (
           <div className="log-placeholder">
-            <div className="log-placeholder-icon">📋</div>
-            <p>Wähle eine Session aus oder erstelle eine neue.</p>
+            <p>{t('pickSession')}</p>
           </div>
         )}
       </main>

@@ -6,13 +6,13 @@ import { useT } from '../hooks/useT.js';
 import '../styles/chat.css';
 
 const QUICK_PROMPTS = [
-  { icon: '🎭', label: 'Szene', prompt: 'Beschreibe die aktuelle Szene atmosphärisch für die Spieler.' },
-  { icon: '🗣️', label: 'NPC', prompt: 'Lass den wichtigsten NPC der aktuellen Szene sprechen.' },
-  { icon: '⚡', label: 'Encounter', prompt: 'Erstelle einen spannenden Zufallsencounter passend zur aktuellen Szene.' },
-  { icon: '💡', label: 'Hint', prompt: 'Gib einen subtilen Hinweis für die Spieler auf den nächsten Handlungsstrang.' },
-  { icon: '📝', label: 'Zusammenfassung', prompt: 'Fasse die bisherigen Ereignisse kurz zusammen.' },
-  { icon: '🏠', label: 'Ort', prompt: 'Beschreibe den aktuellen Ort detailliert mit Atmosphäre und wichtigen Details.' },
-  { icon: '⚔️', label: 'Gegner', prompt: 'Erstelle einen interessanten Gegner passend zum aktuellen Spiellevel.' },
+  { label: 'Szene', prompt: 'Beschreibe die aktuelle Szene atmosphärisch für die Spieler.' },
+  { label: 'NPC', prompt: 'Lass den wichtigsten NPC der aktuellen Szene sprechen.' },
+  { label: 'Encounter', prompt: 'Erstelle einen spannenden Zufallsencounter passend zur aktuellen Szene.' },
+  { label: 'Hint', prompt: 'Gib einen subtilen Hinweis für die Spieler auf den nächsten Handlungsstrang.' },
+  { label: 'Zusammenfassung', prompt: 'Fasse die bisherigen Ereignisse kurz zusammen.' },
+  { label: 'Ort', prompt: 'Beschreibe den aktuellen Ort detailliert mit Atmosphäre und wichtigen Details.' },
+  { label: 'Gegner', prompt: 'Erstelle einen interessanten Gegner passend zum aktuellen Spiellevel.' },
 ];
 
 function formatTimestamp(timestamp) {
@@ -100,7 +100,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
           onClick={onToggle}
           aria-label={collapsed ? 'Chat-Panel öffnen' : 'Chat-Panel schließen'}
         >
-          {collapsed ? '⮜ Chat öffnen' : '⮞ Chat einklappen'}
+          {collapsed ? 'Chat öffnen' : 'Chat einklappen'}
         </button>
         {!collapsed && (
           <>
@@ -109,10 +109,10 @@ export default function ChatPanel({ collapsed, onToggle }) {
               {contextInfo && (
                 <div className="chat-context-indicator" title="Aktiver KI-Kontext">
                   {[
-                    contextInfo.rulesLoaded && '📖 Regelwerk',
-                    `👥 ${contextInfo.characters?.length ?? 0} Chars`,
-                    `⚔️ ${contextInfo.npcs?.length ?? 0} NPCs`,
-                    contextInfo.currentScene && `🎭 ${contextInfo.currentScene.title}`,
+                    contextInfo.rulesLoaded && 'Regelwerk',
+                    `${contextInfo.characters?.length ?? 0} Chars`,
+                    `${contextInfo.npcs?.length ?? 0} NPCs`,
+                    contextInfo.currentScene && `${contextInfo.currentScene.title}`,
                   ].filter(Boolean).join(' · ')}
                 </div>
               )}
@@ -123,7 +123,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
               onClick={() => setChangelogOpen(true)}
               title="Änderungsprotokoll anzeigen"
             >
-              📋
+
             </button>
           </>
         )}
@@ -197,7 +197,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
                 disabled={loading}
                 title={qp.prompt}
               >
-                {qp.icon} {qp.label}
+                {qp.label}
               </button>
             ))}
           </div>
@@ -231,7 +231,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
             </div>
 
             {error && <div className="chat-error-banner">Fehler: {error}</div>}
-            <div className="chat-hint">Enter = Senden · Shift+Enter = Neue Zeile</div>
+            <div className="chat-hint">{t('chatInputHint')}</div>
           </form>
         </div>
       )}

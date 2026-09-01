@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
-import SafeMarkdown from './SafeMarkdown.jsx';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
 import PrepView from './PrepView.jsx';
@@ -13,21 +12,18 @@ export default function LogTab() {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('sessions');
 
-  // Prep state
   const [prepSession, setPrepSession] = useState(null);
   const [prepQuests, setPrepQuests] = useState([]);
   const [prepHooks, setPrepHooks] = useState([]);
   const [prepNextScene, setPrepNextScene] = useState(null);
   const [prepNotes, setPrepNotes] = useState([]);
 
-  // Sessions state
   const [sessions, setSessions] = useState([]);
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const [sessionEdit, setSessionEdit] = useState(null);
   const [savingSession, setSavingSession] = useState(false);
   const [generatingRecap, setGeneratingRecap] = useState(false);
 
-  // Notes state
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState(['Allgemein']);
   const [activeFolder, setActiveFolder] = useState(null);
@@ -44,7 +40,7 @@ export default function LogTab() {
     try {
       const s = await ipc.invoke('sessions:getAll').catch(() => []);
       setSessions(s || []);
-    } catch {}
+    } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
   const loadNotes = useCallback(async () => {
@@ -55,11 +51,11 @@ export default function LogTab() {
       if (noteSearch.trim()) filters.search = noteSearch.trim();
       const n = await ipc.invoke('notes:getAll', filters).catch(() => []);
       setNotes(n || []);
-      // Extract unique folders
+      // Ordnerliste immer aus allen Notizen bilden, nicht aus der gefilterten Auswahl
       const allNotes = await ipc.invoke('notes:getAll', {}).catch(() => []);
       const uniqueFolders = [...new Set((allNotes || []).map(n => n.folder || 'Allgemein'))];
       setFolders(uniqueFolders.length > 0 ? uniqueFolders : ['Allgemein']);
-    } catch {}
+    } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc, activeFolder, noteSearch]);
 
   const loadPrepData = useCallback(async () => {
@@ -79,7 +75,7 @@ export default function LogTab() {
       const nextScene = (scenes || []).find(s => s.status === 'Geplant' || s.status === 'Aktiv') || null;
       setPrepNextScene(nextScene);
       setPrepNotes(notes || []);
-    } catch {}
+    } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
   useEffect(() => { loadSessions(); }, [loadSessions]);
@@ -102,14 +98,13 @@ export default function LogTab() {
 
   useEffect(() => {
     if (selectedSession) setSessionEdit({ ...selectedSession });
-  }, [selectedSessionId, sessions]);
+  }, [selectedSessionId, sessions, selectedSession]);
 
   useEffect(() => {
     if (selectedNote) setNoteEdit({ ...selectedNote });
-  }, [selectedNoteId, notes]);
+  }, [selectedNoteId, notes, selectedNote]);
 
-  // Sessions handlers
-  const handleNewSession = () => {
+    const handleNewSession = () => {
     const nextNumber = sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1;
     setSelectedSessionId(null);
     setSessionEdit({
@@ -142,9 +137,9 @@ export default function LogTab() {
   const handleDeleteSession = async () => {
     if (!selectedSessionId || !ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Session löschen',
-      message: 'Session wirklich löschen?',
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteSession'),
+      message: t('dialogDeleteSessionMsg'),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -171,8 +166,7 @@ export default function LogTab() {
     }
   };
 
-  // Notes handlers
-  const handleNewNote = () => {
+    const handleNewNote = () => {
     setSelectedNoteId(null);
     setNoteEdit({
       title: '',
@@ -212,9 +206,9 @@ export default function LogTab() {
   const handleDeleteNote = async () => {
     if (!selectedNoteId || !ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Notiz löschen',
-      message: 'Notiz wirklich löschen?',
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteNote'),
+      message: t('dialogDeleteNoteMsg'),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -226,9 +220,9 @@ export default function LogTab() {
 
   const handleNewFolder = async () => {
     const name = await promptDialog({
-      title: 'Neuer Ordner',
-      label: 'Ordnername',
-      confirmLabel: 'Erstellen',
+      title: t('noteNewFolder'),
+      label: t('noteFolderName'),
+      confirmLabel: t('create'),
     });
     if (!name?.trim()) return;
     setFolders(prev => [...new Set([...prev, name.trim()])]);
@@ -238,7 +232,7 @@ export default function LogTab() {
   return (
     <section className="tab-page log-tab">
       <header className="log-header">
-        <h1 className="tab-page-title">📝 Log & Notizen</h1>
+        <h1 className="tab-page-title">Log & Notizen</h1>
         <div className="log-subtabs">
           <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>{t('tabSessions')}</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>{t('tabNotes')}</button>

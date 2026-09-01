@@ -3,18 +3,6 @@ import { swallow } from '../hooks/useSwallowError.js';
 import { useT } from '../hooks/useT.js';
 import '../styles/search.css';
 
-const TYPE_ICONS = {
-  characters: '👤',
-  npcs: '⚔️',
-  story_scenes: '📖',
-  plot_hooks: '🪝',
-  locations: '🗺️',
-  sessions: '🗓️',
-  notes: '📝',
-  quests: '🗡️',
-  factions: '🏛️',
-};
-
 const TYPE_TABS = {
   characters: 'characters',
   npcs: 'enemies',
@@ -103,7 +91,6 @@ export default function SearchModal({ open, onClose, onNavigate }) {
     <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Volltextsuche">
       <div className="search-modal">
         <div className="search-modal-input-row">
-          <span className="search-modal-icon">🔍</span>
           <input
             ref={inputRef}
             type="text"
@@ -134,7 +121,6 @@ export default function SearchModal({ open, onClose, onNavigate }) {
               onClick={() => selectResult(r)}
               onMouseEnter={() => setActiveIndex(idx)}
             >
-              <span className="search-modal-result-icon">{TYPE_ICONS[r.type] || '📄'}</span>
               <span className="search-modal-result-body">
                 <span className="search-modal-result-title">{r.title || '(ohne Titel)'}</span>
                 <span className="search-modal-result-meta">{r.typeLabel}</span>
@@ -148,8 +134,8 @@ export default function SearchModal({ open, onClose, onNavigate }) {
 
         <div className="search-modal-footer">
           <span>↑↓ Navigieren</span>
-          <span>Enter Öffnen</span>
-          <span>Esc Schließen</span>
+          <span>{t('searchHintOpen')}</span>
+          <span>{t('searchHintClose')}</span>
         </div>
       </div>
     </div>

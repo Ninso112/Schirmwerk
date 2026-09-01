@@ -6,6 +6,7 @@ import Database from 'better-sqlite3';
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { app } from 'electron';
+import { sanitizeName } from '../filemanager.js';
 
 let db = null;
 let activeCampaign = 'default';
@@ -186,6 +187,21 @@ CREATE TABLE IF NOT EXISTS factions (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT DEFAULT 'Ausrüstung',
+  rarity TEXT DEFAULT 'Gewöhnlich',
+  description TEXT DEFAULT '',
+  effect TEXT DEFAULT '',
+  value TEXT DEFAULT '',
+  quantity INTEGER DEFAULT 1,
+  location_id INTEGER,
+  notes TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS combat_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   state TEXT NOT NULL,
@@ -194,8 +210,18 @@ CREATE TABLE IF NOT EXISTS combat_state (
 `;
 
 export function initDatabase(campaignName = 'default') {
-  const campaignDir = path.join(app.getPath('userData'), 'kampagnen', campaignName);
+  // Der Name landet direkt in einem Pfad und in mkdirSync. Hier zu prüfen
+  // statt nur am IPC-Rand, damit kein Aufrufer die Prüfung umgehen kann.
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+  const campaignDir = path.join(app.getPath('userData'), 'kampagnen', safeName);
   mkdirSync(campaignDir, { recursive: true });
+
+  // Eine noch offene DB zuerst schließen, sonst bleibt das Handle
+  // (inklusive WAL-Dateien) bis zum Prozessende offen.
+  if (db) {
+    try { db.close(); } catch { /* bereits geschlossen */ }
+    db = null;
+  }
 
   const dbPath = path.join(campaignDir, 'kampagne.db');
   db = new Database(dbPath);
@@ -212,10 +238,10 @@ export function initDatabase(campaignName = 'default') {
     db.prepare(stmt).run();
   }
 
-  // FTS5-Setup: Volltext-Suche ueber externe Inhalts-Tabellen.
-  // Wir nutzen FTS5 mit content='characters' (und analog fuer andere
+  // FTS5-Setup: Volltext-Suche über externe Inhalts-Tabellen.
+  // Wir nutzen FTS5 mit content='characters' (und analog für andere
   // Tabellen), das die Indizierung in einem separaten Index-Speicher
-  // haelt. Trigger synchronisieren bei INSERT/UPDATE/DELETE.
+  // hält. Trigger synchronisieren bei INSERT/UPDATE/DELETE.
   setupFts();
 
   // Migrationen
@@ -227,13 +253,13 @@ export function initDatabase(campaignName = 'default') {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
   }
 
-  activeCampaign = campaignName;
+  activeCampaign = safeName;
   return db;
 }
 
 /**
  * Erstellt die FTS5-Indizes und Trigger. Bestehende Daten werden
- * einmalig indiziert. Bei spaeteren Aenderungen synchronisieren die
+ * einmalig indiziert. Bei späteren Änderungen synchronisieren die
  * Trigger automatisch.
  */
 function setupFts() {
@@ -263,6 +289,11 @@ function setupFts() {
       name: 'notes_fts',
       table: 'notes',
       cols: ['title', 'content', 'folder'],
+    },
+    {
+      name: 'items_fts',
+      table: 'items',
+      cols: ['name', 'description', 'effect', 'notes'],
     },
     {
       name: 'quests_fts',
@@ -313,10 +344,6 @@ export function closeDatabase() {
   db = null;
 }
 
-// ---------------------------------------------------------------------------
-// JSON helpers
-// ---------------------------------------------------------------------------
-
 export function parseJsonFields(row, jsonFields) {
   if (!row || !jsonFields || jsonFields.length === 0) return row;
   const result = { ...row };
@@ -345,13 +372,9 @@ export function stringifyJsonFields(data, jsonFields) {
   return result;
 }
 
-// ---------------------------------------------------------------------------
-// SQL-Whitelist
-// ---------------------------------------------------------------------------
-
 const ALLOWED_TABLES = new Set([
   'characters', 'npcs', 'story_scenes', 'plot_hooks', 'locations',
-  'sessions', 'notes', 'quests', 'factions',
+  'sessions', 'notes', 'quests', 'factions', 'items',
 ]);
 
 const ALLOWED_WHERE_COLUMNS = {
@@ -364,6 +387,7 @@ const ALLOWED_WHERE_COLUMNS = {
   notes: new Set(['folder', 'title', 'content']),
   quests: new Set(['title', 'status', 'priority']),
   factions: new Set(['name', 'alignment', 'description']),
+  items: new Set(['name', 'category', 'rarity', 'description', 'location_id']),
 };
 
 export function assertTable(table) {
@@ -371,10 +395,6 @@ export function assertTable(table) {
     throw new Error(`Unbekannte Tabelle: ${table}`);
   }
 }
-
-// ---------------------------------------------------------------------------
-// Generische CRUD helpers
-// ---------------------------------------------------------------------------
 
 // Erlaubte ORDER-BY-Klauseln je Tabelle (Whitelist, verhindert SQL-Injection).
 const ALLOWED_ORDER_COLUMNS = {
@@ -387,7 +407,25 @@ const ALLOWED_ORDER_COLUMNS = {
   notes: new Set(['title', 'updated_at', 'created_at']),
   quests: new Set(['title', 'priority', 'created_at']),
   factions: new Set(['name', 'created_at']),
+  items: new Set(['name', 'category', 'rarity', 'created_at', 'updated_at']),
 };
+
+// Spalten, die nicht alphabetisch sortiert werden duerfen. 'Kritisch' <
+// 'Niedrig' < 'Normal' im Textvergleich — eine Prioritäts-Sortierung
+// hätte die kritischen Quests also ans Ende gestellt. Die Ausdrücke
+// stammen ausschließlich aus dieser Whitelist, nie aus Aufruferdaten.
+const ORDER_EXPRESSIONS = {
+  items: {
+    rarity: `CASE rarity WHEN 'Einzigartig' THEN 3 WHEN 'Selten' THEN 2 WHEN 'Ungewöhnlich' THEN 1 ELSE 0 END`,
+  },
+  quests: {
+    priority: `CASE priority WHEN 'Kritisch' THEN 3 WHEN 'Normal' THEN 2 WHEN 'Niedrig' THEN 1 ELSE 0 END`,
+  },
+};
+
+function orderExpression(table, column) {
+  return ORDER_EXPRESSIONS[table]?.[column] ?? column;
+}
 
 /**
  * @param {string} table
@@ -411,7 +449,7 @@ export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
   if (keys.length > 0) {
     const conditions = keys.map((k) => {
       if (k === 'search') {
-        // search: LIKE ueber alle erlaubten Textspalten der Tabelle
+        // search: LIKE über alle erlaubten Textspalten der Tabelle
         const textCols = Array.from(allowedCols).filter((c) => c !== 'search');
         if (textCols.length === 0) {
           throw new Error(`search fuer Tabelle "${table}" nicht unterstuetzt.`);
@@ -434,10 +472,10 @@ export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
 
   if (options.orderBy && allowedOrder.has(options.orderBy)) {
     const dir = options.orderDir === 'DESC' ? 'DESC' : 'ASC';
-    sql += ` ORDER BY ${options.orderBy} ${dir}`;
+    sql += ` ORDER BY ${orderExpression(table, options.orderBy)} ${dir}`;
     if (options.orderBy2 && allowedOrder.has(options.orderBy2)) {
       const dir2 = options.orderDir2 === 'DESC' ? 'DESC' : 'ASC';
-      sql += `, ${options.orderBy2} ${dir2}`;
+      sql += `, ${orderExpression(table, options.orderBy2)} ${dir2}`;
     }
   }
 
@@ -527,10 +565,6 @@ export function dbDelete(table, id, entityType = null) {
 
   writeChangelog(entityType, id, 'delete', oldValue, null);
 }
-
-// ---------------------------------------------------------------------------
-// Changelog helper
-// ---------------------------------------------------------------------------
 
 export function writeChangelog(entityType, entityId, action, oldValue, newValue) {
   if (!entityType) return;

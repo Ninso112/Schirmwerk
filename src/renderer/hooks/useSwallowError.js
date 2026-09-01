@@ -12,7 +12,6 @@ export async function swallow(fn, fallback) {
   try {
     return await fn();
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.warn('[swallow]', err?.message || String(err));
     return fallback;
   }

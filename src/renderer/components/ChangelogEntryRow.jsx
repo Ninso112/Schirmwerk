@@ -5,8 +5,8 @@ import { useT } from '../hooks/useT.js';
 
 const STATUS_TEXTS = {
   pending: '…',
-  done: '✓ Rückgängig',
-  error: '✕ Fehler',
+  done: 'Rückgängig',
+  error: 'Fehler',
   default: '↩ Rückgängig',
 };
 

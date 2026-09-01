@@ -110,3 +110,23 @@ describe('rollSkillCheck', () => {
     expect(r.kind).toMatch(/^(criticalSuccess|criticalFailure|success|failure)$/);
   });
 });
+
+describe('rollFormula – Schutzgrenzen', () => {
+  it('lehnt absurd viele Würfel ab, statt zu blockieren', () => {
+    expect(() => rollFormula('9999999W6')).toThrow(/Zu viele Würfel/);
+  });
+
+  it('zählt Würfel über mehrere Terme zusammen', () => {
+    expect(() => rollFormula('600W6+600W6')).toThrow(/Zu viele Würfel/);
+  });
+
+  it('erlaubt normale Formeln weiterhin', () => {
+    const r = rollFormula('3W6+5');
+    expect(r.results).toHaveLength(3);
+    expect(r.modifier).toBe(5);
+  });
+
+  it('lehnt zu große Würfel ab', () => {
+    expect(() => rollFormula('1W99999')).toThrow(/Würfelgröße zu groß/);
+  });
+});

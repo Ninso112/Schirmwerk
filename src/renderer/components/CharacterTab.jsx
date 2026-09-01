@@ -3,12 +3,11 @@ import { useT } from '../hooks/useT.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
+import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import '../styles/characters.css';
 
-const SKILL_CATEGORIES = ['Wissen', 'Soziales', 'Handeln'];
-
 function emptySkills() {
-  return { Wissen: {}, Soziales: {}, Handeln: {} };
+  return Object.fromEntries(SKILL_CATEGORIES.map((cat) => [cat, {}]));
 }
 
 function emptyCharacter() {
@@ -33,6 +32,10 @@ function parseCharacter(char) {
     try { skills = JSON.parse(skills); } catch { skills = emptySkills(); }
   }
   if (!skills || typeof skills !== 'object') skills = emptySkills();
+  // Kopieren, bevor fehlende Kategorien ergänzt werden: bei einem bereits
+  // geparsten Charakter zeigt skills sonst auf das Objekt im State der
+  // Elternkomponente und würde direkt mutiert.
+  skills = { ...skills };
   SKILL_CATEGORIES.forEach((cat) => {
     if (!skills[cat] || typeof skills[cat] !== 'object') skills[cat] = {};
   });
@@ -75,7 +78,7 @@ function topSkills(skills, count = 3) {
   return entries.slice(0, count);
 }
 
-// ---- Character Card ----
+// Charakter-Karte in der Übersicht
 
 const CharacterCard = memo(function CharacterCard({ char, onClick }) {
   const parsed = useMemo(() => parseCharacter(char), [char]);
@@ -114,14 +117,15 @@ const CharacterCard = memo(function CharacterCard({ char, onClick }) {
   );
 });
 
-// ---- Character Overview ----
+// Übersicht aller Charaktere
 
 function CharacterOverview({ characters, onSelect, onNew }) {
+  const t = useT();
   return (
     <section className="tab-page">
       <header className="tab-page-header">
         <div className="char-header-row">
-          <h1 className="tab-page-title">Charaktere</h1>
+          <h1 className="tab-page-title">{t('tabCharacters')}</h1>
           <button className="char-btn char-btn--primary" onClick={onNew}>
             + Neuer Charakter
           </button>
@@ -143,9 +147,9 @@ function CharacterOverview({ characters, onSelect, onNew }) {
   );
 }
 
-// ---- HP Controls ----
-
 function HpControls({ current, max, onChange }) {
+  const t = useT();
+
   function adjust(field, delta) {
     if (field === 'current') {
       const next = Math.max(0, Math.min(current + delta, max));
@@ -160,7 +164,7 @@ function HpControls({ current, max, onChange }) {
   return (
     <div className="char-hp-controls">
       <div className="char-hp-field">
-        <span className="char-hp-label">Aktuell</span>
+        <span className="char-hp-label">{t('current')}</span>
         <div className="char-hp-input-row">
           <button className="char-stepper-btn" onClick={() => adjust('current', -1)} disabled={current <= 0}>−</button>
           <input
@@ -179,7 +183,7 @@ function HpControls({ current, max, onChange }) {
       </div>
       <div className="char-hp-divider">/</div>
       <div className="char-hp-field">
-        <span className="char-hp-label">Maximum</span>
+        <span className="char-hp-label">{t('maximum')}</span>
         <div className="char-hp-input-row">
           <button className="char-stepper-btn" onClick={() => adjust('max', -1)} disabled={max <= 0}>−</button>
           <input
@@ -199,8 +203,6 @@ function HpControls({ current, max, onChange }) {
     </div>
   );
 }
-
-// ---- Skill Category ----
 
 function SkillCategory({ category, skills, onChange }) {
   const t = useT();
@@ -313,7 +315,7 @@ function InventorySection({ inventory, onChange }) {
   );
 }
 
-// ---- Character Sheet (Detail View) ----
+// Charakterbogen
 
 function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
   const t = useT();
@@ -364,15 +366,15 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
   const handleDelete = useCallback(async () => {
     const ok = await confirmDialog({
-      title: 'Charakter löschen',
-      message: `Charakter "${form.name}" wirklich löschen?`,
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteCharacter'),
+      message: t('dialogDeleteCharacterMsg', { name: form.name }),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
     await onDelete(form.id);
     onBack();
-  }, [form.id, form.name, onDelete, onBack]);
+  }, [form.id, form.name, onDelete, onBack, t]);
 
   const hpPct = form.hp_max > 0 ? Math.round((form.hp_current / form.hp_max) * 100) : 0;
   const barClass = hpBarClass(form.hp_current, form.hp_max);
@@ -385,7 +387,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         </button>
         <div className="char-sheet-actions">
           <button className="char-btn char-btn--primary" onClick={handleSave} disabled={saving}>
-            {saving ? 'Speichern...' : 'Speichern'}
+            {saving ? t('saving') : t('save')}
           </button>
           <button className="char-btn" onClick={() => openPrintableHtml(exportCharacter(form))}>
             🖨 Drucken
@@ -398,12 +400,11 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         </div>
       </div>
 
-      {/* Grunddaten */}
       <div className="char-sheet-section">
-        <div className="char-sheet-section-title">Grunddaten</div>
+        <div className="char-sheet-section-title">{t('npcSectionBasics')}</div>
         <div className="char-sheet-fields">
           <div className="char-field">
-            <label className="char-label">Name *</label>
+            <label className="char-label">{t('factionName')}</label>
             <input
               type="text"
               className="char-input"
@@ -414,7 +415,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
             />
           </div>
           <div className="char-field">
-            <label className="char-label">Alter</label>
+            <label className="char-label">{t('charAgeLabel')}</label>
             <input
               type="number"
               className="char-input"
@@ -425,7 +426,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
             />
           </div>
           <div className="char-field char-field--wide">
-            <label className="char-label">Beruf</label>
+            <label className="char-label">{t('charProfessionLabel')}</label>
             <input
               type="text"
               className="char-input"
@@ -435,7 +436,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
             />
           </div>
           <div className="char-field char-field--full">
-            <label className="char-label">Hintergrundgeschichte</label>
+            <label className="char-label">{t('charBackstory')}</label>
             <textarea
               className="char-textarea"
               value={form.background}
@@ -447,7 +448,6 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         </div>
       </div>
 
-      {/* LP */}
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('lifePoints')}</div>
         <div className="char-hp-bar-wrapper char-hp-bar-wrapper--spaced">
@@ -466,7 +466,6 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         />
       </div>
 
-      {/* Skills */}
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('skills')}</div>
         <div className="char-skills-grid">
@@ -490,7 +489,6 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         />
       </div>
 
-      {/* Notizen */}
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('notes')}</div>
         <textarea
@@ -504,8 +502,6 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
     </div>
   );
 }
-
-// ---- Root Component ----
 
 export default function CharacterTab() {
   const t = useT();
@@ -538,7 +534,7 @@ export default function CharacterTab() {
   if (loading) {
     return (
       <section className="tab-page">
-        <div className="tab-page-placeholder">Lade Charaktere...</div>
+        <div className="tab-page-placeholder">{t('charLoading')}</div>
       </section>
     );
   }

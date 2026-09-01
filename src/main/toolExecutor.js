@@ -7,9 +7,18 @@ import {
   getAllSessions, createSession,
   createNote,
   updateLocation,
+  getAllItems,
 } from './database.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
-import { SCENE_STATUS, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES } from '../shared/constants.js';
+import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES } from '../shared/constants.js';
+
+// Felder, die das LLM per update_npc ändern darf. Bewusst ohne id,
+// created_at, updated_at und location_id (letzteres gehört zu
+// link_npc_to_location, damit beide Seiten der Verknüpfung stimmen).
+const NPC_UPDATABLE_FIELDS = Object.freeze([
+  'role', 'description', 'motivation', 'disposition', 'faction',
+  'category', 'hp_current', 'hp_max', 'skills', 'attacks', 'specials', 'notes',
+]);
 
 // Charakter nach Name suchen (case-insensitive)
 function findCharacterByName(name) {
@@ -81,6 +90,16 @@ export function executeTool(toolName, toolArgs = {}) {
         return scenes.map(s => `Akt ${s.act}/Kap ${s.chapter}: [${s.status}] ${s.title}`).join('\n');
       }
 
+      case 'read_all_items': {
+        const items = getAllItems();
+        if (!items.length) return 'Keine Gegenstände vorhanden.';
+        return items.map((i) => {
+          const menge = i.quantity > 1 ? ` (${i.quantity}x)` : '';
+          const wirkung = i.effect ? ` — ${i.effect}` : '';
+          return `${i.name}${menge} [${i.category}, ${i.rarity}]${wirkung}`;
+        }).join('\n');
+      }
+
       case 'roll_dice': {
         const result = rollFormula(toolArgs.formula);
         const details = result.results.map(r => `W${r.sides}→${r.roll}`).join(', ');
@@ -147,8 +166,15 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'update_character_hp': {
         const char = findCharacterByName(toolArgs.name);
-        if (!char) return `Charakter "${toolArgs.name}" nicht gefunden.`;
-        const newHp = Math.max(0, char.hp_current + toolArgs.change);
+        if (!char) return toolError(toolName, 'NOT_FOUND', `Charakter "${toolArgs.name}" nicht gefunden.`);
+        // Number(): das LLM liefert die Änderung oft als String ("-3").
+        // Ohne Umwandlung würde '+' zu String-Konkatenation werden und
+        // aus 10 und "5" die LP-Zahl 105 machen.
+        const change = Number(toolArgs.change);
+        if (!Number.isFinite(change)) {
+          return toolError(toolName, 'INVALID_ARGS', `"change" muss eine Zahl sein, war: ${JSON.stringify(toolArgs.change)}`);
+        }
+        const newHp = Math.max(0, Math.min(char.hp_max, char.hp_current + change));
         updateCharacter(char.id, { hp_current: newHp });
         return `${char.name}: LP ${char.hp_current} → ${newHp} (von max. ${char.hp_max}).`;
       }
@@ -213,9 +239,20 @@ export function executeTool(toolName, toolArgs = {}) {
 
       case 'update_npc': {
         const npc = findNpcByName(toolArgs.name);
-        if (!npc) return `NPC "${toolArgs.name}" nicht gefunden.`;
-        updateNpc(npc.id, toolArgs.fields);
-        return `NPC "${toolArgs.name}" aktualisiert.`;
+        if (!npc) return toolError(toolName, 'NOT_FOUND', `NPC "${toolArgs.name}" nicht gefunden.`);
+        // Nur inhaltliche Felder zulassen. Vorher ging toolArgs.fields
+        // ungefiltert in das UPDATE — das LLM konnte damit id, created_at
+        // oder location_id überschreiben.
+        const fields = toolArgs.fields && typeof toolArgs.fields === 'object' ? toolArgs.fields : {};
+        const patch = {};
+        for (const key of NPC_UPDATABLE_FIELDS) {
+          if (key in fields) patch[key] = fields[key];
+        }
+        if (Object.keys(patch).length === 0) {
+          return toolError(toolName, 'INVALID_ARGS', `Keine änderbaren Felder angegeben. Erlaubt: ${NPC_UPDATABLE_FIELDS.join(', ')}`);
+        }
+        updateNpc(npc.id, patch);
+        return `NPC "${toolArgs.name}" aktualisiert (${Object.keys(patch).join(', ')}).`;
       }
 
       case 'delete_npc': {
@@ -244,7 +281,12 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'update_scene_status': {
         const db = getDb();
         const scene = db.prepare(`SELECT * FROM story_scenes WHERE lower(title) = lower(?) LIMIT 1`).get(toolArgs.title);
-        if (!scene) return `Szene "${toolArgs.title}" nicht gefunden.`;
+        if (!scene) return toolError(toolName, 'NOT_FOUND', `Szene "${toolArgs.title}" nicht gefunden.`);
+        // Status gegen die bekannten Werte prüfen, sonst schreibt das LLM
+        // einen Freitext-Status, den die Filter der UI nicht mehr finden.
+        if (!SCENE_STATUSES.includes(toolArgs.status)) {
+          return toolError(toolName, 'INVALID_ARGS', `Unbekannter Status "${toolArgs.status}". Erlaubt: ${SCENE_STATUSES.join(', ')}`);
+        }
         db.prepare(`UPDATE story_scenes SET status = ?, updated_at = datetime('now') WHERE id = ?`).run(toolArgs.status, scene.id);
         return `Status von Szene "${toolArgs.title}" auf "${toolArgs.status}" gesetzt.`;
       }
@@ -314,11 +356,11 @@ export function executeTool(toolName, toolArgs = {}) {
         if (!npc) return `NPC "${toolArgs.npc_name}" nicht gefunden.`;
         const loc = db.prepare(`SELECT * FROM locations WHERE lower(name) = lower(?) LIMIT 1`).get(toolArgs.location_name);
         if (!loc) return `Ort "${toolArgs.location_name}" nicht gefunden.`;
-        // Update NPC's location_id
+        // Ort am NPC setzen
         db.prepare(`UPDATE npcs SET location_id = ? WHERE id = ?`).run(loc.id, npc.id);
-        // Update location's linked_npc_ids
+        // und den NPC in die Liste des Orts aufnehmen
         let linkedIds = [];
-        try { linkedIds = JSON.parse(loc.linked_npc_ids || '[]'); } catch {}
+        try { linkedIds = JSON.parse(loc.linked_npc_ids || '[]'); } catch { /* kaputtes JSON: mit leerer Liste weitermachen */ }
         if (!linkedIds.includes(npc.id)) {
           linkedIds.push(npc.id);
           updateLocation(loc.id, { linked_npc_ids: linkedIds });
@@ -327,9 +369,12 @@ export function executeTool(toolName, toolArgs = {}) {
       }
 
       case 'generate_recap': {
+        // getAllSessions() liefert absteigend (neueste zuerst), deshalb
+        // slice vom Anfang. Vorher stand hier slice(-n), was zusammen mit
+        // der jetzt definierten Sortierung die ältesten Sitzungen gezogen hätte.
         const sessions = getAllSessions();
-        const maxSessions = toolArgs.max_sessions || 5;
-        const recentSessions = sessions.slice(-maxSessions);
+        const maxSessions = Number(toolArgs.max_sessions) > 0 ? Number(toolArgs.max_sessions) : 5;
+        const recentSessions = sessions.slice(0, maxSessions);
         if (!recentSessions.length) return 'Noch keine Sessions vorhanden.';
         const style = toolArgs.style || 'Neutral';
         const summaries = recentSessions.map(s => `Session ${s.session_number || '?'} (${s.date || 'unbekannt'}): ${s.summary || 'keine Zusammenfassung'}`).join('\n');

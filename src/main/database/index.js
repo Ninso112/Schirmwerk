@@ -51,7 +51,12 @@ export {
   getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
 } from './factions.js';
 
+export {
+  getAllItems, getItemById, createItem, updateItem, deleteItem,
+} from './items.js';
+
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';
 export { globalSearch } from './search.js';
 export { buildContext } from './context.js';
+export { listChangelog, undoChangelogEntry, getTableForEntity } from './changelog.js';

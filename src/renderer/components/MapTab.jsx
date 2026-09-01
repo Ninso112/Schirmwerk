@@ -12,7 +12,6 @@ export default function MapTab() {
   const [markers, setMarkers] = useState([]);
   const [selectedMarker, setSelectedMarker] = useState(null);
 
-  // Locations state
   const [locations, setLocations] = useState([]);
   const [npcs, setNpcs] = useState([]);
   const [selectedLocationId, setSelectedLocationId] = useState(null);
@@ -32,7 +31,7 @@ export default function MapTab() {
       setNpcs(n || []);
       const withMarkers = (l || []).filter(loc => loc.marker_x != null && loc.marker_y != null);
       setMarkers(withMarkers);
-    } catch {}
+    } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -47,7 +46,7 @@ export default function MapTab() {
 
   useEffect(() => {
     if (selectedLocation) setLocationEdit({ ...selectedLocation });
-  }, [selectedLocationId, locations]);
+  }, [selectedLocationId, locations, selectedLocation]);
 
   const handleUploadMap = async () => {
     if (!ipc?.invoke) return;
@@ -59,7 +58,7 @@ export default function MapTab() {
       if (filePath) {
         setMapImage(`file://${filePath}`);
       }
-    } catch {}
+    } catch { /* Dialog abgebrochen oder Datei unlesbar: Karte unverändert lassen */ }
   };
 
   const handleNewLocation = () => {
@@ -86,9 +85,9 @@ export default function MapTab() {
   const handleDeleteLocation = async () => {
     if (!selectedLocationId || !ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Ort löschen',
-      message: 'Ort wirklich löschen?',
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteLocation'),
+      message: t('dialogDeleteLocationMsg'),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -108,10 +107,10 @@ export default function MapTab() {
   return (
     <section className="tab-page map-tab">
       <header className="map-header">
-        <h1 className="tab-page-title">🗺️ Karte</h1>
+        <h1 className="tab-page-title">Karte</h1>
         <div className="map-subtabs">
-          <button type="button" className={`map-subtab ${activeSubTab === 'map' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('map')}>🗺️ Karte</button>
-          <button type="button" className={`map-subtab ${activeSubTab === 'locations' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('locations')}>📍 Orte</button>
+          <button type="button" className={`map-subtab ${activeSubTab === 'map' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('map')}>Karte</button>
+          <button type="button" className={`map-subtab ${activeSubTab === 'locations' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('locations')}>Orte</button>
         </div>
       </header>
 

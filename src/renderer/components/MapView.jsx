@@ -4,6 +4,7 @@
 
 import React, { useRef, useState, useCallback } from 'react';
 import { promptDialog } from './ConfirmDialog.jsx';
+import { useT } from '../hooks/useT.js';
 
 export default function MapView({
   mapImage,
@@ -14,6 +15,7 @@ export default function MapView({
   ipc,
   reloadData,
 }) {
+  const t = useT();
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -51,9 +53,9 @@ export default function MapView({
     const x = ((e.clientX - rect.left - pan.x) / zoom) / (w / zoom);
     const y = ((e.clientY - rect.top - pan.y) / zoom) / (h / zoom);
     const locName = await promptDialog({
-      title: 'Neuer Marker',
-      label: 'Marker-Name (oder existierenden Ort auswählen)',
-      confirmLabel: 'Erstellen',
+      title: t('markerNew'),
+      label: t('markerNameLabel'),
+      confirmLabel: t('create'),
     });
     if (!locName?.trim()) return;
     if (ipc?.invoke) {
@@ -62,7 +64,7 @@ export default function MapView({
       setPlacingMarker(false);
       await reloadData?.();
     }
-  }, [placingMarker, pan, zoom, ipc, onMarkerCreated, reloadData]);
+  }, [placingMarker, pan, zoom, ipc, onMarkerCreated, reloadData, t]);
 
   return (
     <div className="map-canvas-wrap">
@@ -72,7 +74,7 @@ export default function MapView({
           className={`map-tool-btn ${placingMarker ? 'is-active' : ''}`}
           onClick={() => setPlacingMarker((p) => !p)}
         >
-          {placingMarker ? '❌ Abbrechen' : '📍 Marker setzen'}
+          {placingMarker ? 'Abbrechen' : 'Marker setzen'}
         </button>
         <button
           type="button"
@@ -82,7 +84,7 @@ export default function MapView({
           ⊙ Reset
         </button>
         <span className="map-zoom-label">Zoom: {Math.round(zoom * 100)}%</span>
-        {placingMarker && <span className="map-hint">Klicke auf die Karte um einen Marker zu setzen</span>}
+        {placingMarker && <span className="map-hint">{t('mapClickHint')}</span>}
       </div>
 
       <div
@@ -117,7 +119,7 @@ export default function MapView({
                 onClick={(e) => { e.stopPropagation(); onSelectMarker?.(selectedMarker?.id === marker.id ? null : marker); }}
                 title={marker.name}
               >
-                📍
+
                 {selectedMarker?.id === marker.id && (
                   <div className="map-marker-popup">
                     <div className="map-marker-name">{marker.name}</div>
@@ -129,8 +131,7 @@ export default function MapView({
           </div>
         ) : (
           <div className="map-empty">
-            <div className="map-empty-icon">🗺️</div>
-            <p>Noch keine Karte geladen.</p>
+            <p>{t('mapNoMap')}</p>
           </div>
         )}
       </div>

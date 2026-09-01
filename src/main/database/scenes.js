@@ -1,4 +1,4 @@
-import { getDb, writeChangelog, dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { getDb, writeChangelog, parseJsonFields, dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 const SCENE_JSON_FIELDS = ['linked_npc_ids'];
 

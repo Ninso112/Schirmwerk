@@ -1,9 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '../styles/settings.css';
 import { swallow } from '../hooks/useSwallowError.js';
-import { useLocale, SUPPORTED_LOCALES } from '../hooks/useLocale.js';
+import { useLocale } from '../hooks/useLocale.js';
 import { useT } from '../hooks/useT.js';
+import { confirmDialog } from './ConfirmDialog.jsx';
+import { CUSTOM_PROMPT_TEMPLATE, PROMPT_VARIABLES } from '../../shared/promptTemplate.js';
 import HotkeySettings from './HotkeySettings.jsx';
+
+// Die ids entsprechen den data-palette-Werten in themes.css.
+const PALETTES = [
+  { id: 'standard', label: 'Schirmwerk' },
+  { id: 'gruvbox', label: 'Gruvbox' },
+  { id: 'nord', label: 'Nord' },
+  { id: 'dracula', label: 'Dracula' },
+  { id: 'solarized', label: 'Solarized' },
+  { id: 'catppuccin', label: 'Catppuccin' },
+  { id: 'everforest', label: 'Everforest' },
+  { id: 'tokyonight', label: 'Tokyo Night' },
+];
 
 const MODEL_OPTIONS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
@@ -14,11 +28,9 @@ const MODEL_OPTIONS = [
   { value: 'mistralai/mistral-large', label: 'Mistral Large (Mistral)' },
 ];
 
-const DEFAULT_SYSTEM_PROMPT_HINT = `{{characters}} — Spielercharaktere
-{{npcs}} — NPCs
-{{current_scene}} — Aktive Szene
-{{location}} — Aktueller Ort
-{{rules}} — HTBAH-Regelwerk`;
+const DEFAULT_SYSTEM_PROMPT_HINT = PROMPT_VARIABLES
+  .map((v) => `${v.name} — ${v.description}`)
+  .join('\n');
 
 function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
@@ -50,6 +62,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 
   // Darstellung tab
   const [theme, setTheme] = useState('system');
+  const [palette, setPalette] = useState('standard');
   const [fontSize, setFontSize] = useState(13);
   const [backupInterval, setBackupInterval] = useState(30);
   const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
@@ -95,9 +108,10 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       // Load theme
       if (res?.ui) {
         setTheme(res.ui.theme || 'dark');
+        setPalette(res.ui.palette || 'standard');
         setFontSize(res.ui.fontSize || 13);
         setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
-        if (res.ui.hotkeys) setHotkeys({ ...hotkeys, ...res.ui.hotkeys });
+        if (res.ui.hotkeys) setHotkeys((prev) => ({ ...prev, ...res.ui.hotkeys }));
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -128,6 +142,20 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
     onThemeChange?.(next);
   }, [onThemeChange]);
 
+  // Die Palette wirkt sofort, damit man sie beim Durchklicken sieht;
+  // gespeichert wird sie erst mit den übrigen Einstellungen.
+  // Die Kacheln brauchen die aufgeloeste Helligkeit als eigenes Attribut:
+  // [data-palette][data-theme] muss auf demselben Element stehen, sonst
+  // zeigen sie in hellen Schemata ihre dunklen Werte.
+  const aktiveHelligkeit = typeof document !== 'undefined'
+    ? document.documentElement.getAttribute('data-theme') || 'dark'
+    : 'dark';
+
+  const handlePaletteChange = useCallback((next) => {
+    setPalette(next);
+    document.documentElement.setAttribute('data-palette', next);
+  }, []);
+
   // Apply font size
   useEffect(() => {
     document.documentElement.style.setProperty('--font-size-base', `${fontSize}px`);
@@ -151,7 +179,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         },
         systemPrompt: customSystemPrompt,
         useCustomPrompt,
-        ui: { theme, fontSize, hotkeys, backupIntervalMinutes: backupInterval },
+        ui: { theme, palette, fontSize, hotkeys, backupIntervalMinutes: backupInterval },
       };
 
       const res = await ipc.invoke('settings:set', payload);
@@ -167,14 +195,14 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
     } finally {
       setSaving(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, fontSize, apiBackend, ollamaEndpoint]);
+  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, apiBackend, ollamaEndpoint]);
 
   const handleReset = useCallback(async () => {
     if (!ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Einstellungen zurücksetzen',
+      title: t('dialogResetSettings'),
       message: 'Alle Einstellungen auf Standardwerte zurücksetzen? Bestehende API-Keys werden dabei nicht gelöscht.',
-      confirmLabel: 'Zurücksetzen',
+      confirmLabel: t('reset'),
       danger: true,
     });
     if (!ok) return;
@@ -190,9 +218,10 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       }
       if (res?.ui) {
         setTheme(res.ui.theme || 'system');
+        setPalette(res.ui.palette || 'standard');
         setFontSize(res.ui.fontSize || 13);
         setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
-        if (res.ui.hotkeys) setHotkeys({ ...hotkeys, ...res.ui.hotkeys });
+        if (res.ui.hotkeys) setHotkeys((prev) => ({ ...prev, ...res.ui.hotkeys }));
       }
       if (res?.systemPrompt !== undefined) {
         setCustomSystemPrompt(res.systemPrompt || '');
@@ -203,7 +232,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       const message = err instanceof Error ? err.message : String(err);
       setStatus(`Zurücksetzen fehlgeschlagen: ${message}`);
     }
-  }, [ipc]);
+  }, [ipc, t]);
 
   const handleLoadOllamaModels = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -266,7 +295,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
             <div className="settings-subtitle">{t('settingsSubtitle')}</div>
           </div>
           <button type="button" className="settings-close" onClick={onClose} aria-label={t('close')}>
-            ✕
+
           </button>
         </header>
 
@@ -303,7 +332,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         onChange={() => setApiBackend('openrouter')}
                         disabled={!canInteract || loading || saving}
                       />
-                      <span className="settings-theme-preview">☁️ {t('backendOpenRouter')}</span>
+                      <span className="settings-theme-preview">{t('backendOpenRouter')}</span>
                     </label>
                     <label className="settings-theme-option">
                       <input
@@ -314,14 +343,14 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         onChange={() => setApiBackend('ollama')}
                         disabled={!canInteract || loading || saving}
                       />
-                      <span className="settings-theme-preview">🦙 {t('backendOllama')}</span>
+                      <span className="settings-theme-preview">{t('backendOllama')}</span>
                     </label>
                   </div>
                 </div>
 
                 {apiBackend === 'ollama' && (
                   <div className="settings-field">
-                    <label className="settings-label" htmlFor="ollama-endpoint">Ollama-Endpunkt</label>
+                    <label className="settings-label" htmlFor="ollama-endpoint">{t('ollamaEndpointLabel')}</label>
                     <div className="settings-row">
                       <input
                         id="ollama-endpoint"
@@ -338,7 +367,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         onClick={handleLoadOllamaModels}
                         disabled={!canInteract || loading || saving || loadingOllamaModels}
                       >
-                        {loadingOllamaModels ? 'Lade…' : 'Modelle laden'}
+                        {loadingOllamaModels ? t('loading') : t('ollamaLoadModels')}
                       </button>
                     </div>
                     <div className="settings-help">Standard: http://localhost:11434 — Ollama muss laufen.</div>
@@ -368,7 +397,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         onClick={() => setShowApiKey((p) => !p)}
                         disabled={!canInteract || loading || saving}
                       >
-                        {showApiKey ? 'Verbergen' : 'Anzeigen'}
+                        {showApiKey ? t('apiKeyHide') : t('apiKeyShow')}
                       </button>
                     </div>
                     <div className="settings-help">
@@ -401,7 +430,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     )}
                   </select>
                   {apiBackend === 'ollama' && ollamaModels.length === 0 && (
-                    <div className="settings-help">Klicke auf "Modelle laden" um verfügbare Ollama-Modelle abzurufen.</div>
+                    <div className="settings-help">Klicke auf &quot;Modelle laden&quot; um verfügbare Ollama-Modelle abzurufen.</div>
                   )}
                 </div>
 
@@ -440,7 +469,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onChange={(e) => setMaxTokens(Math.max(1, Math.round(Number(e.target.value) || 1)))}
                     disabled={!canInteract || loading || saving}
                   />
-                  <div className="settings-help">Default: 4096</div>
+                  <div className="settings-help">{t('maxTokensHelp')}</div>
                 </div>
 
                 <div className="settings-actions">
@@ -450,7 +479,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onClick={handleTest}
                     disabled={!canInteract || loading || saving || testing}
                   >
-                    {testing ? 'Teste…' : 'Verbindung testen'}
+                    {testing ? t('testing') : t('testConnection')}
                   </button>
                   <button
                     type="button"
@@ -458,7 +487,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onClick={handleSave}
                     disabled={!canInteract || loading || saving}
                   >
-                    {saving ? 'Speichere…' : 'Speichern'}
+                    {saving ? t('saving') : t('save')}
                   </button>
                 </div>
 
@@ -513,11 +542,19 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 </div>
 
                 <div className="settings-field">
-                  <div className="settings-label">Verfügbare Variablen</div>
+                  <div className="settings-label">{t('promptVariables')}</div>
                   <pre className="settings-prompt-hint">{DEFAULT_SYSTEM_PROMPT_HINT}</pre>
                 </div>
 
                 <div className="settings-actions">
+                  <button
+                    type="button"
+                    className="settings-button settings-button--secondary"
+                    onClick={() => setCustomSystemPrompt(CUSTOM_PROMPT_TEMPLATE)}
+                    disabled={!useCustomPrompt}
+                  >
+                    Vorlage einfügen
+                  </button>
                   <button
                     type="button"
                     className="settings-button settings-button--secondary"
@@ -531,7 +568,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onClick={handleSave}
                     disabled={saving}
                   >
-                    {saving ? 'Speichere…' : 'Speichern'}
+                    {saving ? t('saving') : t('save')}
                   </button>
                 </div>
                 {status && <div className="settings-status">{status}</div>}
@@ -545,17 +582,41 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                   <div className="settings-theme-row">
                     <label className="settings-theme-option">
                       <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => handleThemeChange('dark')} />
-                      <span className="settings-theme-preview settings-theme-preview--dark">🌙 Dunkel</span>
+                      <span className="settings-theme-preview settings-theme-preview--dark">{t('themeDark')}</span>
                     </label>
                     <label className="settings-theme-option">
                       <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => handleThemeChange('light')} />
-                      <span className="settings-theme-preview settings-theme-preview--light">☀️ Hell</span>
+                      <span className="settings-theme-preview settings-theme-preview--light">{t('themeLight')}</span>
                     </label>
                     <label className="settings-theme-option">
                       <input type="radio" name="theme" value="system" checked={theme === 'system'} onChange={() => handleThemeChange('system')} />
-                      <span className="settings-theme-preview">🖥️ System</span>
+                      <span className="settings-theme-preview">{t('themeSystem')}</span>
                     </label>
                   </div>
+                </div>
+
+                <div className="settings-field">
+                  <label className="settings-label">{t('settingsPaletteLabel')}</label>
+                  <div className="settings-palette-grid">
+                    {PALETTES.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        data-palette={p.id}
+                        data-theme={aktiveHelligkeit}
+                        className={`settings-palette ${palette === p.id ? 'is-active' : ''}`}
+                        onClick={() => handlePaletteChange(p.id)}
+                      >
+                        <span className="settings-palette-swatches" aria-hidden="true">
+                          <span className="settings-palette-swatch settings-palette-swatch--bg" />
+                          <span className="settings-palette-swatch settings-palette-swatch--surface" />
+                          <span className="settings-palette-swatch settings-palette-swatch--accent" />
+                        </span>
+                        <span className="settings-palette-name">{p.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="settings-help">{t('settingsPaletteHelp')}</div>
                 </div>
 
                 <div className="settings-field">
@@ -567,7 +628,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 
                 <div className="settings-field">
                   <div className="settings-row settings-row--between">
-                    <label className="settings-label" htmlFor="backup-interval">Auto-Backup-Intervall (Minuten, 0 = aus)</label>
+                    <label className="settings-label" htmlFor="backup-interval">{t('backupInterval')}</label>
                     <span className="settings-value">{backupInterval} Min</span>
                   </div>
                   <input
@@ -607,7 +668,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onClick={handleSave}
                     disabled={saving}
                   >
-                    {saving ? 'Speichere…' : 'Speichern'}
+                    {saving ? t('saving') : t('save')}
                   </button>
                   <button
                     type="button"
@@ -635,13 +696,12 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 }
 
 function LanguageSwitcher() {
-  const { locale, setLocale, supported, t } = useLocale();
-  // Locale-Labels sind selbst uebersetzbar: "Deutsch" auf Deutsch,
+  const { locale, setLocale, supported } = useLocale();
+  // Locale-Labels sind selbst übersetzbar: "Deutsch" auf Deutsch,
   // "German" auf Englisch etc. Wir nutzen einen einfachen Mapping-
-  // Ansatz, der spaeter durch eine vollstaendige UI-Strings-Erweiterung
+  // Ansatz, der später durch eine vollständige UI-Strings-Erweiterung
   // ersetzt werden kann.
   const labels = { de: { de: 'Deutsch', en: 'German' }, en: { de: 'Englisch', en: 'English' } };
-  const label = labels[locale]?.[locale] || locale.toUpperCase();
   return (
     <div className="settings-theme-row" role="radiogroup" aria-label="Sprache">
       {supported.map((code) => (

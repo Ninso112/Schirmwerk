@@ -2,21 +2,22 @@ import React, { memo, useState, useCallback, useEffect } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useNpcs } from '../hooks/useDatabase.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import { NPC_CATEGORY, NPC_CATEGORIES, NPC_DISPOSITION, NPC_DISPOSITIONS } from '../../shared/constants.js';
+import { enumKey } from '../../shared/uiStrings.js';
 import '../styles/enemies.css';
 
-/* ─── Constants ─────────────────────────────────────────────────────────── */
-
-const CATEGORIES = ['Alle', 'Story-NPC', 'Gegner', 'Statist'];
-const DISPOSITIONS = ['Alle', 'Freundlich', 'Neutral', 'Feindlich', 'Unbekannt'];
+const ALL = 'Alle';
+const CATEGORY_FILTERS = [ALL, ...NPC_CATEGORIES];
+const DISPOSITION_FILTERS = [ALL, ...NPC_DISPOSITIONS];
 
 const EMPTY_NPC = {
   name: '',
   role: '',
   description: '',
   motivation: '',
-  disposition: 'Neutral',
+  disposition: NPC_DISPOSITION.NEUTRAL,
   faction: '',
-  category: 'Story-NPC',
+  category: NPC_CATEGORY.STORY,
   hp_current: 0,
   hp_max: 0,
   skills: {},
@@ -27,21 +28,18 @@ const EMPTY_NPC = {
   notes: '',
 };
 
-/* ─── Helpers ────────────────────────────────────────────────────────────── */
+const CATEGORY_CLASS = {
+  [NPC_CATEGORY.STORY]: 'category-story',
+  [NPC_CATEGORY.ENEMY]: 'category-gegner',
+  [NPC_CATEGORY.EXTRA]: 'category-statist',
+};
 
 function dispositionClass(d) {
-  if (!d) return '';
-  return 'disposition-' + d.toLowerCase();
+  return d ? `disposition-${d.toLowerCase()}` : '';
 }
 
 function categoryClass(c) {
-  if (!c) return '';
-  const map = {
-    'Story-NPC': 'category-story',
-    Gegner: 'category-gegner',
-    Statist: 'category-statist',
-  };
-  return map[c] || '';
+  return CATEGORY_CLASS[c] || '';
 }
 
 function parseSkills(raw) {
@@ -68,8 +66,6 @@ function parseAttacks(raw) {
   return Array.isArray(raw) ? raw : [];
 }
 
-/* ─── NPC Sheet (Datenblatt) ────────────────────────────────────────────── */
-
 function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   const t = useT();
   const [form, setForm] = useState(() => {
@@ -81,7 +77,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     };
   });
 
-  // Sync if initial changes (e.g. after save)
+  // Formular neu aufbauen, wenn ein anderer NPC geöffnet wird
   useEffect(() => {
     if (!initial) return;
     const base = { ...EMPTY_NPC, ...initial };
@@ -92,9 +88,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     });
   }, [initial?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // New-skill input state
   const [newSkillName, setNewSkillName] = useState('');
-  // New-attack input state
   const [newAttackName, setNewAttackName] = useState('');
   const [newAttackFormula, setNewAttackFormula] = useState('');
 
@@ -102,12 +96,10 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   const [deleting, setDeleting] = useState(false);
   const [saveError, setSaveError] = useState(null);
 
-  /* Field change */
   const set = useCallback((key, value) => {
     setForm((f) => ({ ...f, [key]: value }));
   }, []);
 
-  /* HP steppers */
   const stepHp = useCallback((key, delta) => {
     setForm((f) => ({
       ...f,
@@ -115,7 +107,6 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     }));
   }, []);
 
-  /* Skills */
   const updateSkillValue = useCallback((skillName, value) => {
     const num = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
     setForm((f) => ({
@@ -142,7 +133,6 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     setNewSkillName('');
   }, [newSkillName]);
 
-  /* Attacks */
   const updateAttack = useCallback((index, key, value) => {
     setForm((f) => {
       const next = f.attacks.map((a, i) => (i === index ? { ...a, [key]: value } : a));
@@ -169,10 +159,9 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     setNewAttackFormula('');
   }, [newAttackName, newAttackFormula]);
 
-  /* Save */
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
-      setSaveError('Name ist erforderlich.');
+      setSaveError(t('nameRequiredError'));
       return;
     }
     setSaving(true);
@@ -180,18 +169,17 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     try {
       await onSave(form);
     } catch (e) {
-      setSaveError(e.message || 'Fehler beim Speichern.');
+      setSaveError(e.message || t('errSave'));
     } finally {
       setSaving(false);
     }
-  }, [form, onSave]);
+  }, [form, onSave, t]);
 
-  /* Delete */
   const handleDelete = useCallback(async () => {
     const ok = await confirmDialog({
-      title: 'NPC löschen',
-      message: `"${form.name || 'Unbenannt'}" wirklich löschen?`,
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteNPC'),
+      message: t('dialogDeleteNPCMsg', { name: form.name || t('unnamed') }),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -199,24 +187,23 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     try {
       await onDelete();
     } catch (e) {
-      setSaveError(e.message || 'Fehler beim Löschen.');
+      setSaveError(e.message || t('errDelete'));
       setDeleting(false);
     }
-  }, [form.name, onDelete]);
+  }, [form.name, onDelete, t]);
 
   const skillEntries = Object.entries(form.skills);
 
   return (
     <div className="npc-sheet-wrap">
       <div className="npc-sheet">
-        {/* Top bar */}
         <div className="npc-sheet-topbar">
           <div className="npc-sheet-topbar-left">
             <button className="npc-back-btn" onClick={onBack}>
-              &larr; Zurück
+              &larr; {t('back')}
             </button>
             <span className="npc-sheet-title">
-              {isNew ? 'Neuer NPC' : form.name || 'Unbenannt'}
+              {isNew ? t('npcNew') : form.name || t('unnamed')}
             </span>
           </div>
           <div className="npc-sheet-topbar-right">
@@ -226,7 +213,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 onClick={handleDelete}
                 disabled={deleting}
               >
-                {deleting ? 'Lösche…' : 'Löschen'}
+                {deleting ? t('deleting') : t('delete')}
               </button>
             )}
             <button
@@ -234,20 +221,19 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               onClick={handleSave}
               disabled={saving}
             >
-              {saving ? 'Speichere…' : 'Speichern'}
+              {saving ? t('saving') : t('save')}
             </button>
           </div>
         </div>
 
         {saveError && <div className="npc-error-banner">{saveError}</div>}
 
-        {/* Grunddaten */}
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">Grunddaten</div>
+          <div className="npc-sheet-section-title">{t('npcSectionBasics')}</div>
 
           <div className="npc-form-row--2col">
             <div className="npc-field">
-              <label className="npc-field-label">Name *</label>
+              <label className="npc-field-label">{t('nameRequiredLabel')}</label>
               <input
                 className="npc-input"
                 type="text"
@@ -258,7 +244,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               />
             </div>
             <div className="npc-field">
-              <label className="npc-field-label">Rolle</label>
+              <label className="npc-field-label">{t('npcRoleLabel')}</label>
               <input
                 className="npc-input"
                 type="text"
@@ -271,28 +257,23 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
           <div className="npc-form-row--3col">
             <div className="npc-field">
-              <label className="npc-field-label">Kategorie</label>
+              <label className="npc-field-label">{t('category')}</label>
               <select
                 className="npc-select"
                 value={form.category}
                 onChange={(e) => set('category', e.target.value)}
               >
-                <option>Story-NPC</option>
-                <option>Gegner</option>
-                <option>Statist</option>
+                {NPC_CATEGORIES.map((c) => <option key={c} value={c}>{t(enumKey(c))}</option>)}
               </select>
             </div>
             <div className="npc-field">
-              <label className="npc-field-label">Disposition</label>
+              <label className="npc-field-label">{t('dispositionLabel')}</label>
               <select
                 className="npc-select"
                 value={form.disposition}
                 onChange={(e) => set('disposition', e.target.value)}
               >
-                <option>Freundlich</option>
-                <option>{t('statusAktiv')}</option>
-                <option>Feindlich</option>
-                <option>Unbekannt</option>
+                {NPC_DISPOSITIONS.map((d) => <option key={d} value={d}>{t(enumKey(d))}</option>)}
               </select>
             </div>
             <div className="npc-field">
@@ -319,7 +300,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
           </div>
 
           <div className="npc-field">
-            <label className="npc-field-label">Motivation</label>
+            <label className="npc-field-label">{t('motivation')}</label>
             <textarea
               className="npc-textarea"
               value={form.motivation}
@@ -330,12 +311,11 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
           </div>
         </div>
 
-        {/* LP */}
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">Lebenspunkte</div>
+          <div className="npc-sheet-section-title">{t('lifePoints')}</div>
           <div className="npc-hp-controls">
             <div className="npc-hp-group">
-              <div className="npc-hp-label">Aktuell</div>
+              <div className="npc-hp-label">{t('current')}</div>
               <div className="npc-hp-stepper">
                 <button
                   className="npc-hp-btn"
@@ -366,7 +346,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
             <div className="npc-hp-sep">/</div>
 
             <div className="npc-hp-group">
-              <div className="npc-hp-label">Maximum</div>
+              <div className="npc-hp-label">{t('maximum')}</div>
               <div className="npc-hp-stepper">
                 <button
                   className="npc-hp-btn"
@@ -396,12 +376,11 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
           </div>
         </div>
 
-        {/* Skills */}
         <div className="npc-sheet-section">
           <div className="npc-sheet-section-title">{t('skills')}</div>
 
           {skillEntries.length === 0 && (
-            <div className="npc-list-empty">Noch keine Skills eingetragen.</div>
+            <div className="npc-list-empty">{t('npcNoSkills')}</div>
           )}
 
           {skillEntries.map(([skillName, val]) => (
@@ -440,12 +419,11 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
           </div>
         </div>
 
-        {/* Angriffe */}
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">{t('skills')}</div>
+          <div className="npc-sheet-section-title">{t('npcAttacks')}</div>
 
           {form.attacks.length === 0 && (
-            <div className="npc-list-empty">Noch keine Angriffe definiert.</div>
+            <div className="npc-list-empty">{t('npcNoAttacks')}</div>
           )}
 
           {form.attacks.map((atk, i) => (
@@ -499,7 +477,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
         {/* Besonderheiten & Notizen */}
         <div className="npc-sheet-section">
-          <div className="npc-sheet-section-title">Besonderheiten</div>
+          <div className="npc-sheet-section-title">{t('npcSpecialsLabel')}</div>
           <div className="npc-field">
             <textarea
               className="npc-textarea"
@@ -528,7 +506,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
         <div className="npc-sheet-topbar" style={{ paddingTop: 'var(--space-md)', paddingBottom: 0, borderBottom: 'none', borderTop: '1px solid var(--color-border-subtle)' }}>
           <div className="npc-sheet-topbar-left">
             <button className="npc-back-btn" onClick={onBack}>
-              &larr; Zurück
+              &larr; {t('back')}
             </button>
           </div>
           <div className="npc-sheet-topbar-right">
@@ -538,7 +516,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 onClick={handleDelete}
                 disabled={deleting}
               >
-                {deleting ? 'Lösche…' : 'Löschen'}
+                {deleting ? t('deleting') : t('delete')}
               </button>
             )}
             <button
@@ -546,7 +524,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               onClick={handleSave}
               disabled={saving}
             >
-              {saving ? 'Speichere…' : 'Speichern'}
+              {saving ? t('saving') : t('save')}
             </button>
           </div>
         </div>
@@ -555,22 +533,21 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   );
 }
 
-/* ─── NPC List Item ──────────────────────────────────────────────────────── */
-
 const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
+  const t = useT();
   return (
     <div className="npc-list-item" onClick={onClick} role="button" tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); }}>
       <div className="npc-list-info">
-        <div className="npc-list-name">{npc.name || 'Unbenannt'}</div>
+        <div className="npc-list-name">{npc.name || t('unnamed')}</div>
         {npc.role && <div className="npc-list-role">{npc.role}</div>}
       </div>
       <div className="npc-list-meta">
         <span className={`npc-badge ${categoryClass(npc.category)}`}>
-          {npc.category || 'NPC'}
+          {npc.category ? t(enumKey(npc.category)) : 'NPC'}
         </span>
         <span className={`npc-badge ${dispositionClass(npc.disposition)}`}>
-          {npc.disposition || 'Unbekannt'}
+          {npc.disposition ? t(enumKey(npc.disposition)) : t('dispUnbekannt')}
         </span>
         <span className="npc-list-hp">
           LP <span>{npc.hp_current ?? 0}</span>&thinsp;/&thinsp;{npc.hp_max ?? 0}
@@ -579,8 +556,6 @@ const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
     </div>
   );
 });
-
-/* ─── Main EnemyTab ──────────────────────────────────────────────────────── */
 
 export default function EnemyTab() {
   const t = useT();
@@ -593,42 +568,35 @@ export default function EnemyTab() {
     return () => window.removeEventListener('schirmwerk:undo', handler);
   }, [reload]);
 
-  // View state: 'list' | 'sheet'
   const [view, setView] = useState('list');
-  // Selected NPC (full object) or null for new
   const [selectedNpc, setSelectedNpc] = useState(null);
   const [isNew, setIsNew] = useState(false);
 
-  // Filters
   const [search, setSearch] = useState('');
-  const [filterCategory, setFilterCategory] = useState('Alle');
-  const [filterDisposition, setFilterDisposition] = useState('Alle');
+  const [filterCategory, setFilterCategory] = useState(ALL);
+  const [filterDisposition, setFilterDisposition] = useState(ALL);
 
-  /* Open existing NPC */
   const openNpc = useCallback((npc) => {
     setSelectedNpc(npc);
     setIsNew(false);
     setView('sheet');
   }, []);
 
-  /* Open new NPC form */
   const openNew = useCallback(() => {
     setSelectedNpc(null);
     setIsNew(true);
     setView('sheet');
   }, []);
 
-  /* Go back to list */
   const goBack = useCallback(() => {
     setView('list');
     setSelectedNpc(null);
     setIsNew(false);
   }, []);
 
-  /* Save handler */
   const handleSave = useCallback(
     async (formData) => {
-      // Serialize skills + attacks to JSON strings for SQLite storage
+      // skills und attacks als JSON-Strings ablegen
       const payload = {
         ...formData,
         skills:
@@ -642,10 +610,8 @@ export default function EnemyTab() {
 
       if (isNew) {
         const id = await createNpc(payload);
-        // Navigate to the saved NPC
         await reload();
         setIsNew(false);
-        // Find the newly created NPC after reload
         setSelectedNpc((prev) => (prev ? prev : { ...formData, id }));
       } else {
         await updateNpc(selectedNpc.id, payload);
@@ -655,14 +621,12 @@ export default function EnemyTab() {
     [isNew, selectedNpc, createNpc, updateNpc, reload]
   );
 
-  /* Delete handler */
   const handleDelete = useCallback(async () => {
     if (!selectedNpc) return;
     await deleteNpc(selectedNpc.id);
     goBack();
   }, [selectedNpc, deleteNpc, goBack]);
 
-  /* Client-side filtering */
   const filtered = npcs.filter((npc) => {
     const q = search.toLowerCase();
     const matchSearch =
@@ -670,17 +634,16 @@ export default function EnemyTab() {
       (npc.name || '').toLowerCase().includes(q) ||
       (npc.role || '').toLowerCase().includes(q);
     const matchCategory =
-      filterCategory === 'Alle' || npc.category === filterCategory;
+      filterCategory === ALL || npc.category === filterCategory;
     const matchDisposition =
-      filterDisposition === 'Alle' || npc.disposition === filterDisposition;
+      filterDisposition === ALL || npc.disposition === filterDisposition;
     return matchSearch && matchCategory && matchDisposition;
   });
 
-  /* ── Render: Sheet ── */
   if (view === 'sheet') {
     return (
       <section className="npc-layout">
-        {error && <div className="npc-error-banner">Fehler: {error}</div>}
+        {error && <div className="npc-error-banner">{t('errPrefix', { msg: error })}</div>}
         <NpcSheet
           key={isNew ? '__new__' : selectedNpc?.id}
           initial={isNew ? EMPTY_NPC : selectedNpc}
@@ -693,10 +656,8 @@ export default function EnemyTab() {
     );
   }
 
-  /* ── Render: List ── */
   return (
     <section className="npc-layout">
-      {/* Filter Bar */}
       <div className="npc-filter-bar">
         <input
           className="npc-search-input"
@@ -707,46 +668,45 @@ export default function EnemyTab() {
         />
 
         <div className="npc-filter-group">
-          <div className="npc-filter-label">Kategorie</div>
+          <div className="npc-filter-label">{t('category')}</div>
           <div className="npc-filter-buttons">
-            {CATEGORIES.map((cat) => (
+            {CATEGORY_FILTERS.map((cat) => (
               <button
                 key={cat}
                 className={`npc-filter-btn${filterCategory === cat ? ' is-active' : ''}`}
                 onClick={() => setFilterCategory(cat)}
               >
-                {cat}
+                {cat === ALL ? t('all') : t(enumKey(cat))}
               </button>
             ))}
           </div>
         </div>
 
         <div className="npc-filter-group">
-          <div className="npc-filter-label">Disposition</div>
+          <div className="npc-filter-label">{t('dispositionLabel')}</div>
           <div className="npc-filter-buttons">
-            {DISPOSITIONS.map((d) => (
+            {DISPOSITION_FILTERS.map((d) => (
               <button
                 key={d}
                 className={`npc-filter-btn${filterDisposition === d ? ' is-active' : ''}`}
                 onClick={() => setFilterDisposition(d)}
               >
-                {d}
+                {d === ALL ? t('all') : t(enumKey(d))}
               </button>
             ))}
           </div>
         </div>
 
         <button className="npc-btn--new" onClick={openNew}>
-          + Neuer NPC
+          {t('npcNewButton')}
         </button>
       </div>
 
-      {/* List */}
       <div className="npc-list-wrap">
-        {error && <div className="npc-error-banner">Fehler: {error}</div>}
+        {error && <div className="npc-error-banner">{t('errPrefix', { msg: error })}</div>}
 
         {loading ? (
-          <div className="npc-loading">Lade NPCs…</div>
+          <div className="npc-loading">{t('npcLoading')}</div>
         ) : (
           <>
             <div className="npc-list-header">
@@ -761,8 +721,8 @@ export default function EnemyTab() {
               {filtered.length === 0 ? (
                 <div className="npc-list-empty">
                   {npcs.length === 0
-                    ? 'Noch keine NPCs angelegt. Erstelle den ersten mit "+ Neuer NPC".'
-                    : 'Keine NPCs gefunden. Passe die Filter an.'}
+                    ? t('noEnemies')
+                    : t('npcNoMatch')}
                 </div>
               ) : (
                 filtered.map((npc) => (

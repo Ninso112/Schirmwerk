@@ -15,13 +15,13 @@ const { globalSearch } = await import('./search.js');
 describe('globalSearch - Label-Map', () => {
   it('liefert leere Liste bei Query < 2 Zeichen', () => {
     // Ohne initialisierte DB sollte die Funktion gracefully returnen.
-    // Da getDb() eine Exception wirft, faengt der Code sie ab.
+    // Da getDb() eine Exception wirft, fängt der Code sie ab.
     expect(globalSearch('')).toEqual([]);
     expect(globalSearch('a')).toEqual([]);
   });
 
   it('liefert leere Liste ohne initialisierte DB', () => {
-    // getDb() wirft, der try/catch in der Schleife faengt das pro Tabelle.
+    // getDb() wirft, der try/catch in der Schleife fängt das pro Tabelle.
     expect(globalSearch('test')).toEqual([]);
   });
 

@@ -1,4 +1,4 @@
-// Hook fuer Hotkey-Aufnahme: der User drueckt eine Taste, der
+// Hook für Hotkey-Aufnahme: der User drückt eine Taste, der
 // Key-Code wird im Hook-State gespeichert.
 
 import { useState, useEffect, useCallback } from 'react';

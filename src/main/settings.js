@@ -2,6 +2,7 @@ import { app, safeStorage } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { CUSTOM_PROMPT_TEMPLATE } from '../shared/promptTemplate.js';
 
 const SETTINGS_VERSION = 1;
 const CONFIG_FILENAME = 'config.json';
@@ -18,10 +19,13 @@ const DEFAULT_SETTINGS = {
     apiBackend: 'openrouter',
     ollamaEndpoint: 'http://localhost:11434',
   },
-  systemPrompt: '',
+  // Vorbelegt, damit das Feld in den Einstellungen nicht leer ist. Wirksam
+  // wird es erst, wenn useCustomPrompt eingeschaltet wird.
+  systemPrompt: CUSTOM_PROMPT_TEMPLATE,
   useCustomPrompt: false,
   ui: {
     theme: 'system',
+    palette: 'standard',
     fontSize: 13,
     backupIntervalMinutes: 30,  // 0 = Auto-Backup deaktiviert
     hotkeys: {
@@ -67,13 +71,20 @@ function normalizeSettings(raw) {
   next.api.apiKeyEncryption =
     typeof api.apiKeyEncryption === 'string' ? api.apiKeyEncryption : typeof api.apiKeyEnc === 'string' ? api.apiKeyEnc : '';
 
-  next.systemPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : '';
+  next.systemPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : next.systemPrompt;
   next.useCustomPrompt = Boolean(raw.useCustomPrompt);
 
   const ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
+  // Wichtig: hotkeys und backupIntervalMinutes müssen hier mitgenommen
+  // werden. Ohne sie fällt jeder Neustart auf die Defaults zurück, weil
+  // normalizeSettings() bei jedem loadSettings() über die Datei läuft.
+  const rawHotkeys = ui.hotkeys && typeof ui.hotkeys === 'object' ? ui.hotkeys : {};
   next.ui = {
-    theme: typeof ui.theme === 'string' ? ui.theme : 'dark',
-    fontSize: normalizeNumber(ui.fontSize, 13, { min: 11, max: 18 }),
+    theme: typeof ui.theme === 'string' ? ui.theme : next.ui.theme,
+    palette: typeof ui.palette === 'string' ? ui.palette : next.ui.palette,
+    fontSize: normalizeNumber(ui.fontSize, next.ui.fontSize, { min: 11, max: 18 }),
+    backupIntervalMinutes: normalizeNumber(ui.backupIntervalMinutes, next.ui.backupIntervalMinutes, { min: 0, max: 1440 }),
+    hotkeys: { ...next.ui.hotkeys, ...rawHotkeys },
   };
 
   next.version = SETTINGS_VERSION;
@@ -251,7 +262,7 @@ export async function saveSettings(next) {
     }
   }
 
-  // Preserve non-API settings
+  // Alles außerhalb von api.* unverändert übernehmen
   const systemPrompt = typeof input.systemPrompt === 'string' ? input.systemPrompt : (cachedSettings.systemPrompt || '');
   const useCustomPrompt = input.useCustomPrompt !== undefined ? Boolean(input.useCustomPrompt) : (cachedSettings.useCustomPrompt || false);
   const ui = input.ui && typeof input.ui === 'object' ? input.ui : (cachedSettings.ui || { theme: 'system', fontSize: 13 });
@@ -281,20 +292,24 @@ export async function saveSettings(next) {
 }
 
 /**
- * Setzt alle Einstellungen auf die Standardwerte zurueck. API-Key bleibt
- * erhalten, da er separat verschluesselt gespeichert wird.
+ * Setzt alle Einstellungen auf die Standardwerte zurück. API-Key bleibt
+ * erhalten, da er separat verschlüsselt gespeichert wird.
  */
 export async function resetSettings() {
-  // Aktuellen API-Key sichern
-  const currentApiKey = cachedSettings.api.apiKey;
+  // Der Klartext-Key liegt in cachedApiKey, NICHT in cachedSettings.api.apiKey
+  // — dieses Feld existiert dort gar nicht. Vorher wurde hier undefined
+  // gelesen und cachedApiKey damit überschrieben: nach einem Reset war der
+  // Key bis zum nächsten App-Start scheinbar weg und der Chat kaputt.
+  const currentApiKey = cachedApiKey;
   const currentApiKeyEncrypted = cachedSettings.api.apiKeyEncrypted;
   const currentApiKeyEncryption = cachedSettings.api.apiKeyEncryption;
 
   // Defaults laden
   const defaults = structuredClone(DEFAULT_SETTINGS);
 
-  // API-Key erhalten
-  defaults.api.apiKey = currentApiKey;
+  // Nur die verschlüsselte Form übernehmen. Der Klartext darf hier nicht
+  // hinein: cachedSettings wird unten unverändert nach config.json
+  // geschrieben, der Key läge sonst im Klartext auf der Platte.
   defaults.api.apiKeyEncrypted = currentApiKeyEncrypted;
   defaults.api.apiKeyEncryption = currentApiKeyEncryption;
 

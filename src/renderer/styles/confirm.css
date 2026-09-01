@@ -113,7 +113,7 @@
 
 .confirm-btn--allow {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-bg);
 }
 
 .confirm-btn--deny {

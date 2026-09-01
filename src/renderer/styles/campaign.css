@@ -18,14 +18,14 @@
   gap: var(--space-md);
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(8, 8, 22, 0.6);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
   transition: border-color 0.12s;
 }
 
 .campaign-item.is-active {
-  border-color: rgba(193, 172, 255, 0.35);
-  background: rgba(123, 92, 255, 0.1);
+  border-color: rgba(var(--accent-soft-rgb), 0.35);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .campaign-name {

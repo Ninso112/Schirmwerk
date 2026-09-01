@@ -2,8 +2,8 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { useT } from '../hooks/useT.js';
-
-const ALIGNMENTS = ['Gut', 'Neutral', 'Böse', 'Unbekannt'];
+import { FACTION_ALIGNMENTS as ALIGNMENTS } from '../../shared/constants.js';
+import { enumKey } from '../../shared/uiStrings.js';
 
 export default function FactionsView({
   factions,
@@ -59,7 +59,7 @@ export default function FactionsView({
                 <span className="story-scene-status-icon faction-alignment-label">{faction.alignment || 'Unbekannt'}</span>
               </button>
             ))}
-            {factions.length === 0 && <div className="story-empty">Noch keine Fraktionen. Klicke + zum Erstellen.</div>}
+            {factions.length === 0 && <div className="story-empty">{t('noFactions')}</div>}
           </div>
         </div>
       </aside>
@@ -71,14 +71,14 @@ export default function FactionsView({
               <h2 className="story-section-title">{local.id ? 'Fraktion bearbeiten' : 'Neue Fraktion'}</h2>
               {local.id && (
                 <span className="log-autosave-status" aria-live="polite">
-                  {savingFaction ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                  {savingFaction ? 'Speichere…' : 'Auto-Save aktiv'}
                 </span>
               )}
               <div className="story-editor-actions">
                 {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteFaction}>{t('delete')}</button>}
                 <button type="button" className="story-btn" onClick={() => { onSelectFaction(null); }}>{t('cancel')}</button>
                 <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={savingFaction}>
-                  {savingFaction ? 'Speichere…' : 'Speichern'}
+                  {savingFaction ? t('saving') : t('save')}
                 </button>
               </div>
             </div>
@@ -90,7 +90,7 @@ export default function FactionsView({
               <div className="story-field">
                 <label className="story-label">{t('factionAlignment')}</label>
                 <select className="story-select" value={local.alignment || 'Unbekannt'} onChange={(e) => update({ alignment: e.target.value })}>
-                  {ALIGNMENTS.map((a) => <option key={a}>{a}</option>)}
+                  {ALIGNMENTS.map((a) => <option key={a} value={a}>{t(enumKey(a))}</option>)}
                 </select>
               </div>
               <div className="story-field">
@@ -117,14 +117,13 @@ export default function FactionsView({
                       </label>
                     );
                   })}
-                  {npcs.length === 0 && <span className="story-hint">Noch keine NPCs angelegt.</span>}
+                  {npcs.length === 0 && <span className="story-hint">{t('noNpcsYet')}</span>}
                 </div>
               </div>
             </div>
           </div>
         ) : (
           <div className="story-placeholder">
-            <div className="story-placeholder-icon">⚖️</div>
             <p>Wähle eine Fraktion aus oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
           </div>
         )}

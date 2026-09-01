@@ -41,8 +41,8 @@
 }
 
 .npc-search-input:focus {
-  border-color: rgba(193, 172, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.18);
+  border-color: rgba(var(--accent-soft-rgb), 0.65);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
 }
 
 .npc-filter-group {
@@ -53,8 +53,6 @@
 
 .npc-filter-label {
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   color: var(--color-text-muted);
   padding-left: 2px;
 }
@@ -85,7 +83,7 @@
 }
 
 .npc-filter-btn.is-active {
-  color: #ffffff;
+  color: var(--color-bg);
   background: var(--color-accent-soft);
   border-color: var(--color-accent);
   font-weight: 600;
@@ -148,7 +146,7 @@
 }
 
 .npc-list-item:hover {
-  background: rgba(123, 92, 255, 0.08);
+  background: rgba(var(--accent-rgb), 0.08);
   border-color: var(--color-border-strong);
   transform: translateX(2px);
 }
@@ -332,8 +330,6 @@
 
 .npc-sheet-section-title {
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--color-text-muted);
   font-weight: 600;
   padding-bottom: var(--space-xs);
@@ -371,8 +367,6 @@
 
 .npc-field-label {
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--color-text-muted);
 }
 
@@ -394,8 +388,8 @@
 .npc-input:focus,
 .npc-select:focus,
 .npc-textarea:focus {
-  border-color: rgba(193, 172, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.18);
+  border-color: rgba(var(--accent-soft-rgb), 0.65);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
 }
 
 .npc-input.is-required:invalid,
@@ -430,8 +424,6 @@
 
 .npc-hp-label {
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--color-text-muted);
 }
 
@@ -479,8 +471,8 @@
 }
 
 .npc-hp-value:focus {
-  border-color: rgba(193, 172, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.18);
+  border-color: rgba(var(--accent-soft-rgb), 0.65);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
 }
 
 .npc-hp-sep {
@@ -525,8 +517,8 @@
 }
 
 .npc-skill-value:focus {
-  border-color: rgba(193, 172, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.18);
+  border-color: rgba(var(--accent-soft-rgb), 0.65);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
 }
 
 /* ─── Attacks ───────────────────────────────────────────────────────────── */
@@ -602,7 +594,7 @@
 }
 
 .npc-btn--primary:hover:enabled {
-  background: rgba(123, 92, 255, 0.26);
+  background: rgba(var(--accent-rgb), 0.26);
   border-color: #9a7eff;
 }
 
@@ -634,8 +626,8 @@
 .npc-btn--new {
   padding: 6px 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(123, 92, 255, 0.4);
-  background: rgba(123, 92, 255, 0.12);
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  background: rgba(var(--accent-rgb), 0.12);
   color: #c5b3ff;
   font-size: 13px;
   font-family: var(--font-sans);
@@ -646,7 +638,7 @@
 }
 
 .npc-btn--new:hover {
-  background: rgba(123, 92, 255, 0.22);
+  background: rgba(var(--accent-rgb), 0.22);
   border-color: var(--color-accent);
 }
 

@@ -1,4 +1,4 @@
-// React-Hook fuer i18n: liefert die aktuelle Locale und re-rendert
+// React-Hook für i18n: liefert die aktuelle Locale und re-rendert
 // bei Wechsel. t(key) aus uiStrings.js liefert den lokalisierten String.
 
 import { useState, useEffect, useCallback } from 'react';
@@ -31,6 +31,6 @@ export function useLocale() {
   return { locale, setLocale, t, supported: SUPPORTED_LOCALES };
 }
 
-// Re-Export fuer Komponenten, die SUPPORTED_LOCALES direkt importieren
+// Re-Export für Komponenten, die SUPPORTED_LOCALES direkt importieren
 export { SUPPORTED_LOCALES };
 

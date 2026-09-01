@@ -11,13 +11,14 @@ export default function DiceTab() {
   const [formulaInput, setFormulaInput] = useState('');
 
   // Geclemmter Skill-Wert (1-100) als useMemo, damit handleRoll
-  // und andere Callbacks ihn ohne TDZ-Fehler nutzen koennen.
+  // und andere Callbacks ihn ohne TDZ-Fehler nutzen können.
   const clampedSkill = useMemo(() => {
     const n = Number(skill);
     if (!Number.isFinite(n)) return 50;
     return Math.min(100, Math.max(1, Math.round(n)));
   }, [skill]);
   const [formulaResult, setFormulaResult] = useState(null);
+  const [formulaError, setFormulaError] = useState('');
   const [diceLog, setDiceLog] = useState([]);
 
   // Beim Mount: Log aus DB laden, dann bei jedem Würfeln neu laden
@@ -28,6 +29,10 @@ export default function DiceTab() {
     setDiceLog(Array.isArray(entries) ? entries : []);
   }, []);
 
+  // Initiales Laden aus der DB: reloadLog ist async und setzt den State erst
+  // nach dem await, also entsteht hier kein kaskadierender Render. Die Regel
+  // kann nicht durch die async-Grenze schauen.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { reloadLog(); }, [reloadLog]);
 
   // Auf Undo-Event reagieren: Log neu laden
@@ -56,7 +61,12 @@ export default function DiceTab() {
     if (!clean) return;
     try {
       const result = parseAndRollFormula(clean);
-      if (result.results.length === 0) return;
+      if (result.results.length === 0) {
+        setFormulaError(t('diceFormulaInvalid'));
+        setFormulaResult(null);
+        return;
+      }
+      setFormulaError('');
       setFormulaResult({ ...result, rolledAt: Date.now() });
       window?.electron?.ipc?.invoke('diceLog:append', {
         roll_result: result.total,
@@ -64,8 +74,13 @@ export default function DiceTab() {
         outcome: `Summe ${result.total}`,
         hidden: 1,
       }).then(reloadLog).catch(() => {});
-    } catch {}
-  }, [formulaInput, reloadLog]);
+    } catch (err) {
+      // Fehler sichtbar machen statt stumm zu schlucken: der Nutzer sah
+      // sonst bei einer ungültigen Formel einfach gar keine Reaktion.
+      setFormulaError(err instanceof Error ? err.message : String(err));
+      setFormulaResult(null);
+    }
+  }, [formulaInput, reloadLog, t]);
 
   const handleFormulaKeyDown = useCallback((e) => {
     if (e.key === 'Enter') handleFormulaRoll();
@@ -79,7 +94,7 @@ export default function DiceTab() {
   return (
     <section className="tab-page">
       <header className="tab-page-header">
-        <h1 className="tab-page-title">🎲 {t('tabDice')}</h1>
+        <h1 className="tab-page-title">{t('tabDice')}</h1>
         <p className="tab-page-subtitle">
           {t('diceSubtitle')}
         </p>
@@ -128,7 +143,7 @@ export default function DiceTab() {
           </div>
 
           <div className="dice-hint">
-            {t('diceHint')}{' '}<span className="dice-mono">Pasch</span> {t('diceHintSuffix')}
+            {t('diceHint')}{' '}<span className="dice-mono">{t('dicePasch')}</span> {t('diceHintSuffix')}
           </div>
         </section>
 
@@ -151,6 +166,10 @@ export default function DiceTab() {
               {t('diceRollButton')}
             </button>
           </div>
+
+          {formulaError && (
+            <div className="dice-formula-error" role="alert">{formulaError}</div>
+          )}
 
           {formulaResult && (
             <div className="dice-formula-result" key={formulaResult.rolledAt}>

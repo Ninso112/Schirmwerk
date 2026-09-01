@@ -1,13 +1,13 @@
 // Szenen-Sub-View in StoryTab.
-// Enthaelt Szenen-Baum (Akt/Kapitel), Plot-Hooks, Timeline-Ansicht
-// und den vollstaendigen Szenen-Editor.
+// Enthält Szenen-Baum (Akt/Kapitel), Plot-Hooks, Timeline-Ansicht
+// und den vollständigen Szenen-Editor.
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
+import { SCENE_STATUSES as STATUSES } from '../../shared/constants.js';
+import { enumKey } from '../../shared/uiStrings.js';
 
-const STATUSES = ['Geplant', 'Aktiv', 'Abgeschlossen', 'Übersprungen'];
-
-const STATUS_ICONS = { Geplant: '⏳', Aktiv: '▶', Abgeschlossen: '✅' };
+const STATUS_ICONS = { Geplant: '○', Aktiv: '●', Abgeschlossen: '✓' };
 
 const STATUS_CLASS_MAP = {
   Geplant: 'geplant', Aktiv: 'aktiv', Abgeschlossen: 'abgeschlossen', Übersprungen: 'übersprungen',
@@ -113,7 +113,7 @@ export default function ScenesView({
                   onClick={clearStatusFilters}
                   title="Alle Filter entfernen"
                 >
-                  ✕
+
                 </button>
               )}
             </div>
@@ -135,7 +135,7 @@ export default function ScenesView({
                         className={`story-scene-item ${scene.id === selectedSceneId ? 'is-selected' : ''}`}
                         onClick={() => { setSelectedSceneId(scene.id); setView('tree'); }}
                       >
-                        <span className="story-scene-status-icon">{STATUS_ICONS[scene.status] || '⏳'}</span>
+                        <span className="story-scene-status-icon">{STATUS_ICONS[scene.status] || '○'}</span>
                         <span className="story-scene-title">{scene.title}</span>
                       </button>
                     ))}
@@ -149,7 +149,7 @@ export default function ScenesView({
               </div>
             )}
             {scenes.length === 0 && (
-              <div className="story-empty">Noch keine Szenen. Klicke + zum Erstellen.</div>
+              <div className="story-empty">{t('noScenesYet')}</div>
             )}
           </div>
         </div>
@@ -185,13 +185,13 @@ export default function ScenesView({
                 <summary>{closedHooks.length} aufgelöst</summary>
                 {closedHooks.map((hook) => (
                   <div key={hook.id} className="story-hook-item is-resolved">
-                    <span className="story-hook-desc">✓ {hook.description}</span>
+                    <span className="story-hook-desc">{hook.description}</span>
                     <button type="button" className="story-hook-btn story-hook-btn--danger" onClick={() => onDeleteHook(hook.id)}>✕</button>
                   </div>
                 ))}
               </details>
             )}
-            {plotHooks.length === 0 && <div className="story-empty">Keine Plot-Hooks.</div>}
+            {plotHooks.length === 0 && <div className="story-empty">{t('noHooks')}</div>}
           </div>
         </div>
       </aside>
@@ -201,7 +201,7 @@ export default function ScenesView({
           <div className="story-timeline">
             <h2 className="story-section-title">{t('viewTimeline')}</h2>
             {scenes.length === 0 ? (
-              <div className="story-empty">Noch keine Szenen.</div>
+              <div className="story-empty">{t('noScenes')}</div>
             ) : (
               <div className="story-timeline-list">
                 {scenes.map((scene) => (
@@ -226,7 +226,7 @@ export default function ScenesView({
                     <div className="story-timeline-dot" />
                     <div className="story-timeline-content">
                       <div className="story-timeline-meta">Akt {scene.act} · Kap {scene.chapter}</div>
-                      <div className="story-timeline-title">{STATUS_ICONS[scene.status] || '⏳'} {scene.title}</div>
+                      <div className="story-timeline-title">{STATUS_ICONS[scene.status] || '○'} {scene.title}</div>
                       {scene.description && (
                         <div className="story-timeline-desc">{scene.description.slice(0, 120)}{scene.description.length > 120 ? '…' : ''}</div>
                       )}
@@ -242,7 +242,7 @@ export default function ScenesView({
               <h2 className="story-section-title">{local.id ? 'Szene bearbeiten' : 'Neue Szene'}</h2>
               {local.id && (
                 <span className="log-autosave-status" aria-live="polite">
-                  {saving ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                  {saving ? 'Speichere…' : 'Auto-Save aktiv'}
                 </span>
               )}
               <div className="story-editor-actions">
@@ -251,14 +251,14 @@ export default function ScenesView({
                 )}
                 <button type="button" className="story-btn" onClick={() => { setSelectedSceneId(null); }}>{t('cancel')}</button>
                 <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Speichere…' : 'Speichern'}
+                  {saving ? t('saving') : t('save')}
                 </button>
               </div>
             </div>
 
             <div className="story-editor-form">
               <div className="story-field">
-                <label className="story-label">Titel *</label>
+                <label className="story-label">{t('questTitle')}</label>
                 <input
                   className="story-input"
                   value={local.title || ''}
@@ -269,7 +269,7 @@ export default function ScenesView({
 
               <div className="story-field-row">
                 <div className="story-field">
-                  <label className="story-label">Akt</label>
+                  <label className="story-label">{t('sceneAkt')}</label>
                   <input className="story-input story-input--small" type="number" min={1} value={local.act || 1} onChange={(e) => update({ act: Number(e.target.value) })} />
                 </div>
                 <div className="story-field">
@@ -279,7 +279,7 @@ export default function ScenesView({
                 <div className="story-field">
                   <label className="story-label">{t('sceneStatus')}</label>
                   <select className="story-select" value={local.status || 'Geplant'} onChange={(e) => update({ status: e.target.value })}>
-                    {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                    {STATUSES.map((s) => <option key={s} value={s}>{t(enumKey(s))}</option>)}
                   </select>
                 </div>
               </div>
@@ -296,7 +296,7 @@ export default function ScenesView({
               </div>
 
               <div className="story-field">
-                <label className="story-label">Ort</label>
+                <label className="story-label">{t('sceneOrt')}</label>
                 <select
                   className="story-select"
                   value={local.linked_location_id || ''}
@@ -308,7 +308,7 @@ export default function ScenesView({
               </div>
 
               <div className="story-field">
-                <label className="story-label">Beteiligte NPCs</label>
+                <label className="story-label">{t('sceneNPCs')}</label>
                 <div className="story-npc-multi">
                   {npcs.map((npc) => {
                     const ids = Array.isArray(local.linked_npc_ids) ? local.linked_npc_ids : [];
@@ -319,12 +319,12 @@ export default function ScenesView({
                       </label>
                     );
                   })}
-                  {npcs.length === 0 && <span className="story-hint">Noch keine NPCs angelegt.</span>}
+                  {npcs.length === 0 && <span className="story-hint">{t('noNpcsYet')}</span>}
                 </div>
               </div>
 
               <div className="story-field">
-                <label className="story-label">SL-Notizen (privat)</label>
+                <label className="story-label">{t('storyDM')}</label>
                 <textarea
                   className="story-textarea"
                   rows={3}
@@ -337,7 +337,6 @@ export default function ScenesView({
           </div>
         ) : (
           <div className="story-placeholder">
-            <div className="story-placeholder-icon">📖</div>
             <p>Wähle eine Szene aus dem Baum oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
           </div>
         )}

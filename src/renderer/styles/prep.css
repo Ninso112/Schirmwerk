@@ -24,8 +24,6 @@
 .prep-section-title {
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--color-text-muted);
   padding: 8px 14px;
   border-bottom: 1px solid var(--color-border);
@@ -55,7 +53,7 @@
 .prep-text--private {
   font-style: italic;
   color: var(--color-text-muted);
-  background: rgba(123, 92, 255, 0.05);
+  background: rgba(var(--accent-rgb), 0.05);
   padding: 4px 8px;
   border-radius: var(--radius-sm);
   border-left: 2px solid var(--color-accent);

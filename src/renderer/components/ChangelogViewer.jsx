@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { swallow } from '../hooks/useSwallowError.js';
 import ChangelogEntryRow from './ChangelogEntryRow.jsx';
 import '../styles/changelog.css';
+import { useT } from '../hooks/useT.js';
 
 export default function ChangelogViewer({ open, onClose }) {
+  const t = useT();
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(false);
   const [undoStatus, setUndoStatus] = useState({});
@@ -41,14 +43,14 @@ export default function ChangelogViewer({ open, onClose }) {
     <div className="changelog-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="changelog-panel">
         <header className="changelog-header">
-          <h2 className="changelog-title">📋 Änderungsprotokoll</h2>
+          <h2 className="changelog-title">Änderungsprotokoll</h2>
           <button type="button" className="changelog-close" onClick={onClose} aria-label="Schließen">✕</button>
         </header>
 
-        {loading && <div className="changelog-loading">Lade…</div>}
+        {loading && <div className="changelog-loading">{t('loading')}</div>}
 
         {!loading && entries.length === 0 && (
-          <div className="changelog-empty">Keine Änderungen vorhanden.</div>
+          <div className="changelog-empty">{t('changelogEmpty')}</div>
         )}
 
         {!loading && entries.length > 0 && (

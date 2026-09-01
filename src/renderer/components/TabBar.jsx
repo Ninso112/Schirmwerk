@@ -12,9 +12,6 @@ export default function TabBar({ tabs, activeTab, onChange }) {
             className={`tabbar-tab ${isActive ? 'is-active' : ''}`}
             onClick={() => onChange(tab.id)}
           >
-            <span className="tabbar-tab-icon" aria-hidden="true">
-              {tab.icon}
-            </span>
             <span className="tabbar-tab-label">{tab.label}</span>
           </button>
         );

@@ -62,7 +62,7 @@ describe('sync package roundtrip', () => {
   it('importiert ein Sync-Paket', async () => {
     const name = await importSyncPackage(exportedPath, 'TestSyncImported');
     expect(name).toBe('TestSyncImported');
-    // Aufraeumen
+    // Aufräumen
     const dir = path.join(TEST_ROOT, 'kampagnen', 'TestSyncImported');
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
   });

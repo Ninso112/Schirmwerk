@@ -132,7 +132,7 @@ export default function useChat(options = {}) {
         setLoading(false);
       }
     },
-    [cleanupStream, loading, messages, options.maxTokens, options.model, options.temperature, options.tools],
+    [cleanupStream, loading, options.maxTokens, options.model, options.temperature, options.tools],
   );
 
   return { messages, loading, error, sendMessage };

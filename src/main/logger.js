@@ -8,6 +8,5 @@ export function swallowError(err, context = '') {
   if (!err) return;
   const message = err instanceof Error ? err.message : String(err);
   const where = context ? ` [${context}]` : '';
-  // eslint-disable-next-line no-console
   console.warn(`[swallow]${where} ${message}`);
 }

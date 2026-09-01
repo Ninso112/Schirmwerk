@@ -43,5 +43,12 @@ export default [
       'react/prop-types': 'off',
     },
   },
+  {
+    // Preload-Scripts laufen als CommonJS (Electron laedt sie nicht als ESM).
+    files: ['**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+    },
+  },
 ];
 

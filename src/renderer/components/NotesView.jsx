@@ -1,9 +1,10 @@
 // Notes-Sub-View in LogTab.
-// Liste nach Ordnern + Suche, vollstaendiger Notiz-Editor mit
+// Liste nach Ordnern + Suche, vollständiger Notiz-Editor mit
 // Markdown-Vorschau und Auto-Save-Status.
 
 import React, { useState, useCallback, useEffect } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
+import { useT } from '../hooks/useT.js';
 
 export default function NotesView({
   notes,
@@ -44,23 +45,23 @@ export default function NotesView({
     <div className="log-body">
       <aside className="log-sidebar">
         <div className="log-sidebar-header">
-          <span>Ordner</span>
+          <span>{t('folders')}</span>
           <button type="button" className="log-add-btn" onClick={onNewFolder}>+</button>
         </div>
         <div className="log-folder-list">
           <button type="button" className={`log-folder-item ${activeFolder === null ? 'is-active' : ''}`} onClick={() => setActiveFolder(null)}>
-            📁 Alle Notizen
+            {t('allNotes')}
           </button>
           {folders.map((folder) => (
             <button key={folder} type="button" className={`log-folder-item ${activeFolder === folder ? 'is-active' : ''}`} onClick={() => setActiveFolder(folder)}>
-              📁 {folder}
+              {folder}
             </button>
           ))}
         </div>
 
         <div className="log-notes-section">
           <div className="log-sidebar-header">
-            <span>Notizen</span>
+            <span>{t('tabNotes')}</span>
             <button type="button" className="log-add-btn" onClick={onNewNote}>+</button>
           </div>
           <div className="log-search-row">
@@ -78,7 +79,7 @@ export default function NotesView({
                 <span className="log-note-folder">{note.folder}</span>
               </button>
             ))}
-            {notes.length === 0 && <div className="log-empty">Keine Notizen.</div>}
+            {notes.length === 0 && <div className="log-empty">{t('noNotes')}</div>}
           </div>
         </div>
       </aside>
@@ -90,7 +91,7 @@ export default function NotesView({
               <h2 className="log-section-title">{local.id ? 'Notiz bearbeiten' : 'Neue Notiz'}</h2>
               {local.id && (
                 <span className="log-autosave-status" aria-live="polite">
-                  {savingNote ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                  {savingNote ? 'Speichere…' : 'Auto-Save aktiv'}
                 </span>
               )}
               <div className="log-editor-actions">
@@ -99,7 +100,7 @@ export default function NotesView({
                 </button>
                 {local.id && <button type="button" className="log-btn log-btn--danger" onClick={onDeleteNote}>{t('delete')}</button>}
                 <button type="button" className="log-btn log-btn--primary" onClick={handleSave} disabled={savingNote}>
-                  {savingNote ? 'Speichere…' : 'Speichern'}
+                  {savingNote ? t('saving') : t('save')}
                 </button>
               </div>
             </div>
@@ -107,11 +108,11 @@ export default function NotesView({
             <div className="log-editor-form">
               <div className="log-field-row">
                 <div className="log-field" style={{ flex: 2 }}>
-                  <label className="log-label">Titel</label>
+                  <label className="log-label">{t('noteTitle')}</label>
                   <input className="log-input" value={local.title || ''} onChange={(e) => update({ title: e.target.value })} placeholder="Notizname…" />
                 </div>
                 <div className="log-field">
-                  <label className="log-label">Ordner</label>
+                  <label className="log-label">{t('folders')}</label>
                   <input className="log-input" list="note-folders" value={local.folder || 'Allgemein'} onChange={(e) => update({ folder: e.target.value })} />
                   <datalist id="note-folders">
                     {folders.map((f) => <option key={f} value={f} />)}
@@ -125,7 +126,7 @@ export default function NotesView({
                 </div>
               ) : (
                 <div className="log-field">
-                  <label className="log-label">Inhalt (Markdown)</label>
+                  <label className="log-label">{t('noteContent')}</label>
                   <textarea
                     className="log-textarea log-textarea--tall"
                     value={local.content || ''}
@@ -138,8 +139,7 @@ export default function NotesView({
           </div>
         ) : (
           <div className="log-placeholder">
-            <div className="log-placeholder-icon">📝</div>
-            <p>Wähle eine Notiz aus oder erstelle eine neue.</p>
+            <p>{t('pickNote')}</p>
           </div>
         )}
       </main>

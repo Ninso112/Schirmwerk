@@ -1,9 +1,10 @@
 // Locations-Sub-View in MapTab.
-// Liste aller Orte mit Sidebar + vollstaendiger Editor.
+// Liste aller Orte mit Sidebar + vollständiger Editor.
 
 import React, { useState, useCallback, useEffect } from 'react';
-
-const LOCATION_TYPES = ['Ort', 'Stadt', 'Dorf', 'Dungeon', 'Wildnis', 'Gebäude', 'Taverne', 'Burg', 'Ruine', 'Sonstiges'];
+import { useT } from '../hooks/useT.js';
+import { LOCATION_TYPES } from '../../shared/constants.js';
+import { enumKey } from '../../shared/uiStrings.js';
 
 export default function LocationsView({
   locations,
@@ -46,10 +47,10 @@ export default function LocationsView({
             >
               <span className="map-loc-type">{loc.type || 'Ort'}</span>
               <span className="map-loc-name">{loc.name}</span>
-              {loc.marker_x != null && <span className="map-loc-pin" title="Hat Marker auf Karte">📍</span>}
+              {loc.marker_x != null && <span className="map-loc-pin" title={t('locHasMarker')}>&bull;</span>}
             </button>
           ))}
-          {locations.length === 0 && <div className="map-empty-msg">Noch keine Orte.</div>}
+          {locations.length === 0 && <div className="map-empty-msg">{t('noLocations')}</div>}
         </div>
       </aside>
 
@@ -62,7 +63,7 @@ export default function LocationsView({
                 {local.id && <button type="button" className="map-btn map-btn--danger" onClick={onDeleteLocation}>{t('delete')}</button>}
                 <button type="button" className="map-btn" onClick={() => setSelectedLocationId(null)}>{t('cancel')}</button>
                 <button type="button" className="map-btn map-btn--primary" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Speichere…' : 'Speichern'}
+                  {saving ? t('saving') : t('save')}
                 </button>
               </div>
             </div>
@@ -76,7 +77,7 @@ export default function LocationsView({
                 <div className="map-field">
                   <label className="map-label">{t('locType')}</label>
                   <select className="map-select" value={local.type || 'Ort'} onChange={(e) => update({ type: e.target.value })}>
-                    {LOCATION_TYPES.map((t) => <option key={t}>{t}</option>)}
+                    {LOCATION_TYPES.map((type) => <option key={type} value={type}>{t(enumKey(type))}</option>)}
                   </select>
                 </div>
               </div>
@@ -108,15 +109,14 @@ export default function LocationsView({
                       </label>
                     );
                   })}
-                  {npcs.length === 0 && <span className="map-hint">Noch keine NPCs angelegt.</span>}
+                  {npcs.length === 0 && <span className="map-hint">{t('noNpcsYet')}</span>}
                 </div>
               </div>
             </div>
           </div>
         ) : (
           <div className="map-loc-placeholder">
-            <div className="map-placeholder-icon">📍</div>
-            <p>Wähle einen Ort aus oder erstelle einen neuen.</p>
+            <p>{t('mapNoMapLoaded')}</p>
           </div>
         )}
       </main>

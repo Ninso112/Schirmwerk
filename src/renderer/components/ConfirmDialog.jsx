@@ -4,15 +4,12 @@ import '../styles/confirm.css';
 /**
  * Globaler Confirm-Dialog (ja/nein) und Prompt-Dialog (Texteingabe).
  * Verwendung:
- *   const ok = await confirmDialog({ title: '…', message: '…', confirmLabel: 'Löschen', danger: true });
+ *   const ok = await confirmDialog({ title: '…', message: '…', confirmLabel: t('delete'), danger: true });
  *   const text = await promptDialog({ title: '…', label: 'Name', defaultValue: 'foo' });
  *
  * Die Dialoge rendern in ein Portal-artiges Layout am Body-Ende und blockieren
  * den Rest der UI mit einem Overlay. Sie sind tastaturbedienbar (Escape, Enter).
  */
-
-let confirmResolver = null;
-let promptResolver = null;
 
 function ConfirmDialogHost() {
   const [state, setState] = useState(null);

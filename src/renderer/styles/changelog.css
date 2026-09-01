@@ -99,8 +99,6 @@
   border-radius: 999px;
   font-size: 10px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .changelog-badge--create { background: rgba(0,200,100,0.2); color: #0c8; }
@@ -109,7 +107,7 @@
 
 .changelog-badge--delete { background: rgba(255,80,80,0.2); color: #f66; }
 
-.changelog-badge--ai { background: rgba(123,92,255,0.2); color: #a57fff; }
+.changelog-badge--ai { background: rgba(var(--accent-rgb), 0.2); color: #a57fff; }
 
 .changelog-undo-btn {
   align-self: flex-start;

@@ -110,7 +110,7 @@ export async function exportSyncPackage(campaignName) {
   }
 
   // Wir nutzen eine einfache JSON-Manifest statt ZIP, da better-sqlite3 +
-  // fs das ohne externe Dependency ermoeglicht. Format: <name>.schirm.json
+  // fs das ohne externe Dependency ermöglicht. Format: <name>.schirm.json
   const baseDir = path.join(app.getPath('userData'), 'sync');
   await fs.mkdir(baseDir, { recursive: true });
   const dest = path.join(baseDir, `${safeName}-${Date.now()}.schirm.json`);
@@ -185,10 +185,6 @@ export async function deleteCampaign(campaignName) {
   await fs.rm(dir, { recursive: true, force: true });
   return safeName;
 }
-
-// ---------------------------------------------------------------------------
-// Auto-Backup
-// ---------------------------------------------------------------------------
 
 function getBackupDir() {
   return path.join(app.getPath('userData'), 'backups');

@@ -1,18 +1,33 @@
 :root {
-  --color-bg: #050509;
-  --color-bg-elevated: #11111a;
-  --color-bg-subtle: #080811;
-  --color-border-subtle: #25253a;
-  --color-border-strong: #3c3c5a;
-  --color-text: #f5f5ff;
-  --color-text-muted: #a9a9c7;
-  --color-accent: #7b5cff;
-  --color-accent-soft: rgba(123, 92, 255, 0.15);
-  --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.45);
+  /* Warmer Tintenton statt Blauschwarz: der Schirm soll nach Lampenlicht
+     auf Papier aussehen, nicht nach Dashboard. Der Akzent (Messing) liegt
+     als RGB-Tripel vor, damit Komponenten ihn mit eigener Deckkraft
+     nutzen können, statt den Farbwert zu wiederholen. */
+  --accent-rgb: 198, 143, 63;
+  --accent-soft-rgb: 226, 191, 130;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --color-bg: #131210;
+  --color-bg-elevated: #1c1a17;
+  --color-bg-subtle: #0e0d0c;
+  --color-border-subtle: #2b2822;
+  --color-border-strong: #423d34;
+  --color-text: #ece7dd;
+  --color-text-muted: #9a9285;
+  --color-accent: rgb(var(--accent-rgb));
+  --color-accent-soft: rgba(var(--accent-rgb), 0.14);
+
+  /* Flach: eine Kante und ein knapper Schatten trennen die Ebenen. Der
+     frühere 45px-Schlagschatten ließ jede Karte schweben. */
+  /* Hover-Auflage. Auf dunklem Grund aufhellen, auf hellem abdunkeln —
+     ein weißes Overlay wäre auf hellen Paletten unsichtbar. */
+  --color-hover: rgba(255, 255, 255, 0.06);
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.45);
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -20,7 +35,7 @@
   --space-lg: 16px;
   --space-xl: 24px;
 
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Roboto', sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
 
 *,
@@ -38,7 +53,7 @@ body {
 
 body {
   font-family: var(--font-sans);
-  background: radial-gradient(circle at top left, #181828 0, #050509 42%, #020207 100%);
+  background: var(--color-bg);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
 }
@@ -81,39 +96,21 @@ body {
    ========================================= */
 
 :root[data-theme="light"] {
-  --color-bg: #f0f0f8;
+  --color-bg: #f4f1ea;
   --color-bg-elevated: #ffffff;
-  --color-bg-subtle: #e8e8f0;
-  --color-border-subtle: #d0d0e0;
-  --color-border-strong: #b0b0cc;
-  --color-text: #1a1a2e;
-  --color-text-muted: #5a5a7a;
-  --color-accent: #6644dd;
-  --color-accent-soft: rgba(102, 68, 221, 0.12);
-  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --color-bg-subtle: #eae5db;
+  --color-border-subtle: #d9d2c5;
+  --color-border-strong: #bcb3a2;
+  --color-text: #23201b;
+  --color-text-muted: #6b6459;
+  --accent-rgb: 158, 106, 30;
+  --accent-soft-rgb: 198, 143, 63;
+  --color-hover: rgba(0, 0, 0, 0.05);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 :root[data-theme="light"] body {
-  background: linear-gradient(135deg, #e8e8f8 0%, #f0f0fc 100%);
-}
-
-:root[data-theme="light"] .app-shell,
-:root[data-theme="light"] .app-main-content,
-:root[data-theme="light"] .chat-panel {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: var(--color-border-subtle);
-}
-
-:root[data-theme="light"] .tabbar {
-  background: rgba(220, 220, 240, 0.8);
-}
-
-:root[data-theme="light"] .chat-bubble {
-  background: rgba(240, 240, 248, 0.9);
-}
-
-:root[data-theme="light"] .chat-message.is-user .chat-bubble {
-  background: rgba(102, 68, 221, 0.12);
+  background: var(--color-bg);
 }
 
 /* App Header Actions (Layout-Utilities) */

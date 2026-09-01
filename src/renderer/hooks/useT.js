@@ -1,5 +1,5 @@
 // Komfortabler Wrapper um useLocale, der nur die t-Funktion liefert.
-// Praktisch fuer Komponenten, die nur Strings brauchen, ohne
+// Praktisch für Komponenten, die nur Strings brauchen, ohne
 // selbst den ganzen useLocale-Aufruf zu machen.
 
 import { useLocale } from './useLocale.js';

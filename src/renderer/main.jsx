@@ -2,10 +2,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './components/App.jsx';
 import './styles/global.css';
+// Nach global.css: die Paletten überschreiben die Standard-Variablen.
+import './styles/themes.css';
 
 // Diagnose: Läuft die App im Electron-Fenster oder im normalen Browser?
 if (typeof window !== 'undefined' && !window.electron) {
-  // eslint-disable-next-line no-console
   console.warn(
     '[Schirmwerk] window.electron ist nicht verfügbar. ' +
       'Die App läuft im normalen Browser statt im Electron-Fenster. ' +
@@ -53,7 +54,6 @@ class ErrorBoundary extends React.Component {
     return { error };
   }
   componentDidCatch(error, info) {
-    // eslint-disable-next-line no-console
     console.error('[Schirmwerk] React-Fehler:', error, info);
   }
   render() {

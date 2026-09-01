@@ -1,4 +1,7 @@
-import { contextBridge, ipcRenderer } from 'electron';
+// WICHTIG: Preload-Scripts werden von Electron 28 ausschließlich als
+// CommonJS geladen — unabhängig von "type": "module" in der package.json.
+// Deshalb .cjs-Endung und require() statt import.
+const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electron', {
   app: {

@@ -14,7 +14,12 @@ export function useAutoSave(value, save, opts = {}) {
   const isFirst = useRef(true);
   const timerRef = useRef(null);
   const latestSave = useRef(save);
-  latestSave.current = save;
+  // Refs duerfen nicht während des Renderns beschrieben werden. Der Effekt
+  // läuft ohne Dependency-Array nach jedem Render und hält die Referenz
+  // aktuell, bevor Event-Handler oder der Debounce-Timer sie auslesen.
+  useEffect(() => {
+    latestSave.current = save;
+  });
 
   const flush = useCallback(async () => {
     if (timerRef.current) {

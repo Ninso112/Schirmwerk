@@ -42,11 +42,42 @@ export const NPC_DISPOSITIONS = Object.freeze([
   NPC_DISPOSITION.UNKNOWN,
 ]);
 
+// 'Händler' und 'Auftraggeber' standen hier früher ebenfalls, kamen aber
+// weder in der NPC-Maske noch im Tool-Schema noch im CSS vor: so
+// kategorisierte NPCs waren nicht filterbar und bekamen kein Badge.
 export const NPC_CATEGORY = Object.freeze({
   STORY: 'Story-NPC',
   ENEMY: 'Gegner',
-  VENDOR: 'Händler',
-  QUESTGIVER: 'Auftraggeber',
+  EXTRA: 'Statist',
 });
 
+export const NPC_CATEGORIES = Object.freeze([
+  NPC_CATEGORY.STORY,
+  NPC_CATEGORY.ENEMY,
+  NPC_CATEGORY.EXTRA,
+]);
+
 export const SKILL_CATEGORIES = Object.freeze(['Wissen', 'Soziales', 'Handeln']);
+
+export const QUEST_PRIORITIES = Object.freeze(['Niedrig', 'Normal', 'Kritisch']);
+
+export const ITEM_CATEGORIES = Object.freeze([
+  'Waffe', 'Rüstung', 'Ausrüstung', 'Verbrauchsgut',
+  'Schriftstück', 'Wertgegenstand', 'Sonstiges',
+]);
+
+export const ITEM_RARITIES = Object.freeze([
+  'Gewöhnlich', 'Ungewöhnlich', 'Selten', 'Einzigartig',
+]);
+
+export const FACTION_ALIGNMENTS = Object.freeze(['Gut', 'Neutral', 'Böse', 'Unbekannt']);
+
+export const LOCATION_TYPES = Object.freeze([
+  'Ort', 'Stadt', 'Dorf', 'Dungeon', 'Wildnis',
+  'Gebäude', 'Taverne', 'Burg', 'Ruine', 'Sonstiges',
+]);
+
+// Maximale Werkzeug-Durchläufe pro KI-Antwort. Liegt hier, damit sowohl der
+// Chat-Loop als auch der System-Prompt dieselbe Zahl nennen können, ohne
+// dass ein Zirkel-Import entsteht.
+export const MAX_TOOL_ITERATIONS = 5;

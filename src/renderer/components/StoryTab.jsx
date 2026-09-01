@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { SCENE_STATUS, SCENE_STATUSES, QUEST_STATUSES } from '../../shared/constants.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
 import { useT } from '../hooks/useT.js';
@@ -7,9 +6,6 @@ import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
 import ScenesView from './ScenesView.jsx';
 import '../styles/story.css';
-
-const STATUS_ICONS = { [SCENE_STATUS.PLANNED]: '⏳', [SCENE_STATUS.ACTIVE]: '▶', [SCENE_STATUS.DONE]: '✅' };
-const STATUSES = SCENE_STATUSES;
 
 function SubtabButton({ id, active, setActive, i18nKey, t, n }) {
   return (
@@ -23,25 +19,10 @@ function SubtabButton({ id, active, setActive, i18nKey, t, n }) {
   );
 }
 
-// Mappt einen Status auf eine bekannte CSS-Mod-Klasse. Unbekannte Status
-// (z.B. Legacy-Daten) bekommen einen neutralen Default.
-const STATUS_CLASS_MAP = {
-  [SCENE_STATUS.PLANNED]: 'geplant',
-  [SCENE_STATUS.ACTIVE]: 'aktiv',
-  [SCENE_STATUS.DONE]: 'abgeschlossen',
-  [SCENE_STATUS.SKIPPED]: 'übersprungen',
-};
-function statusClass(status) {
-  return STATUS_CLASS_MAP[status] || 'geplant';
-}
-const QUEST_PRIORITIES = ['Niedrig', 'Normal', 'Kritisch'];
-const ALIGNMENTS = ['Gut', 'Neutral', 'Böse', 'Unbekannt'];
-
 export default function StoryTab() {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('szenen');
 
-  // Scenes state
   const [scenes, setScenes] = useState([]);
   const [plotHooks, setPlotHooks] = useState([]);
   const [npcs, setNpcs] = useState([]);
@@ -51,13 +32,11 @@ export default function StoryTab() {
   const [editData, setEditData] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Quests state
   const [quests, setQuests] = useState([]);
   const [selectedQuestId, setSelectedQuestId] = useState(null);
   const [questEdit, setQuestEdit] = useState(null);
   const [savingQuest, setSavingQuest] = useState(false);
 
-  // Factions state
   const [factions, setFactions] = useState([]);
   const [selectedFactionId, setSelectedFactionId] = useState(null);
   const [factionEdit, setFactionEdit] = useState(null);
@@ -194,9 +173,9 @@ export default function StoryTab() {
   const handleDeleteScene = async () => {
     if (!selectedSceneId || !ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Szene löschen',
-      message: 'Szene wirklich löschen?',
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteScene'),
+      message: t('dialogDeleteSceneMsg'),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -233,7 +212,7 @@ export default function StoryTab() {
     }
   }, [scenes, ipc, updateSceneLocal]);
 
-  // DnD-Reihenfolge fuer Quests: aendert die Reihenfolge der Quests
+  // DnD-Reihenfolge für Quests: ändert die Reihenfolge der Quests
   // (rein lokal, da quests keine sort_order-Spalte haben).
   const handleReorderQuest = useCallback((fromId, toId) => {
     if (fromId === toId) return;
@@ -248,7 +227,7 @@ export default function StoryTab() {
     });
   }, []);
 
-  // DnD-Reihenfolge fuer Fraktionen: identische Logik wie Quests
+  // DnD-Reihenfolge für Fraktionen: identische Logik wie Quests
   const handleReorderFaction = useCallback((fromId, toId) => {
     if (fromId === toId) return;
     setFactions((prev) => {
@@ -262,7 +241,7 @@ export default function StoryTab() {
     });
   }, []);
 
-  // DnD-Reihenfolge fuer Plot-Hooks: identische Logik
+  // DnD-Reihenfolge für Plot-Hooks: identische Logik
   const handleReorderHook = useCallback((fromId, toId) => {
     if (fromId === toId) return;
     setPlotHooks((prev) => {
@@ -278,9 +257,9 @@ export default function StoryTab() {
 
   const handleNewHook = async () => {
     const desc = await promptDialog({
-      title: 'Neuer Plot-Hook',
+      title: t('sceneAddHook'),
       label: 'Beschreibung',
-      confirmLabel: 'Erstellen',
+      confirmLabel: t('create'),
     });
     if (!desc?.trim()) return;
     const newId = await ipc.invoke('plotHooks:create', { description: desc.trim() });
@@ -342,9 +321,9 @@ export default function StoryTab() {
   const handleDeleteQuest = async () => {
     if (!selectedQuestId || !ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Quest löschen',
-      message: 'Quest wirklich löschen?',
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteQuest'),
+      message: t('dialogDeleteQuestMsg'),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -391,9 +370,9 @@ export default function StoryTab() {
   const handleDeleteFaction = async () => {
     if (!selectedFactionId || !ipc?.invoke) return;
     const ok = await confirmDialog({
-      title: 'Fraktion löschen',
-      message: 'Fraktion wirklich löschen?',
-      confirmLabel: 'Löschen',
+      title: t('dialogDeleteFaction'),
+      message: t('dialogDeleteFactionMsg'),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (!ok) return;
@@ -410,12 +389,10 @@ export default function StoryTab() {
     setFactionEdit(d => ({ ...d, related_npc_ids: newIds }));
   };
 
-  const priorityOrder = { Kritisch: 0, Normal: 1, Niedrig: 2 };
-
   return (
     <section className="tab-page story-tab">
       <header className="story-header">
-        <h1 className="tab-page-title">📖 {t('tabStory')}</h1>
+        <h1 className="tab-page-title">{t('tabStory')}</h1>
         <div className="story-subtabs">
           <SubtabButton id="szenen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subScenes" t={t} n={scenes.length} />
           <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} n={questCount} />
@@ -450,7 +427,6 @@ export default function StoryTab() {
           onReorderHook={handleReorderHook}
         />
       )}
-
 
       {activeSubTab === 'quests' && (
         <QuestsView

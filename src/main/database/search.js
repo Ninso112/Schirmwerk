@@ -1,5 +1,5 @@
 // Volltextsuche mit optionalem FTS5-Index.
-// Verwendet FTS5 MATCH (mit bm25 Ranking) wenn verfuegbar, sonst
+// Verwendet FTS5 MATCH (mit bm25 Ranking) wenn verfügbar, sonst
 // Fallback auf LIKE. Beide Pfade liefern das gleiche Result-Format.
 
 import { getDb } from './_core.js';
@@ -38,9 +38,9 @@ const SEARCH_LABEL = {
 };
 
 function escapeFtsQuery(q) {
-  // FTS5-Syntax: " fuer Phrasen, * als Praefix-Wildcard, OR/AND als Keywords.
-  // Wir verpacken den User-Query in Anfuehrungszeichen, um Keywords zu
-  // escapen, und fuegen * am Ende fuer Praefix-Matching hinzu.
+  // FTS5-Syntax: " für Phrasen, * als Präfix-Wildcard, OR/AND als Keywords.
+  // Wir verpacken den User-Query in Anführungszeichen, um Keywords zu
+  // escapen, und fügen * am Ende für Präfix-Matching hinzu.
   const escaped = q.replace(/"/g, '""');
   return `"${escaped}"*`;
 }
@@ -60,11 +60,14 @@ export function globalSearch(query) {
   for (const [table, ftsTable] of Object.entries(FTS_TABLE_MAP)) {
     try {
       const stmt = database.prepare(
-        `SELECT rowid FROM ${ftsTable} WHERE ${ftsTable} MATCH ? ORDER BY rank LIMIT 20`,
+        `SELECT rowid, rank FROM ${ftsTable} WHERE ${ftsTable} MATCH ? ORDER BY rank LIMIT 20`,
       );
       const rows = stmt.all(escapeFtsQuery(q));
       const ids = rows.map((r) => r.rowid);
       if (ids.length === 0) continue;
+      // Den bm25-Rank pro Zeile merken: die Daten-Query unten liest aus der
+      // Basistabelle und liefert ihn nicht mit.
+      const rankById = new Map(rows.map((r) => [r.rowid, r.rank]));
 
       const colList = SEARCHABLE_COLUMNS[table].join(', ');
       const placeholders = ids.map(() => '?').join(', ');
@@ -76,7 +79,8 @@ export function globalSearch(query) {
         const snippet = findSnippet(row, SEARCHABLE_COLUMNS[table], q);
         const title = String(row.name || row.title || row.description || '').slice(0, 80);
         // bm25 liefert negative ranks; niedriger = relevanter
-        const score = -row.score ?? 1;
+        const rank = rankById.get(row.id);
+        const score = typeof rank === 'number' ? -rank : 1;
         results.push({
           type: table,
           typeLabel: SEARCH_LABEL[table] || table,
@@ -87,11 +91,11 @@ export function globalSearch(query) {
         });
       }
     } catch {
-      // FTS5-Tabelle fehlt oder Query ungueltig -> Fallback unten
+      // FTS5-Tabelle fehlt oder Query ungültig -> Fallback unten
     }
   }
 
-  // LIKE-Fallback fuer Tabellen ohne FTS-Index (plot_hooks, sessions, factions)
+  // LIKE-Fallback für Tabellen ohne FTS-Index (plot_hooks, sessions, factions)
   const like = `%${q}%`;
   for (const [table, columns] of Object.entries(SEARCHABLE_COLUMNS)) {
     if (FTS_TABLE_MAP[table]) continue; // schon via FTS durchsucht

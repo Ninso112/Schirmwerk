@@ -29,8 +29,13 @@ export default function CombatTracker({ open, onClose }) {
   const [customBuffs, setCustomBuffs] = useState(() => {
     try {
       const stored = localStorage.getItem('schirmwerk.combatCustomBuffs');
-      if (stored) return JSON.parse(stored);
-    } catch { /* ignore */ }
+      const parsed = stored ? JSON.parse(stored) : null;
+      // Auf Array prüfen: manipulierter oder veralteter localStorage-Inhalt
+      // hätte sonst beim ersten .map() die ganze Komponente abstürzen lassen.
+      if (Array.isArray(parsed)) {
+        return parsed.filter((b) => b && typeof b.name === 'string' && b.name.trim());
+      }
+    } catch { /* unlesbarer Eintrag: mit leerer Liste starten */ }
     return [];
   });
   const [showBuffEditor, setShowBuffEditor] = useState(false);
@@ -91,6 +96,9 @@ export default function CombatTracker({ open, onClose }) {
         setParticipants(state.participants);
         setCurrentTurnIndex(state.currentTurnIndex ?? 0);
         setRound(state.round ?? 1);
+        // Log-Filter mitziehen, sonst zeigt der wiederhergestellte Kampf
+        // den Log von Runde 1 statt der tatsächlich laufenden Runde.
+        setLogRoundFilter(state.round ?? 1);
         setCombatLog(Array.isArray(state.combatLog) ? state.combatLog : []);
       }
     }).catch(() => {});
@@ -114,28 +122,25 @@ export default function CombatTracker({ open, onClose }) {
     setParticipants(prev => prev.filter(p => `${p.isPlayer}-${p.id}` !== key));
   }, []);
 
-  // Berechnet den Initiative-Bonus aus den Charakter-Skills.
-  // Bevorzugt einen Skill namens 'Initiative', sonst den hoechsten
-  // Skill-Wert in der 'Handeln'-Kategorie, sonst 0.
+  // Wurf und Log-Eintrag werden bewusst vor dem State-Update berechnet.
+  // State-Updater müssen frei von Seiteneffekten sein — im StrictMode
+  // laufen sie doppelt, wodurch der Log-Eintrag vorher zweimal entstand
+  // und der Würfel zweimal geworfen wurde.
   const handleRollInitiative = useCallback((key) => {
-    setParticipants((prev) => prev.map((p) => {
-      if (`${p.isPlayer}-${p.id}` !== key) return p;
-      const base = rollD10(10);
-      const bonus = computeInitiativeBonus(p);
-      return { ...p, initiative: base + bonus };
-    }));
-    // Log-Eintrag mit Basis + Bonus
-    setParticipants((prev) => {
-      const p = prev.find((x) => `${x.isPlayer}-${x.id}` === key);
-      if (p) {
-        const bonus = computeInitiativeBonus(p);
-        const next = [...prev];
-        setCombatLog((log) => [...log, `🎲 ${p.name}: Initiative ${p.initiative} (W10${bonus > 0 ? ` +${bonus}` : ''})`]);
-        return next;
-      }
-      return prev;
-    });
-  }, [computeInitiativeBonus]);
+    const participant = participants.find((p) => `${p.isPlayer}-${p.id}` === key);
+    if (!participant) return;
+
+    const bonus = computeInitiativeBonus(participant, characters, npcs);
+    const total = rollD10(10) + bonus;
+
+    setParticipants((prev) => prev.map((p) => (
+      `${p.isPlayer}-${p.id}` === key ? { ...p, initiative: total } : p
+    )));
+    setCombatLog((log) => [
+      ...log,
+      `🎲 ${participant.name}: Initiative ${total} (W10${bonus > 0 ? ` +${bonus}` : ''})`,
+    ]);
+  }, [participants, characters, npcs]);
 
   const handleSetInitiative = useCallback((key, value) => {
     setParticipants(prev => prev.map(p =>
@@ -167,18 +172,21 @@ export default function CombatTracker({ open, onClose }) {
     setCurrentTurnIndex(nextIdx);
     const next = participants[nextIdx];
     setCombatLog(prev => [...prev, `➡️ ${next?.name} ist dran`]);
-  }, [currentTurnIndex, participants, round]);
+  }, [currentTurnIndex, participants]);
 
   const changeHp = useCallback((key, delta) => {
-    let logEntry = '';
-    setParticipants(prev => prev.map(p => {
-      if (`${p.isPlayer}-${p.id}` !== key) return p;
-      const newHp = Math.max(0, Math.min(p.hp_max, p.hp_current + delta));
-      logEntry = `${p.name}: LP ${p.hp_current} → ${newHp} (${delta > 0 ? '+' : ''}${delta})`;
-      return { ...p, hp_current: newHp };
-    }));
-    if (logEntry) setCombatLog(prev => [...prev, logEntry]);
-  }, []);
+    const participant = participants.find((p) => `${p.isPlayer}-${p.id}` === key);
+    if (!participant) return;
+    const newHp = Math.max(0, Math.min(participant.hp_max, participant.hp_current + delta));
+
+    setParticipants(prev => prev.map(p => (
+      `${p.isPlayer}-${p.id}` === key ? { ...p, hp_current: newHp } : p
+    )));
+    setCombatLog(prev => [
+      ...prev,
+      `${participant.name}: LP ${participant.hp_current} → ${newHp} (${delta > 0 ? '+' : ''}${delta})`,
+    ]);
+  }, [participants]);
 
   const toggleStatus = useCallback((key, effect) => {
     setParticipants(prev => prev.map(p => {
@@ -192,7 +200,7 @@ export default function CombatTracker({ open, onClose }) {
   }, []);
 
   const endCombat = useCallback(async () => {
-    // Persist HP changes back to DB
+    // LP-Änderungen aus dem Kampf zurück in die Datenbank schreiben
     if (ipc?.invoke) {
       for (const p of participants) {
         if (p.isPlayer) {
@@ -229,7 +237,7 @@ export default function CombatTracker({ open, onClose }) {
             <div className="combat-setup-cols">
               {/* Participant selection */}
               <div className="combat-selector">
-                <div className="combat-selector-title">Charaktere</div>
+                <div className="combat-selector-title">{t('tabCharacters')}</div>
                 {characters.map(char => (
                   <button
                     key={char.id}
@@ -240,7 +248,7 @@ export default function CombatTracker({ open, onClose }) {
                     👤 {char.name} (LP {char.hp_current}/{char.hp_max})
                   </button>
                 ))}
-                {characters.length === 0 && <div className="combat-empty">Keine Charaktere.</div>}
+                {characters.length === 0 && <div className="combat-empty">{t('combatNoChars')}</div>}
               </div>
 
               <div className="combat-selector">
@@ -255,12 +263,12 @@ export default function CombatTracker({ open, onClose }) {
                     ⚔️ {npc.name} (LP {npc.hp_current}/{npc.hp_max})
                   </button>
                 ))}
-                {npcs.length === 0 && <div className="combat-empty">Keine NPCs.</div>}
+                {npcs.length === 0 && <div className="combat-empty">{t('combatNoNpcs')}</div>}
               </div>
 
               {/* Initiative */}
               <div className="combat-initiative-setup">
-                <div className="combat-selector-title">Initiative</div>
+                <div className="combat-selector-title">{t('combatInitiative')}</div>
                 {participants.map(p => {
                   const key = `${p.isPlayer}-${p.id}`;
                   return (
@@ -279,7 +287,7 @@ export default function CombatTracker({ open, onClose }) {
                     </div>
                   );
                 })}
-                {participants.length === 0 && <div className="combat-empty">Wähle links Teilnehmer aus.</div>}
+                {participants.length === 0 && <div className="combat-empty">{t('combatPickLeft')}</div>}
               </div>
             </div>
 
@@ -333,7 +341,7 @@ export default function CombatTracker({ open, onClose }) {
                           const stackNum = stack && stack.includes(':') ? stack.split(':')[1] : (stack ? 1 : 0);
                           const desc = allDescriptions[effect] || '';
                           // Pro-Stack-Eskalation: zeigt wie sich der Effekt
-                          // mit jedem weiteren Stack veraendert
+                          // mit jedem weiteren Stack verändert
                           const stackSuffix = stackNum > 1
                             ? ` (×${stackNum} — Effekt kumuliert)`
                             : stackNum === 1
@@ -436,7 +444,7 @@ export default function CombatTracker({ open, onClose }) {
                     const maxRound = round;
                     return (
                       <div className="combat-log-scrubber">
-                        <span className="combat-log-scrubber-label">Runde:</span>
+                        <span className="combat-log-scrubber-label">{t('combatRoundLabel')}</span>
                         <input
                           type="range"
                           min={1}

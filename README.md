@@ -1,50 +1,67 @@
 # Schirmwerk
 
-> Der digitale SL-Schirm für **How to be a Hero** — Kampagnen verwalten, Würfel werfen, Welten bauen, KI an deiner Seite.
+Ein digitaler Spielleiterschirm für *How to be a Hero*. Kampagne, Szenen, NSCs,
+Würfel und Kampf liegen in einer lokalen Datenbank, und ein KI-Assistent hat
+Lesezugriff darauf — er kennt also die Namen deiner Spielercharaktere, den Stand
+der aktuellen Szene und den Cliffhanger der letzten Sitzung, ohne dass du sie
+erneut eintippst.
 
----
+Die App läuft offline. Nur der KI-Chat braucht eine Verbindung, und auch die
+nicht, wenn du ein lokales Modell über Ollama verwendest.
 
-![Electron](https://img.shields.io/badge/Electron-28-47848F?style=flat-square&logo=electron&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?style=flat-square&logo=sqlite&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES2024-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![CSS](https://img.shields.io/badge/CSS-Vanilla-1572B6?style=flat-square&logo=css3&logoColor=white)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square&logo=gnu&logoColor=white)
+## Was drin ist
 
----
+**Kampagne** — Akte, Kapitel und Szenen als Baum oder Timeline, dazu Plot-Hooks,
+Quests und Fraktionen. Szenen lassen sich mit Orten und NSCs verknüpfen.
 
-## Features
+**Sitzungen** — Protokoll mit Zusammenfassung, Entscheidungen und Cliffhanger.
+Ein Vorbereitungs-Tab zieht daraus zusammen, was für den nächsten Abend zählt.
 
-- **KI-Assistent** — Kontextsensitiver Chat via OpenRouter API (OpenAI-kompatibel, Streaming) und lokalen Modellen via Ollama
-- **Kampagnen-Management** — Akte, Szenen, Plot-Hooks und Timeline in einer strukturierten Übersicht
-- **Session-Log** — Sitzungsprotokoll mit Notizen und automatischer "Was bisher geschah"-Zusammenfassung durch die KI
-- **Karte** — Zoom/Pan-Karte mit Markern und Orts-Datenbank
-- **Kampf-Tracker** — Initiative, LP-Balken und Statuseffekte mit Datenbank-Persistierung
-- **Würfel** — W4 bis W100, Formel-Eingabe (NdM±X)
-- **Charaktere & NSCs** — CRUD mit Portrait-Upload
-- **Einstellungen** — API-Keys, System-Prompt-Anpassung, Dark/Light Mode, Schriftgröße
+**Karte** — Bild laden, Marker setzen, Marker hängen an Orten aus der Datenbank.
 
-## Tech Stack
+**Kampf** — Initiative (W10 plus Skill-Bonus), LP-Balken, stapelbare
+Statuseffekte, Rundenzähler und ein Log, das sich nach Runden filtern lässt. Der
+laufende Kampf übersteht einen Neustart; am Ende werden die LP zurückgeschrieben.
 
-| Bereich | Technologie |
-|---|---|
-| Framework | Electron 28 + React 19 |
-| Build | Vite 6 + `@vitejs/plugin-react-swc` |
-| Datenbank | better-sqlite3 (WAL, Foreign Keys) |
-| KI | OpenRouter API / Ollama (SSE Streaming) |
-| PDF | pdf-parse (HTBAH-Regelwerk) |
-| Markdown | react-markdown + remark-gfm |
-| Styling | Vanilla CSS (Dark + Light Mode) |
-| Verschlüsselung | Electron safeStorage + AES-256-GCM |
+**Gegenstände** — ein Katalog je Abenteuer: Art, Seltenheit, Wert, Anzahl,
+Beschreibung, Regelwirkung und optional der Fundort. Filterbar nach Art,
+durchsuchbar, und der KI-Assistent kann die Liste lesen. Gemeint ist der Bestand
+des Abenteuers, nicht das Gepäck einzelner Charaktere — deren Inventar bleibt am
+Charakterbogen.
 
-## Voraussetzungen
+**Würfel** — W4 bis W100 und ein Formelfeld (`3W6+5`). W100-Würfe werden nach
+HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
+Wurf landet im Log.
 
-- [Node.js](https://nodejs.org/) ≥ 18
-- [npm](https://www.npmjs.com/) ≥ 9
-- Optional: [Ollama](https://ollama.ai/) für lokale KI-Modelle
+**KI-Assistent** — Chat mit Streaming über OpenRouter oder Ollama. Der Assistent
+kann die Datenbank lesen und, nach einer Bestätigung im Dialog, auch schreiben:
+NSCs anlegen, LP ändern, Szenen-Status setzen, Sitzungsprotokolle erstellen. Jeder
+schreibende Aufruf lässt sich einzeln ablehnen.
+
+**Undo** — Alle Änderungen laufen über ein Changelog. `Strg+Z` macht die letzte
+rückgängig, `Strg+Shift+Z` stellt sie wieder her.
+
+Dazu Volltextsuche über alle Inhalte (`Strg+F`), automatische Backups,
+Druckexport für Charakterbögen und eine deutsche sowie englische Oberfläche.
+
+## Aussehen
+
+Unter *Einstellungen → Darstellung* stehen neben dem Standardschema die
+gängigen Linux-Paletten zur Wahl: Gruvbox, Nord, Dracula, Solarized,
+Catppuccin, Everforest und Tokyo Night. Hell und dunkel bleiben davon getrennt —
+jede Palette bringt beide Varianten mit, die Auswahl darüber entscheidet welche
+greift.
+
+Technisch setzt eine Palette ausschließlich CSS-Variablen in
+[themes.css](src/renderer/styles/themes.css); es gibt keine palettenspezifischen
+Regeln im Komponenten-CSS. Ein eigenes Schema ist deshalb ein Block mit neun
+Variablen, plus ein Eintrag in der Liste im Einstellungsdialog. Ein Test prüft,
+dass jede Palette beide Varianten vollständig definiert und alle Kombinationen
+die Kontrastschwellen von WCAG AA einhalten.
 
 ## Installation
+
+Vorausgesetzt sind Node.js 18 oder neuer und npm.
 
 ```bash
 git clone https://github.com/Ninso112/Schirmwerk.git
@@ -52,67 +69,89 @@ cd Schirmwerk
 npm install
 ```
 
-## Entwicklung
+`better-sqlite3` wird dabei gegen deine Electron-Version kompiliert. Schlägt das
+fehl, hilft meist ein `npx electron-rebuild`.
+
+## Starten
 
 ```bash
-npm run dev      # Vite Dev-Server starten
-npm start        # Electron-App starten
-npm run lint     # ESLint ausführen
+npm run dev
 ```
 
-## Build
+Das startet Vite und Electron zusammen. Der Vite-Port ist fest auf 5173 gesetzt —
+der Hauptprozess lädt genau diese Adresse und die Content-Security-Policy lässt
+nur sie zu. Ist der Port belegt, bricht Vite bewusst ab, statt auszuweichen.
+
+Weitere Skripte:
 
 ```bash
-npm run build    # Produktions-Build
+npm test          # Vitest, 122 Tests
+npm run lint      # ESLint
+npm run build     # Produktions-Build nach dist/renderer
+npm run test:e2e  # Playwright-Smoke-Tests
 ```
 
-## Projektstruktur
+## KI einrichten
+
+Unter *Einstellungen → API* wählst du das Backend.
+
+**OpenRouter** braucht einen Schlüssel von [openrouter.ai](https://openrouter.ai/keys).
+Er wird verschlüsselt abgelegt — über den Schlüsselbund des Systems, wenn einer
+verfügbar ist, sonst mit AES-256-GCM gegen ein lokal erzeugtes Geheimnis. In der
+Konfigurationsdatei steht er nie im Klartext.
+
+**Ollama** braucht keinen Schlüssel, nur eine laufende Instanz. Der Endpoint wird
+gegen SSRF geprüft und akzeptiert deshalb nur Loopback- und private Adressen.
+
+Liegt eine `Regelwerk.pdf` im Projektstamm, wird daraus beim Start Text extrahiert
+und in den System-Prompt gelegt. Fehlt sie, nutzt der Assistent eine Kurzfassung
+der W100-Regeln. Unter *Einstellungen → Prompt* kannst du den ganzen Prompt durch
+einen eigenen ersetzen; die verfügbaren Platzhalter stehen dort.
+
+## Wo die Daten liegen
+
+Unterhalb des Electron-Benutzerverzeichnisses, unter Linux also
+`~/.config/schirmwerk/`:
 
 ```
-Schirmwerk/
-├── src/
-│   ├── main/
-│   │   ├── main.js          # Electron Hauptprozess + IPC-Handler
-│   │   ├── api.js           # OpenRouter/Ollama API Client
-│   │   ├── database.js      # SQLite Datenbankschicht + Migrations
-│   │   ├── settings.js      # Einstellungen + Verschlüsselung
-│   │   ├── systemPrompt.js  # System-Prompt-Builder (PDF + Custom)
-│   │   ├── toolExecutor.js  # KI Tool-Use Dispatcher
-│   │   ├── preload.js       # Context Bridge (sicheres IPC)
-│   │   └── ...
-│   ├── renderer/
-│   │   ├── components/
-│   │   │   ├── App.jsx           # Hauptlayout + Tab-Routing
-│   │   │   ├── ChatPanel.jsx     # KI-Chat mit Streaming + Quick-Prompts
-│   │   │   ├── StoryTab.jsx      # Akt/Szenen-Baum + Plot-Hooks
-│   │   │   ├── LogTab.jsx        # Session-Log + Notizen
-│   │   │   ├── MapTab.jsx        # Karte + Orts-Datenbank
-│   │   │   ├── CombatTracker.jsx # Kampf-Modal
-│   │   │   ├── DiceTab.jsx       # Würfel-Rechner
-│   │   │   └── SettingsDialog.jsx
-│   │   ├── hooks/
-│   │   │   ├── useChat.js        # Chat-State-Management
-│   │   │   └── useToast.js       # Toast-Notifications
-│   │   └── styles/
-│   │       └── global.css        # Gesamtes Styling (~1750 Zeilen)
-│   └── shared/
-│       └── tools.js              # KI Tool-Definitionen (JSON Schema)
-├── data/kampagnen/               # Kampagnen-Daten
-├── Regelwerk.pdf                 # HTBAH-Regelwerk
-└── package.json
+kampagnen/<name>/kampagne.db   eine SQLite-Datei je Kampagne
+backups/                        automatische Backups, alle 30 Minuten
+config.json                     Einstellungen (API-Schlüssel verschlüsselt)
+local_secret.bin                Schlüssel für die AES-Variante, Rechte 600
 ```
 
-## KI Tool-Use
+Eine Kampagne ist genau eine Datei. Zum Sichern oder Weitergeben reicht es, sie zu
+kopieren; *Kampagne → Exportieren* nimmt dir das ab.
 
-Der KI-Assistent kann direkt auf die SQLite-Datenbank zugreifen — lesen und (nach Bestätigung) schreiben:
+## Aufbau
 
-- Szenen, Plot-Hooks und Orte anlegen/bearbeiten
-- Session-Logs erstellen und Notizen hinzufügen
-- NSCs mit Orten verknüpfen
-- Zusammenfassungen generieren
+Electron mit getrenntem Haupt- und Renderer-Prozess. Der Renderer hat keinen
+Node-Zugriff und redet ausschließlich über die Context Bridge in
+`src/main/preload.cjs` mit dem Hauptprozess.
 
-Schreibende Aktionen erfordern eine explizite Bestätigung im Dialog.
+```
+src/
+  main/          Hauptprozess: IPC, Datenbank, API, KI-Werkzeuge
+    database/    eine Datei je Tabelle, _core.js hält Verbindung und CRUD
+  renderer/      React-Oberfläche, ein Tab je Bereich
+  shared/        von beiden Seiten genutzt: Würfellogik, Werkzeug-Schemata,
+                 Konstanten, Übersetzungen
+```
+
+Ausführlicher in [docs/architecture.md](docs/architecture.md), die IPC-Kanäle in
+[docs/ipc-channels.md](docs/ipc-channels.md), die KI-Werkzeuge in
+[docs/tools.md](docs/tools.md).
+
+Zwei Punkte, über die man sonst stolpert: Preload-Skripte lädt Electron 28 immer
+als CommonJS, deshalb die Endung `.cjs` trotz `"type": "module"`. Und `pdf-parse`
+ist bewusst auf 1.1.1 festgenagelt — Version 2 setzt Node 22 und DOM-APIs voraus,
+die Electron 28 nicht mitbringt.
+
+## Mitarbeit
+
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Kurz: `npm run lint` und `npm test`
+sollten grün sein, Kommentare erklären das Warum, nicht das Was.
 
 ## Lizenz
 
-Dieses Projekt steht unter der [GNU General Public License v3.0](LICENSE).
+[GNU General Public License v3.0](LICENSE)

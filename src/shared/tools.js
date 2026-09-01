@@ -66,6 +66,14 @@ export const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'read_all_items',
+      description: 'Gibt alle Gegenstände des Abenteuers zurück (Art, Seltenheit, Wirkung).',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'roll_dice',
       description: 'Würfelt eine Würfelformel, z.B. "3W6+5" oder "W100". W = Würfel.',
       parameters: {

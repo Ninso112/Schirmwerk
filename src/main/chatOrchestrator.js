@@ -9,6 +9,7 @@ import { buildContext } from './database/context.js';
 import { executeTool } from './toolExecutor.js';
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
+import { MAX_TOOL_ITERATIONS } from '../shared/constants.js';
 
 /**
  * @typedef {Object} ChatMessage
@@ -43,9 +44,6 @@ import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
  * @property {string} apiBackend
  * @property {string} ollamaEndpoint
  */
-
-/** @type {number} */
-const MAX_TOOL_ITERATIONS = 5;
 
 /**
  * Bereitet den System-Prompt vor, filtert bestehende System-Messages
@@ -111,6 +109,18 @@ export function prepareChatRequest(payload) {
 }
 
 /**
+ * Sendet an den Renderer, sofern es ihn noch gibt. Ohne diese Prüfung
+ * wirft send() auf zerstörten WebContents ("Object has been destroyed"),
+ * z.B. wenn das Fenster während einer laufenden Antwort geschlossen wird.
+ */
+function safeSend(sender, channel, payload) {
+  if (!sender || sender.isDestroyed?.()) return;
+  try {
+    sender.send(channel, payload);
+  } catch { /* Renderer ist zwischenzeitlich weg */ }
+}
+
+/**
  * Führt einen einzelnen Tool-Call aus, inklusive User-Bestätigung
  * für WRITE_TOOLS. Pusht Status-Events an den Renderer.
  */
@@ -120,7 +130,7 @@ async function executeSingleToolCall(tc, { sender, requestId, requestConfirmatio
   try { toolArgs = JSON.parse(tc.function.arguments || '{}'); } catch { /* ignore */ }
 
   // Renderer informieren, dass ein Tool läuft
-  sender.send('chat:streamChunk', { requestId, delta: `\n\n*[Tool: ${toolName}]*\n`, done: false });
+  safeSend(sender, 'chat:streamChunk', { requestId, delta: `\n\n*[Tool: ${toolName}]*\n`, done: false });
 
   if (WRITE_TOOLS.has(toolName)) {
     const approved = await requestConfirmation(sender, toolName, toolArgs);
@@ -179,16 +189,14 @@ export async function runChatLoop({ requestId, messages, tools, model, temperatu
         apiKey,
         apiBackend,
         ollamaEndpoint,
-        onDelta: (delta) => { sender.send('chat:streamChunk', { requestId, delta }); },
+        onDelta: (delta) => { safeSend(sender, 'chat:streamChunk', { requestId, delta }); },
       },
     );
-    sender.send('chat:streamChunk', { requestId, done: true });
+    safeSend(sender, 'chat:streamChunk', { requestId, done: true });
     return { requestId, content: finalResult.content ?? '' };
   }
 
   // Iterationsgrenze erreicht
-  sender.send('chat:streamChunk', { requestId, done: true });
+  safeSend(sender, 'chat:streamChunk', { requestId, done: true });
   return { requestId, content: 'Maximale Tool-Iterationen erreicht.' };
 }
-
-export { MAX_TOOL_ITERATIONS };

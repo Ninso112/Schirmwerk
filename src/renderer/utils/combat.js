@@ -1,10 +1,10 @@
-// Combat-Utilities: ausgelagert aus CombatTracker.jsx fuer
+// Combat-Utilities: ausgelagert aus CombatTracker.jsx für
 // einfachere Testbarkeit.
 
 /**
- * Berechnet den Initiative-Bonus fuer einen Teilnehmer basierend auf
+ * Berechnet den Initiative-Bonus für einen Teilnehmer basierend auf
  * dessen Charakter/NPC-Skills. Bevorzugt einen expliziten "Initiative"-
- * Skill (Wert / 10), sonst den hoechsten Handeln-Skill (Wert / 10).
+ * Skill (Wert / 10), sonst den höchsten Handeln-Skill (Wert / 10).
  *
  * @param {{ id: number, isPlayer: boolean }} participant
  * @param {Array<{id: number, skills: any}>} characters
@@ -39,7 +39,7 @@ export function computeInitiativeBonus(participant, characters, npcs) {
 }
 
 /**
- * Berechnet die Initiative fuer einen Teilnehmer: W10 + Bonus.
+ * Berechnet die Initiative für einen Teilnehmer: W10 + Bonus.
  * @returns {{ base: number, bonus: number, total: number }}
  */
 export function rollInitiative(participant, characters, npcs, rollD10Fn) {

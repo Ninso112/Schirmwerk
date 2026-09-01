@@ -7,9 +7,18 @@
  * @param {number} sides
  * @returns {number} Ganzzahl in [1, sides]
  */
+// Obergrenzen gegen Formeln wie "9999999W6", die den Prozess sonst
+// minutenlang blockieren würden. Die Formel kommt aus einem freien
+// Eingabefeld und zusätzlich vom LLM (roll_dice).
+export const MAX_DICE_COUNT = 1000;
+export const MAX_DIE_SIDES = 1000;
+
 export function rollDie(sides) {
   if (!Number.isInteger(sides) || sides < 1) {
     throw new Error(`Ungültige Würfelgröße: ${sides}`);
+  }
+  if (sides > MAX_DIE_SIDES) {
+    throw new Error(`Würfelgröße zu groß (max. ${MAX_DIE_SIDES}): ${sides}`);
   }
   return Math.floor(Math.random() * sides) + 1;
 }
@@ -28,9 +37,14 @@ export function rollFormula(formula) {
 
   const diceRegex = /(\d*)W(\d+)/g;
   let match;
+  let rolledCount = 0;
   while ((match = diceRegex.exec(clean)) !== null) {
     const count = parseInt(match[1] || '1', 10);
     const sides = parseInt(match[2], 10);
+    rolledCount += count;
+    if (rolledCount > MAX_DICE_COUNT) {
+      throw new Error(`Zu viele Würfel in der Formel (max. ${MAX_DICE_COUNT}).`);
+    }
     for (let i = 0; i < count; i++) {
       const roll = rollDie(sides);
       results.push({ sides, roll });

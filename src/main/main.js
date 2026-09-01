@@ -1,13 +1,12 @@
-import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, dialog, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { sendChatMessage, getOllamaModels } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings } from './settings.js';
-import { buildSystemPrompt, getContextInfo, initSystemPrompt } from './systemPrompt.js';
+import { getContextInfo, initSystemPrompt } from './systemPrompt.js';
 import {
   initDatabase,
   closeDatabase,
-  getDb,
   getActiveCampaign,
   getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
   getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
@@ -18,6 +17,7 @@ import {
   getAllNotes, getNoteById, createNote, updateNote, deleteNote,
   getAllQuests, getQuestById, createQuest, updateQuest, deleteQuest,
   getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
+  getAllItems, getItemById, createItem, updateItem, deleteItem,
   buildContext,
   globalSearch,
   getCombatState,
@@ -26,17 +26,19 @@ import {
   appendDiceLog,
   listDiceLog,
   clearDiceLog,
+  listChangelog,
+  undoChangelogEntry,
 } from './database.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
-import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups } from './filemanager.js';
+import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, sanitizeName } from './filemanager.js';
 import { swallowError } from './logger.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
-// Wayland-Kompatibilitaet: Electron auf Linux braucht oft diese
+// Wayland-Kompatibilität: Electron auf Linux braucht oft diese
 // Flags, damit Fenster sichtbar werden. Wenn bereits Umgebungs-
-// Variablen gesetzt sind, ueberschreiben wir sie nicht.
+// Variablen gesetzt sind, überschreiben wir sie nicht.
 if (!process.env.ELECTRON_DISABLE_SANDBOX) {
   app.commandLine.appendSwitch('disable-sandbox');
 }
@@ -44,7 +46,7 @@ if (!process.env.ELECTRON_NO_ATTACH_CONSOLE) {
   app.commandLine.appendSwitch('no-sandbox');
 }
 
-// Verzeichnis der Hauptprozess-Module (für preload.js, assets).
+// Verzeichnis der Hauptprozess-Module (für preload.cjs, assets).
 // app.getAppPath() zeigt im Dev auf das Projekt-Root, in der Packaged-App auf resources/app/.
 const mainDir = path.join(app.getAppPath(), 'src', 'main');
 
@@ -211,7 +213,7 @@ function registerIpcHandlers() {
     return getContextInfo(context || {});
   });
 
-  // --- Dialog handler ---
+  // Datei-Dialoge
   ipcMain.handle('dialog:openFile', async (_e, options = {}) => {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: options.title || 'Datei öffnen',
@@ -284,6 +286,13 @@ function registerIpcHandlers() {
   ipcMain.handle('factions:update', (_e, { id, data }) => updateFaction(id, data));
   ipcMain.handle('factions:delete', (_e, id) => deleteFaction(id));
 
+  // --- Gegenstands-Handler ---
+  ipcMain.handle('items:getAll', (_e, filters) => getAllItems(filters || {}));
+  ipcMain.handle('items:getById', (_e, id) => getItemById(id));
+  ipcMain.handle('items:create', (_e, data) => createItem(data));
+  ipcMain.handle('items:update', (_e, { id, data }) => updateItem(id, data));
+  ipcMain.handle('items:delete', (_e, id) => deleteItem(id));
+
   // --- Context-Handler ---
   ipcMain.handle('context:build', () => buildContext());
 
@@ -334,7 +343,7 @@ function registerIpcHandlers() {
     catch (err) { return { ok: false, error: err.message }; }
   });
 
-  // Auto-Backup-Intervall nach Settings-Aenderung neu starten
+  // Auto-Backup-Intervall nach Settings-Änderung neu starten
   ipcMain.handle('settings:rescheduleBackup', () => {
     scheduleAutoBackup();
     return { ok: true };
@@ -343,28 +352,13 @@ function registerIpcHandlers() {
   // --- Changelog-Handler ---
   ipcMain.handle('changelog:getAll', () => {
     try {
-      return getDb().prepare(`SELECT * FROM changelog ORDER BY timestamp DESC LIMIT 200`).all();
+      return listChangelog(200);
     } catch (err) { swallowError(err, 'changelog:getAll'); return []; }
   });
 
   ipcMain.handle('changelog:undo', (_e, id) => {
     try {
-      const db = getDb();
-      const entry = db.prepare(`SELECT * FROM changelog WHERE id = ?`).get(id);
-      if (!entry || !entry.old_value) return { ok: false, message: 'Kein Undo-Eintrag gefunden.' };
-      const oldVal = JSON.parse(entry.old_value);
-      if (entry.action === 'update') {
-        db.prepare(`UPDATE ${entry.entity_type}s SET ${Object.keys(oldVal).map(k => `${k} = ?`).join(', ')} WHERE id = ?`)
-          .run(...Object.values(oldVal), entry.entity_id);
-      } else if (entry.action === 'delete') {
-        const table = entry.entity_type === 'character' ? 'characters' : entry.entity_type === 'npc' ? 'npcs' : null;
-        if (table) {
-          const cols = Object.keys(oldVal).join(', ');
-          const placeholders = Object.keys(oldVal).map(() => '?').join(', ');
-          db.prepare(`INSERT OR REPLACE INTO ${table} (${cols}) VALUES (${placeholders})`).run(...Object.values(oldVal));
-        }
-      }
-      return { ok: true };
+      return undoChangelogEntry(id);
     } catch (e) {
       return { ok: false, message: e.message };
     }
@@ -382,10 +376,14 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('campaign:switch', async (_e, name) => {
+    // sanitizeName ist Pflicht: initDatabase() baut daraus einen Pfad und
+    // legt das Verzeichnis an. Ohne Prüfung könnte '../..' eine DB
+    // ausserhalb des Kampagnen-Ordners erzeugen.
+    const safeName = sanitizeName(name, 'Kampagnenname');
     closeDatabase();
-    initDatabase(name);
-    mainWindow?.webContents?.send('campaign:switched', name);
-    return name;
+    initDatabase(safeName);
+    mainWindow?.webContents?.send('campaign:switched', safeName);
+    return safeName;
   });
 
   ipcMain.handle('campaign:export', async (_e, campaignName) => {
@@ -443,7 +441,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('campaign:delete', async (_e, name) => {
-    // Switch to 'default' before deleting
+    // Vor dem Löschen auf 'default' wechseln, sonst läge die offene DB im gelöschten Verzeichnis
     closeDatabase();
     await deleteCampaign(name);
     initDatabase('default');
@@ -461,7 +459,9 @@ function registerIpcHandlers() {
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      event.sender.send('chat:streamChunk', { requestId: prepared.requestId, error: message, done: true });
+      if (!event.sender.isDestroyed()) {
+        event.sender.send('chat:streamChunk', { requestId: prepared.requestId, error: message, done: true });
+      }
       throw err;
     }
   });
@@ -484,7 +484,7 @@ function createMainWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      preload: path.join(mainDir, 'preload.js'),
+      preload: path.join(mainDir, 'preload.cjs'),
     },
   });
 
@@ -513,13 +513,32 @@ function createMainWindow() {
     });
   });
 
+  // Vite läuft möglicherweise auf einem anderen Port (5173 belegt).
+  // Wir lesen den Port aus einer ENV-Variable oder nutzen 5173 als Default.
+  const vitePort = process.env.SCHIRMWERK_VITE_PORT || '5173';
+  const devOrigin = `http://localhost:${vitePort}`;
+
+  // Navigation absichern. Ohne das navigiert ein Klick auf einen Link in
+  // einer Notiz oder in einer KI-Antwort das App-Fenster selbst auf die
+  // fremde Seite — die laufende Sitzung wäre weg. Externe Links gehören
+  // in den System-Browser, nicht in das Electron-Fenster.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(devOrigin) || url.startsWith('file://')) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    // Der Druck-Export öffnet bewusst ein leeres Fenster und schreibt das
+    // HTML selbst hinein — das muss erlaubt bleiben.
+    if (!url || url === 'about:blank') return { action: 'allow' };
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
   if (isDev) {
-    // Vite laeuft moeglicherweise auf einem anderen Port (5173 belegt).
-    // Wir lesen den Port aus einer ENV-Variable oder nutzen 5173 als Default.
-    const vitePort = process.env.SCHIRMWERK_VITE_PORT || '5173';
-    const devUrl = `http://localhost:${vitePort}`;
-    mainWindow.loadURL(devUrl);
-    console.log(`[Schirmwerk] Dev-Mode: lade ${devUrl}`);
+    mainWindow.loadURL(devOrigin);
+    console.log(`[Schirmwerk] Dev-Mode: lade ${devOrigin}`);
   } else {
     mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
   }
@@ -534,7 +553,7 @@ function createMainWindow() {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   }
 
-  // Diagnose-Log: zeige Fensterstatus nach kurzer Verzoegerung
+  // Diagnose-Log: zeige Fensterstatus nach kurzer Verzögerung
   setTimeout(() => {
     const bounds = mainWindow.getBounds();
     const isVisible = mainWindow.isVisible();
@@ -561,9 +580,6 @@ function scheduleAutoBackup() {
   autoBackupTimer = setInterval(runAutoBackup, intervalMs);
 }
 
-// KI-Tool-Loop: maximale Iterationen, damit Endlosschleifen verhindert werden.
-const MAX_TOOL_ITERATIONS = 5;
-
 async function runAutoBackup() {
   try {
     const name = getActiveCampaign();
@@ -577,10 +593,25 @@ async function runAutoBackup() {
   }
 }
 
-app.on('before-quit', async () => {
-  if (autoBackupTimer) clearInterval(autoBackupTimer);
-  await runAutoBackup().catch(() => {});
-  closeDatabase();
+// Electron wartet nicht auf asynchrone 'before-quit'-Listener. Vorher war
+// dieser Handler async — das Abschluss-Backup lief dadurch praktisch nie zu
+// Ende. Deshalb: Quit einmalig abfangen, aufräumen, dann hart beenden.
+let isShuttingDown = false;
+app.on('before-quit', (event) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  event.preventDefault();
+
+  if (autoBackupTimer) {
+    clearInterval(autoBackupTimer);
+    autoBackupTimer = null;
+  }
+  runAutoBackup()
+    .catch((err) => console.warn('[Shutdown] Abschluss-Backup fehlgeschlagen:', err.message))
+    .finally(() => {
+      try { closeDatabase(); } catch { /* bereits geschlossen */ }
+      app.exit(0);
+    });
 });
 
 app.whenReady().then(() => {

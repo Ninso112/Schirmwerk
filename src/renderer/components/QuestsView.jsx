@@ -2,9 +2,9 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { useT } from '../hooks/useT.js';
+import { QUEST_STATUSES, QUEST_PRIORITIES } from '../../shared/constants.js';
+import { enumKey } from '../../shared/uiStrings.js';
 
-const QUEST_STATUSES = ['Aktiv', 'Abgeschlossen', 'Fehlgeschlagen', 'Pausiert'];
-const QUEST_PRIORITIES = ['Niedrig', 'Normal', 'Kritisch'];
 const PRIORITY_ORDER = { Kritisch: 0, Normal: 1, Niedrig: 2 };
 
 export default function QuestsView({
@@ -30,7 +30,7 @@ export default function QuestsView({
 
   const handleSave = useCallback(() => { if (local) onSaveQuest(local); }, [local, onSaveQuest]);
 
-  // Lokale DnD-Reihenfolge (ueberschreibt die sortierte Liste)
+  // Lokale DnD-Reihenfolge (überschreibt die sortierte Liste)
   const [reorderedIds, setReorderedIds] = useState(null);
   const orderedQuests = reorderedIds
     ? reorderedIds.map((id) => quests.find((q) => q.id === id)).filter(Boolean)
@@ -81,11 +81,11 @@ export default function QuestsView({
                 >
                   <span className={`quest-priority-badge quest-priority-badge--${(quest.priority || 'Normal').toLowerCase()}`}>{quest.priority || 'Normal'}</span>
                   <span className="story-scene-title">{quest.title}</span>
-                  <span className="story-scene-status-icon">{quest.status === 'Abgeschlossen' ? '✅' : quest.status === 'Fehlgeschlagen' ? '❌' : '🗡️'}</span>
+                  <span className="story-scene-status-icon">{quest.status === 'Abgeschlossen' ? '✓' : quest.status === 'Fehlgeschlagen' ? '✕' : '●'}</span>
                 </button>
               );
             })}
-            {quests.length === 0 && <div className="story-empty">Noch keine Quests. Klicke + zum Erstellen.</div>}
+            {quests.length === 0 && <div className="story-empty">{t('noQuests')}</div>}
           </div>
         </div>
       </aside>
@@ -97,14 +97,14 @@ export default function QuestsView({
               <h2 className="story-section-title">{local.id ? 'Quest bearbeiten' : 'Neue Quest'}</h2>
               {local.id && (
                 <span className="log-autosave-status" aria-live="polite">
-                  {savingQuest ? '💾 Speichere…' : '✓ Auto-Save aktiv'}
+                  {savingQuest ? 'Speichere…' : 'Auto-Save aktiv'}
                 </span>
               )}
               <div className="story-editor-actions">
                 {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteQuest}>{t('delete')}</button>}
                 <button type="button" className="story-btn" onClick={() => onSelectQuest(null)}>{t('cancel')}</button>
                 <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={savingQuest}>
-                  {savingQuest ? 'Speichere…' : 'Speichern'}
+                  {savingQuest ? t('saving') : t('save')}
                 </button>
               </div>
             </div>
@@ -117,13 +117,13 @@ export default function QuestsView({
                 <div className="story-field">
                   <label className="story-label">{t('questStatus')}</label>
                   <select className="story-select" value={local.status || 'Aktiv'} onChange={(e) => update({ status: e.target.value })}>
-                    {QUEST_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                    {QUEST_STATUSES.map((s) => <option key={s} value={s}>{t(enumKey(s))}</option>)}
                   </select>
                 </div>
                 <div className="story-field">
                   <label className="story-label">{t('questPriority')}</label>
                   <select className="story-select" value={local.priority || 'Normal'} onChange={(e) => update({ priority: e.target.value })}>
-                    {QUEST_PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+                    {QUEST_PRIORITIES.map((p) => <option key={p} value={p}>{t(enumKey(p))}</option>)}
                   </select>
                 </div>
               </div>
@@ -132,14 +132,13 @@ export default function QuestsView({
                 <textarea className="story-textarea" rows={4} value={local.description || ''} onChange={(e) => update({ description: e.target.value })} placeholder={t('placeholderQuestDesc')} />
               </div>
               <div className="story-field">
-                <label className="story-label">Belohnung</label>
+                <label className="story-label">{t('questRewardLabel')}</label>
                 <input className="story-input" value={local.reward || ''} onChange={(e) => update({ reward: e.target.value })} placeholder={t('placeholderQuestReward')} />
               </div>
             </div>
           </div>
         ) : (
           <div className="story-placeholder">
-            <div className="story-placeholder-icon">🗡️</div>
             <p>Wähle eine Quest aus oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
           </div>
         )}

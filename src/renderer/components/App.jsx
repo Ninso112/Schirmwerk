@@ -10,6 +10,7 @@ import StoryTab from './StoryTab.jsx';
 import DiceTab from './DiceTab.jsx';
 import CharacterTab from './CharacterTab.jsx';
 import EnemyTab from './EnemyTab.jsx';
+import ItemsTab from './ItemsTab.jsx';
 import MapTab from './MapTab.jsx';
 import LogTab from './LogTab.jsx';
 import SettingsDialog from './SettingsDialog.jsx';
@@ -21,13 +22,14 @@ import ConfirmDialogHost from './ConfirmDialog.jsx';
 import SearchModal from './SearchModal.jsx';
 
 const TABS = [
-  { id: 'dashboard', i18nKey: 'tabDashboard', icon: '🏠' },
-  { id: 'story', i18nKey: 'tabStory', icon: '📖' },
-  { id: 'dice', i18nKey: 'tabDice', icon: '🎲' },
-  { id: 'characters', i18nKey: 'tabCharacters', icon: '👥' },
-  { id: 'enemies', i18nKey: 'tabEnemies', icon: '⚔️' },
-  { id: 'map', i18nKey: 'tabMap', icon: '🗺️' },
-  { id: 'log', i18nKey: 'tabLog', icon: '📝' },
+  { id: 'dashboard', i18nKey: 'tabDashboard' },
+  { id: 'story', i18nKey: 'tabStory' },
+  { id: 'dice', i18nKey: 'tabDice' },
+  { id: 'characters', i18nKey: 'tabCharacters' },
+  { id: 'enemies', i18nKey: 'tabEnemies' },
+  { id: 'items', i18nKey: 'tabItems' },
+  { id: 'map', i18nKey: 'tabMap' },
+  { id: 'log', i18nKey: 'tabLog' },
 ];
 
 const TAB_IDS = TABS.map(t => t.id);
@@ -44,6 +46,8 @@ function renderActiveTab(id) {
       return <CharacterTab />;
     case 'enemies':
       return <EnemyTab />;
+    case 'items':
+      return <ItemsTab />;
     case 'map':
       return <MapTab />;
     case 'log':
@@ -54,7 +58,7 @@ function renderActiveTab(id) {
 }
 
 function TabBarWrapper({ tabs, activeTab, onChange }) {
-  // Tabs sind als i18nKey definiert; hier uebersetzen wir sie.
+  // Tabs sind als i18nKey definiert; hier übersetzen wir sie.
   const { t } = useLocale();
   const localized = useMemo(
     () => tabs.map((tab) => ({ ...tab, label: t(tab.i18nKey) })),
@@ -64,6 +68,7 @@ function TabBarWrapper({ tabs, activeTab, onChange }) {
 }
 
 export default function App() {
+  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [chatCollapsed, setChatCollapsed] = useState(false);
   const [chatWidth, setChatWidth] = useState(360);
@@ -72,6 +77,7 @@ export default function App() {
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [activeCampaign, setActiveCampaign] = useState('default');
   const [themeSetting, setThemeSetting] = useState('system');
+  const [palette, setPalette] = useState('standard');
   const [searchOpen, setSearchOpen] = useState(false);
   const systemTheme = useSystemTheme();
 
@@ -80,14 +86,19 @@ export default function App() {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     api.invoke('settings:get').then((res) => {
-      const t = res?.ui?.theme;
-      if (t === 'dark' || t === 'light' || t === 'system') setThemeSetting(t);
+      if (typeof res?.ui?.palette === 'string') setPalette(res.ui.palette);
+      const gespeichert = res?.ui?.theme;
+      if (gespeichert === 'dark' || gespeichert === 'light' || gespeichert === 'system') setThemeSetting(gespeichert);
     }).catch(() => {});
   }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolveTheme(themeSetting, systemTheme));
   }, [themeSetting, systemTheme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-palette', palette || 'standard');
+  }, [palette]);
 
   // Theme-Änderung an App weiterreichen, damit das data-theme aktualisiert wird,
   // auch wenn das Settings-Modal gerade nicht offen ist.
@@ -128,7 +139,7 @@ export default function App() {
     if (!api?.invoke) return;
     api.invoke('settings:get').then((res) => {
       const hk = res?.ui?.hotkeys;
-      if (hk) setHotkeys({ ...hotkeys, ...hk });
+      if (hk) setHotkeys((prev) => ({ ...prev, ...hk }));
     }).catch(() => {});
   }, []);
 
@@ -170,9 +181,9 @@ export default function App() {
     try {
       // Undo-Eintrag erneut ausführen: wir machen den letzten User-State
       // wieder zum aktuellen. Da der Undo den old_value wiederherstellt
-      // hat, muessten wir den originalen new_value wieder einsetzen.
+      // hat, müssten wir den originalen new_value wieder einsetzen.
       // Praktisch: Re-Apply des gleichen Undo-Pfads mit umgekehrten Daten.
-      // Vereinfachung: Wir loeschen den Eintrag aus dem Changelog nicht,
+      // Vereinfachung: Wir löschen den Eintrag aus dem Changelog nicht,
       // sondern fuehren den Undo erneut aus. In der Praxis bedeutet das
       // für die meisten Faelle: zweimal Undo = einmal hin, einmal her.
       // Hier rufen wir performUndo einfach erneut mit derselben ID auf -
@@ -221,7 +232,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, hotkeys]);
+  }, [handleUndo, handleRedo, hotkeys]);
 
   const handleResizeStart = useCallback(
     (event) => {
@@ -252,8 +263,8 @@ export default function App() {
       <header className="app-header">
         <div className="app-header-row">
           <div>
-            <div className="app-header-title">Schirmwerk</div>
-            <div className="app-header-subtitle">HTBAH Spielleitungs-Assistent</div>
+            <div className="app-header-title">{t('headerAppName')}</div>
+            <div className="app-header-subtitle">{t('headerSubtitle')}</div>
           </div>
           <div className="app-header-actions">
             <button
@@ -262,7 +273,7 @@ export default function App() {
               onClick={() => setCombatOpen(true)}
               title="Kampf-Tracker öffnen (Ctrl+K)"
             >
-              ⚔️ Kampf
+              Kampf
             </button>
             <button
               type="button"
@@ -270,7 +281,7 @@ export default function App() {
               onClick={() => setSearchOpen(true)}
               title="Volltextsuche (Ctrl+F)"
             >
-              🔍 Suchen
+              Suchen
             </button>
             <button
               type="button"
@@ -278,7 +289,7 @@ export default function App() {
               onClick={() => setCampaignOpen(true)}
               title={`Aktive Kampagne: ${activeCampaign}`}
             >
-              📁 {activeCampaign}
+              {activeCampaign}
             </button>
             <button type="button" className="app-header-button" onClick={() => setSettingsOpen(true)}>
               Einstellungen
