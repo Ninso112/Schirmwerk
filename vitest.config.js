@@ -6,7 +6,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{js,jsx}'],
+    include: ['src/**/*.test.{js,jsx}', 'docs/**/*.test.js'],
     globals: false,
     coverage: {
       provider: 'v8',

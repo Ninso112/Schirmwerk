@@ -2,7 +2,10 @@
 node_modules
 dist
 build
+release
 .nyc_output
+test-results
+playwright-report
 
 # App-Daten
 data

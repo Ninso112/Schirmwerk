@@ -4,6 +4,63 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben
+- Dev-Start lief in einen Timeout: `wait-on` wartete auf acht Vite-Ports
+  gleichzeitig (UND-Verknüpfung), Electron startete deshalb nie. Vite hört
+  jetzt fest auf 5173 (`strictPort`)
+- Preload-Skript wurde nicht geladen — Electron 28 lädt Preload immer als
+  CommonJS, daher `preload.cjs` statt `.js`
+- PDF-Regelwerk wurde nicht mehr gelesen; `pdf-parse` auf 1.1.1 gepinnt,
+  da Version 2 Node 22 und DOM-APIs voraussetzt
+- `changelog:undo` baute Tabellennamen aus `entity_type + 's'`: Szenen
+  schlugen fehl, Undo eines DELETE ging nur für Charaktere und NPCs, Undo
+  eines CREATE gar nicht
+- `campaign:switch` reichte den Kampagnennamen ungeprüft an `initDatabase`
+  weiter, das daraus einen Pfad baut
+- Ollama war ohne OpenRouter-Schlüssel unbenutzbar
+- „Einstellungen zurücksetzen" löschte den API-Schlüssel aus dem Speicher
+- Hotkeys und Backup-Intervall gingen bei jedem Start verloren
+- Quest-Priorität sortierte alphabetisch, „Kritisch" landete hinten
+- Sitzungen kamen ohne `ORDER BY`, das Würfel-Log in beliebiger Reihenfolge
+- Abschluss-Backup beim Beenden lief nie zu Ende
+- `9999999W6` fror die App ein
+- Streaming-Abbruch gab bereits gezeigten Text doppelt aus
+- Initiative-Würfe landeten im StrictMode doppelt im Kampf-Log
+- Disposition-Auswahl bot „Aktiv" statt „Neutral" an und schrieb das auch so
+  in die Datenbank
+
+### Features
+- Neuer Tab **Gegenstände**: Katalog je Abenteuer mit Art, Seltenheit, Wert,
+  Anzahl, Regelwirkung und Fundort; in Volltextsuche, Undo und Changelog
+  eingehängt, per `read_all_items` für die KI lesbar
+- Acht Farbschemata mit je heller und dunkler Variante (Gruvbox, Nord,
+  Dracula, Solarized, Catppuccin, Everforest, Tokyo Night); alle 16
+  Kombinationen halten WCAG AA
+- System-Prompt kennt jetzt Kampagne, letzte Sitzung samt Cliffhanger und
+  die verfügbaren Werkzeuge inklusive Bestätigungspflicht
+- Vorlage für den eigenen System-Prompt in den Einstellungen
+
+### Geändert
+- Oberfläche entschlackt: Emoji aus Beschriftungen entfernt, Versalien
+  aufgelöst, Farbverläufe und Schlagschatten reduziert
+- Farbwerte lagen 144-mal hartkodiert im CSS und liegen jetzt in Variablen
+- Deutsche und englische Oberfläche vollständig; Datenbankwerte werden
+  weiterhin deutsch gespeichert und nur zur Anzeige übersetzt
+- Externe Links öffnen im Systembrowser statt im App-Fenster
+
+### Tests
+- Von 86 auf 136 Unit-Tests; Playwright-Smoke-Tests von 3 Fehlschlägen auf
+  17 grüne Tests (sie prüften vorher nur den Browser-Modus-Hinweis)
+- Neue Tests halten `docs/` an den Code gekoppelt
+
+### Doku
+- README neu geschrieben; sie beschrieb Dateien und Pfade, die es nicht
+  mehr gab
+- `docs/architecture.md`, `docs/ipc-channels.md` und `docs/tools.md`
+  aktualisiert
+
+## [Frühere Arbeit]
+
 ### Sicherheit
 - Ollama-Endpoint-Validierung gegen SSRF (nur http(s) + Loopback/private Hosts)
 - API-Key-Redaction in Fehlermeldungen (Bearer, sk-, sk-or-Prefix)

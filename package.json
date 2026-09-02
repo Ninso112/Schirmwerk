@@ -10,11 +10,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "electron .",
-    "lint": "eslint src --ext .js,.jsx,.cjs,.mjs",
+    "lint": "eslint src e2e docs --ext .js,.jsx,.cjs,.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright install --with-deps chromium && playwright test"
+    "test:e2e": "playwright install --with-deps chromium && playwright test",
+    "dist": "npm run build && electron-builder --linux --publish never",
+    "dist:dir": "npm run build && electron-builder --dir"
   },
   "repository": {
     "type": "git",
@@ -36,6 +38,7 @@
   },
   "homepage": "https://github.com/Ninso112/Schirmwerk#readme",
   "dependencies": {
+    "better-sqlite3": "^11.10.0",
     "pdf-parse": "1.1.1",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
@@ -50,7 +53,6 @@
     "@swc/core": "^1.16.1",
     "@vitejs/plugin-react-swc": "^4.2.3",
     "@vitest/coverage-v8": "^4.1.11",
-    "better-sqlite3": "^11.10.0",
     "concurrently": "^10.0.5",
     "cross-env": "^10.1.0",
     "electron": "^28.3.3",
@@ -64,5 +66,31 @@
     "vite": "^6.0.0",
     "vitest": "^4.1.11",
     "wait-on": "^9.1.0"
+  },
+  "build": {
+    "appId": "de.ninso.schirmwerk",
+    "productName": "Schirmwerk",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/main/**/*",
+      "src/shared/**/*",
+      "dist/renderer/**/*",
+      "package.json",
+      "!**/*.test.js",
+      "!**/*.test.jsx"
+    ],
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "category": "Game",
+      "synopsis": "Digitaler Spielleiterschirm fuer How to be a Hero"
+    }
   }
 }

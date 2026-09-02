@@ -85,11 +85,23 @@ nur sie zu. Ist der Port belegt, bricht Vite bewusst ab, statt auszuweichen.
 Weitere Skripte:
 
 ```bash
-npm test          # Vitest, 122 Tests
+npm test          # Vitest, 136 Tests
 npm run lint      # ESLint
-npm run build     # Produktions-Build nach dist/renderer
-npm run test:e2e  # Playwright-Smoke-Tests
+npm run build     # Renderer nach dist/renderer bauen
+npm run test:e2e  # Playwright-Smoke-Tests im Browser
 ```
+
+## Paket bauen
+
+```bash
+npm run dist      # AppImage und tar.gz nach release/
+npm run dist:dir  # nur entpackt, zum Ausprobieren
+```
+
+`better-sqlite3` ist nativ und wird dabei gegen die Electron-Version neu
+gebaut; es liegt im Paket außerhalb des asar-Archivs. Die `Regelwerk.pdf`
+wird bewusst **nicht** mitgeliefert — die App läuft ohne sie und nutzt dann
+eine Kurzfassung der Regeln.
 
 ## KI einrichten
 

@@ -1,0 +1,47 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+// Die Referenzen in docs/ waren mehrfach veraltet, ohne dass es auffiel.
+// Diese Tests halten sie an den Code gekoppelt.
+
+const tools = readFileSync('src/shared/tools.js', 'utf8');
+const main = readFileSync('src/main/main.js', 'utf8');
+
+describe('docs/tools.md', () => {
+  it('beschreibt jedes Werkzeug aus tools.js', () => {
+    const doc = readFileSync('docs/tools.md', 'utf8');
+    const namen = [...tools.matchAll(/name: '([a-z_]+)'/g)].map((m) => m[1]);
+    expect(namen.length).toBeGreaterThan(20);
+    const fehlend = namen.filter((n) => !doc.includes(n));
+    expect(fehlend, `undokumentiert: ${fehlend.join(', ')}`).toEqual([]);
+  });
+});
+
+describe('docs/ipc-channels.md', () => {
+  it('beschreibt jeden IPC-Kanal aus main.js', () => {
+    const doc = readFileSync('docs/ipc-channels.md', 'utf8');
+    const kanaele = [...main.matchAll(/ipcMain\.handle\('([a-zA-Z:]+)'/g)].map((m) => m[1]);
+    expect(kanaele.length).toBeGreaterThan(30);
+    // CRUD-Domänen sind gesammelt dokumentiert; dort genügt der Präfix.
+    const fehlend = kanaele.filter((k) => {
+      const praefix = `${k.split(':')[0]}:`;
+      return !doc.includes(k) && !doc.includes(praefix);
+    });
+    expect(fehlend, `undokumentiert: ${fehlend.join(', ')}`).toEqual([]);
+  });
+});
+
+describe('docs/architecture.md', () => {
+  const doc = readFileSync('docs/architecture.md', 'utf8');
+
+  it('verweist nicht mehr auf umbenannte oder aufgelöste Dateien', () => {
+    expect(doc).not.toContain('preload.js');
+    expect(doc).not.toContain('global.css (~');
+  });
+
+  it('beschreibt den aktuellen Aufbau', () => {
+    for (const begriff of ['database/', 'changelog.js', 'items', 'themes.css', 'preload.cjs']) {
+      expect(doc, `fehlt: ${begriff}`).toContain(begriff);
+    }
+  });
+});

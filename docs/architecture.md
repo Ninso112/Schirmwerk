@@ -9,7 +9,7 @@ Main-/Renderer-Trennung.
 ┌──────────────────────────────────────────────────────────┐
 │                   Electron Main Process                  │
 │  ┌────────────┐  ┌────────────┐  ┌──────────────────┐   │
-│  │ database.js│  │   api.js   │  │  systemPrompt.js │   │
+│  │ database/  │  │   api.js   │  │  systemPrompt.js │   │
 │  │  (SQLite)  │  │ (OpenRouter│  │  (PDF-Extraktion)│   │
 │  │            │  │  /Ollama)  │  │                  │   │
 │  └─────┬──────┘  └─────┬──────┘  └────────┬─────────┘   │
@@ -24,7 +24,7 @@ Main-/Renderer-Trennung.
 │  │                    main.js                         │ │
 │  │  Lifecycle, IPC-Handler, App-Menü, Window, CSP    │ │
 │  └─────────────────┬─────────────────────────────────┘ │
-│                    │  preload.js (contextBridge)        │
+│                    │  preload.cjs (contextBridge)       │
 └────────────────────┼─────────────────────────────────────┘
                      │ window.electron.ipc.invoke / on
 ┌────────────────────▼─────────────────────────────────────┐
@@ -39,7 +39,7 @@ Main-/Renderer-Trennung.
 │  │       │             │                            │  │
 │  │  ┌────▼─────────────▼────────────────────────┐  │  │
 │  │  │  Tab-Components (Dashboard, Story, Dice,  │  │  │
-│  │  │  Characters, Enemies, Map, Log)            │  │  │
+│  │  │  Characters, Enemies, Items, Map, Log)     │  │  │
 │  │  └────┬────────────────────────────────────────┘  │  │
 │  │       │                                           │  │
 │  │  ┌────▼─────────┐  ┌────────────┐  ┌──────────┐  │  │
@@ -60,9 +60,30 @@ Main-/Renderer-Trennung.
 │                                                            │
 │  Shared (Main + Renderer):                                │
 │  src/shared/dice.js, src/shared/constants.js,             │
-│  src/shared/tools.js                                      │
+│  src/shared/tools.js, src/shared/uiStrings.js (i18n),     │
+│  src/shared/promptTemplate.js                             │
 └────────────────────────────────────────────────────────────┘
 ```
+
+## Datenbankschicht
+
+`src/main/database/` statt einer einzelnen Datei:
+
+- `_core.js` — Verbindung, Schema, FTS5-Setup, generisches CRUD mit
+  Tabellen- und Spalten-Whitelist sowie ORDER-BY-Ausdrücken für Felder,
+  die nicht alphabetisch sortiert werden dürfen (Priorität, Seltenheit)
+- eine Datei je Sachgebiet: `characters`, `npcs`, `scenes`, `locations`,
+  `sessions`, `notes`, `quests`, `factions`, `items`, `combat`, `dice`
+- `changelog.js` für Undo, `search.js` für die Volltextsuche,
+  `context.js` liefert den Kontext für den System-Prompt
+- `index.js` bündelt alles; `database.js` re-exportiert nur noch davon
+
+## Darstellung
+
+`data-theme` steuert hell/dunkel, `data-palette` das Farbschema. Eine
+Palette in `src/renderer/styles/themes.css` setzt ausschließlich
+CSS-Variablen — palettenspezifische Regeln im Komponenten-CSS gibt es
+nicht, damit neue Schemata ohne Eingriff dort auskommen.
 
 ## Datenfluss
 
@@ -96,13 +117,18 @@ Main-/Renderer-Trennung.
 
 - **contextIsolation: true** in BrowserWindow
 - **nodeIntegration: false**
-- **preload.js** als einzige Brücke via `contextBridge.exposeInMainWorld`
+- **preload.cjs** als einzige Brücke via `contextBridge.exposeInMainWorld`
+  (Electron 28 lädt Preload-Skripte immer als CommonJS, daher `.cjs`)
 - **CSP** (Content-Security-Policy) via `webRequest.onHeadersReceived`
 - **SQL-Whitelist** in `dbGetAll/dbGetById/Insert/Update/Delete`
 - **rehype-sanitize** für Markdown (`SafeMarkdown`)
 - **API-Key-Redaction** in Fehlermeldungen
 - **Path-Traversal-Schutz** in `filemanager.sanitizeName` + `ensureWithin`
 - **SSRF-Schutz** für Ollama-Endpoints
+- **Navigations-Sperre**: `will-navigate` und `setWindowOpenHandler` halten
+  externe Links aus dem App-Fenster und öffnen sie im Systembrowser
+- **Undo-Whitelist**: `database/changelog.js` bildet `entity_type` auf feste
+  Tabellennamen ab und prüft Spalten gegen `PRAGMA table_info`
 
 ## Persistenz
 
@@ -116,6 +142,8 @@ Main-/Renderer-Trennung.
 ## Build / Dev
 
 - **Vite** für Renderer (mit SWC-Plugin)
-- **Electron-Builder** für Packaging (in `package.json` konfigurierbar)
-- **vitest** für Unit-Tests
+- **electron-builder** liegt als Dependency bereit, ist aber noch nicht
+  konfiguriert — `npm run build` erzeugt nur den Renderer nach `dist/renderer`
+- **vitest** für Unit-Tests, **Playwright** für Browser-Smoke-Tests
+  (`e2e/electronStub.js` stellt dabei `window.electron` bereit)
 - **ESLint** flat config (kein legacy `.eslintrc`)

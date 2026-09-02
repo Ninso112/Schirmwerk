@@ -22,6 +22,8 @@ registriert. Auf der Renderer-Seite erreichbar via
 | `settings:set`                | R → M      | `SettingsInput`                      | gespeicherte Settings     |
 | `settings:testConnection`     | R → M      | `{ apiKey?, model?, temperature?, maxTokens?, apiBackend?, ollamaEndpoint? }` | `{ ok, latencyMs, model, preview }` |
 | `settings:getOllamaModels`    | R → M      | `endpoint?`                          | `OllamaModel[]`           |
+| `settings:reset`              | R → M      | —                                    | PublicSettings (API-Key bleibt) |
+| `settings:rescheduleBackup`   | R → M      | —                                    | `{ ok }`                  |
 
 ## Kampagnen
 
@@ -70,10 +72,15 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `plotHooks:resolve`  | R → M    | `id`           | —                 |
 | `plotHooks:delete`   | R → M    | `id`           | —                 |
 
-## Locations, Sessions, Notes, Quests, Factions
+## Locations, Sessions, Notes, Quests, Factions, Items
 
 Folgen dem gleichen `<domäne>:{getAll, getById, create, update, delete}`-
-Schema wie oben.
+Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
+`quests:`, `factions:` und `items:`.
+
+`items:getAll` nimmt optional Filter (`category`, `rarity`, `name`,
+`location_id`) und liefert nach Seltenheit absteigend, bei Gleichstand
+nach Namen.
 
 ## Context & Changelog
 
@@ -128,6 +135,13 @@ Events: `chat:streamChunk` (M → R, payload: `{ requestId, delta?, done?, error
 | `backups:create`  | R → M    | `campaignName`       | `{ ok, path }`                |
 | `backups:list`    | R → M    | `campaignName?`      | `BackupInfo[]`                |
 | `backups:prune`   | R → M    | `campaignName, keep` | `{ ok, removed }`             |
+
+## Sync-Pakete
+
+| Channel        | Richtung | Payload              | Rückgabe                    |
+|----------------|----------|----------------------|-----------------------------|
+| `sync:export`  | R → M    | `campaignName`       | `{ ok, path, size }`        |
+| `sync:import`  | R → M    | `srcPath, newName?`  | `{ ok, name }`              |
 
 ## Dialog
 

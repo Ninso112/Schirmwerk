@@ -32,6 +32,11 @@ Liest die aktuell aktive Szene (Status `'Aktiv'`).
 ### read_story_outline
 Liest alle Szenen sortiert nach Akt/Kapitel.
 
+### read_all_items
+
+Alle Gegenstände des Abenteuers mit Art, Seltenheit, Anzahl und
+Regelwirkung. Keine Parameter.
+
 ### roll_dice
 Würfelt eine Formel (z.B. `3W6+5`).
 - **Args:** `formula: string`
