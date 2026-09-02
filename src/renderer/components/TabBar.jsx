@@ -1,8 +1,10 @@
 import React from 'react';
+import { useT } from '../hooks/useT.js';
 
 export default function TabBar({ tabs, activeTab, onChange }) {
+  const t = useT();
   return (
-    <nav className="tabbar" aria-label="Haupt-Tabs">
+    <nav className="tabbar" aria-label={t('tabbarAria')}>
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         return (

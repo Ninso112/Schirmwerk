@@ -65,7 +65,7 @@ export default function NotesView({
             <button type="button" className="log-add-btn" onClick={onNewNote}>+</button>
           </div>
           <div className="log-search-row">
-            <input className="log-search" placeholder="Suchen…" value={noteSearch} onChange={(e) => setNoteSearch(e.target.value)} />
+            <input className="log-search" placeholder={t('notesSearchPlaceholder')} value={noteSearch} onChange={(e) => setNoteSearch(e.target.value)} />
           </div>
           <div className="log-note-list">
             {notes.map((note) => (
@@ -109,7 +109,7 @@ export default function NotesView({
               <div className="log-field-row">
                 <div className="log-field" style={{ flex: 2 }}>
                   <label className="log-label">{t('noteTitle')}</label>
-                  <input className="log-input" value={local.title || ''} onChange={(e) => update({ title: e.target.value })} placeholder="Notizname…" />
+                  <input className="log-input" value={local.title || ''} onChange={(e) => update({ title: e.target.value })} placeholder={t('noteNamePlaceholder')} />
                 </div>
                 <div className="log-field">
                   <label className="log-label">{t('folders')}</label>
@@ -131,7 +131,7 @@ export default function NotesView({
                     className="log-textarea log-textarea--tall"
                     value={local.content || ''}
                     onChange={(e) => update({ content: e.target.value })}
-                    placeholder="# Titel&#10;&#10;Notizinhalt…"
+                    placeholder={t('noteBodyPlaceholder')}
                   />
                 </div>
               )}

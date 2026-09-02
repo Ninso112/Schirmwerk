@@ -36,6 +36,14 @@ export default function MapTab() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // Gemerktes Kartenbild zurückholen (siehe handleUploadMap).
+  useEffect(() => {
+    if (!ipc?.invoke) return;
+    ipc.invoke('meta:get', 'mapImagePath')
+      .then((pfad) => { if (typeof pfad === 'string' && pfad) setMapImage(`file://${pfad}`); })
+      .catch(() => {});
+  }, [ipc]);
+
   useEffect(() => {
     const handler = () => loadData();
     window.addEventListener('schirmwerk:undo', handler);
@@ -57,6 +65,10 @@ export default function MapTab() {
       });
       if (filePath) {
         setMapImage(`file://${filePath}`);
+        // In der Kampagnen-DB merken. Ohne das lag die Karte nur im
+        // Component-State: ein Tab-Wechsel baut MapTab ab, danach war
+        // das Bild weg und musste neu ausgewählt werden.
+        await ipc.invoke('meta:set', { key: 'mapImagePath', value: filePath }).catch(() => {});
       }
     } catch { /* Dialog abgebrochen oder Datei unlesbar: Karte unverändert lassen */ }
   };
@@ -107,10 +119,10 @@ export default function MapTab() {
   return (
     <section className="tab-page map-tab">
       <header className="map-header">
-        <h1 className="tab-page-title">Karte</h1>
+        <h1 className="tab-page-title">{t('tabMap')}</h1>
         <div className="map-subtabs">
-          <button type="button" className={`map-subtab ${activeSubTab === 'map' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('map')}>Karte</button>
-          <button type="button" className={`map-subtab ${activeSubTab === 'locations' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('locations')}>Orte</button>
+          <button type="button" className={`map-subtab ${activeSubTab === 'map' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('map')}>{t('mapSubtabMap')}</button>
+          <button type="button" className={`map-subtab ${activeSubTab === 'locations' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('locations')}>{t('mapLocations')}</button>
         </div>
       </header>
 

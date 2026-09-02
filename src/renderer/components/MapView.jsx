@@ -23,6 +23,7 @@ export default function MapView({
   const [placingMarker, setPlacingMarker] = useState(false);
 
   const mapContainerRef = useRef(null);
+  const mapContentRef = useRef(null);
 
   const handleWheel = useCallback((e) => {
     e.preventDefault();
@@ -45,13 +46,21 @@ export default function MapView({
   const handleMouseUp = useCallback(() => setIsPanning(false), []);
 
   const handleMapClick = useCallback(async (e) => {
-    if (!placingMarker || !mapContainerRef.current) return;
+    if (!placingMarker || !mapContainerRef.current || !mapContentRef.current) return;
     const rect = mapContainerRef.current.getBoundingClientRect();
-    const w = mapContainerRef.current.offsetWidth;
-    const h = mapContainerRef.current.offsetHeight;
+    // marker_x/y sind Anteile der Bildbreite, nicht der Containerbreite:
+    // die Marker werden mit left/top in Prozent INNERHALB von .map-content
+    // positioniert. offsetWidth liefert dabei das Layout-Maß, also die
+    // ungezoomte Breite — genau die Bezugsgröße, die wir brauchen.
+    const w = mapContentRef.current.offsetWidth;
+    const h = mapContentRef.current.offsetHeight;
     if (w <= 0 || h <= 0) return;
-    const x = ((e.clientX - rect.left - pan.x) / zoom) / (w / zoom);
-    const y = ((e.clientY - rect.top - pan.y) / zoom) / (h / zoom);
+    // Klickpunkt in Bildkoordinaten: erst Pan abziehen, dann durch den
+    // Zoom teilen. Vorher stand hier /zoom geteilt durch (w/zoom) — der
+    // Zoom kürzte sich weg und Marker landeten im gezoomten Zustand falsch.
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const x = clamp((e.clientX - rect.left - pan.x) / zoom / w);
+    const y = clamp((e.clientY - rect.top - pan.y) / zoom / h);
     const locName = await promptDialog({
       title: t('markerNew'),
       label: t('markerNameLabel'),
@@ -99,6 +108,7 @@ export default function MapView({
       >
         {mapImage ? (
           <div
+            ref={mapContentRef}
             className="map-content"
             style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: '0 0' }}
           >
@@ -119,7 +129,7 @@ export default function MapView({
                 onClick={(e) => { e.stopPropagation(); onSelectMarker?.(selectedMarker?.id === marker.id ? null : marker); }}
                 title={marker.name}
               >
-
+                <span className="map-marker-dot" aria-hidden="true" />
                 {selectedMarker?.id === marker.id && (
                   <div className="map-marker-popup">
                     <div className="map-marker-name">{marker.name}</div>

@@ -95,7 +95,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
       <main className="log-main">
         <div className="prep-sections">
           <div className="prep-section">
-            <h3 className="prep-section-title">Letzter Cliffhanger</h3>
+            <h3 className="prep-section-title">{t('prepCliffhanger')}</h3>
             {prepSession ? (
               <div className="prep-section-content">
                 <div className="prep-session-meta">Session #{prepSession.session_number} · {prepSession.date || '?'}</div>
@@ -130,7 +130,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
           </div>
 
           <div className="prep-section">
-            <h3 className="prep-section-title">Nächste Szene</h3>
+            <h3 className="prep-section-title">{t('prepNextScene')}</h3>
             {prepNextScene ? (
               <div className="prep-section-content">
                 <div className="prep-session-meta">Akt {prepNextScene.act} · Kapitel {prepNextScene.chapter}</div>

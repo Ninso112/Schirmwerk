@@ -36,7 +36,7 @@ export default function FactionsView({
         <div className="story-sidebar-section">
           <div className="story-sidebar-header">
             <span>Fraktionen ({factions.length})</span>
-            <button type="button" className="story-add-btn" onClick={onNewFaction} title="Neue Fraktion">+</button>
+            <button type="button" className="story-add-btn" onClick={onNewFaction} title={t('factionNew')}>+</button>
           </div>
           <div className="story-tree">
             {factions.map((faction) => (
@@ -124,7 +124,7 @@ export default function FactionsView({
           </div>
         ) : (
           <div className="story-placeholder">
-            <p>Wähle eine Fraktion aus oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
+            <p>{t('factionPick')}</p>
           </div>
         )}
       </main>

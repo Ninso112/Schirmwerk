@@ -41,7 +41,7 @@ export default function DashboardTab() {
     return (
       <section className="tab-page dashboard-tab">
         <header className="dashboard-header">
-          <h1 className="tab-page-title">Dashboard</h1>
+          <h1 className="tab-page-title">{t('dashboardTitle')}</h1>
         </header>
         <div className="dashboard-loading">{t('loading')}</div>
       </section>
@@ -52,13 +52,13 @@ export default function DashboardTab() {
     <section className="tab-page dashboard-tab">
       <header className="dashboard-header">
         <h1 className="tab-page-title">Dashboard</h1>
-        <button type="button" className="dashboard-refresh-btn" onClick={loadData} title="Aktualisieren">↻</button>
+        <button type="button" className="dashboard-refresh-btn" onClick={loadData} title={t('dashboardRefresh')}>↻</button>
       </header>
 
       <div className="dashboard-grid">
         {/* Card: Letzte Session */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">Letzte Session</div>
+          <div className="dashboard-card-title">{t('dashboardLastSession')}</div>
           {lastSession ? (
             <div className="dashboard-card-body">
               <div className="dashboard-card-meta">Session #{lastSession.session_number} · {lastSession.date || '?'}</div>
@@ -78,7 +78,7 @@ export default function DashboardTab() {
 
         {/* Card: Aktive Quests */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">Aktive Quests</div>
+          <div className="dashboard-card-title">{t('dashboardActiveQuests')}</div>
           {activeQuests.length > 0 ? (
             <div className="dashboard-card-body">
               {activeQuests.map(q => (
@@ -95,7 +95,7 @@ export default function DashboardTab() {
 
         {/* Card: Offene Plot-Hooks */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">Offene Plot-Hooks</div>
+          <div className="dashboard-card-title">{t('dashboardOpenHooks')}</div>
           {openHooks.length > 0 ? (
             <div className="dashboard-card-body">
               {openHooks.map(h => (
@@ -112,7 +112,7 @@ export default function DashboardTab() {
 
         {/* Card: Nächste Szene */}
         <div className="dashboard-card">
-          <div className="dashboard-card-title">Nächste Szene</div>
+          <div className="dashboard-card-title">{t('dashboardNextScene')}</div>
           {nextScene ? (
             <div className="dashboard-card-body">
               <div className="dashboard-card-meta">Akt {nextScene.act} · Kapitel {nextScene.chapter} · {nextScene.status}</div>

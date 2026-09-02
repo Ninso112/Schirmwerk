@@ -4,6 +4,55 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (zweiter Durchgang)
+- **Jeder Kampagnenwechsel riss die ganze Oberfläche ab.** Die Listener für
+  `campaign:switched` lasen den Namen aus dem ersten Argument — dort steht
+  bei Electron aber das Event-Objekt. Es landete im State, React warf beim
+  Rendern „Objects are not valid as a React child" und die App fiel in die
+  ErrorBoundary. Betraf Wechseln, Anlegen, Importieren und Löschen
+- Die geöffnete Kampagne überlebte kein Beenden: der Start öffnete immer
+  `default`. Sie wird jetzt in den Einstellungen gemerkt und beim Start
+  wiederhergestellt (mit Rückfall auf `default`, wenn das Verzeichnis fehlt)
+- Der Kopfbereich zeigte bis zum ersten Wechsel `default`, egal welche
+  Kampagne offen war; im Kampagnendialog war keine als aktiv markiert. Neuer
+  Kanal `campaign:getActive`
+- Ein hochgeladenes Kartenbild lag nur im State von `MapTab` und war nach
+  jedem Tab-Wechsel weg. Der Pfad steht jetzt in der Kampagnen-DB und wird
+  mit ihr exportiert
+- Kartenmarker waren unsichtbar und der Protokoll-Knopf im Chat leer: beim
+  Entfernen der Emoji blieben beide Elemente ohne Inhalt zurück
+- Marker landeten im gezoomten Zustand an der falschen Stelle — in der
+  Umrechnung kürzte sich der Zoom weg (`/zoom` geteilt durch `w/zoom`)
+- Gegenstände waren über die Volltextsuche nicht auffindbar: `items_fts`
+  wurde angelegt und von Triggern gepflegt, aber nie abgefragt
+- Der Runden-Regler im Kampf-Log filterte fast nichts, weil die Runde per
+  Regex aus dem Anzeigetext gelesen wurde. Einträge ohne das Wort „Runde"
+  galten alle als Runde 1
+- Rundenwechsel schrieben im Dev-Modus doppelt ins Kampf-Log: `setCombatLog`
+  lief innerhalb des `setRound`-Updaters
+- Strg+Z in einem Eingabefeld machte die letzte Datenbank-Änderung
+  rückgängig statt der Texteingabe
+- Ein Suchtreffer ohne zugeordneten Tab navigierte auf `undefined` und
+  leerte den Inhaltsbereich
+
+### Übersetzungen
+- Rund 30 Schlüssel hatten als englische Fassung ihren eigenen Namen in
+  einem Wort („diceRollButton" → „Dicerollbutton"); der komplette
+  Würfel-Tab war davon betroffen
+- Kampf-Tracker, Kopfzeile, Chat, Dashboard, Karte, Kampagnendialog und
+  Einstellungen enthielten rund 60 fest verdrahtete deutsche Texte
+- Kampf-Statuseffekte werden über `enumKey` übersetzt, ihre in der
+  Datenbank gespeicherten Werte bleiben unangetastet
+- `killPoints` war ein Duplikat von `combatEnd` unter irreführendem Namen
+
+### Tests
+- Neue Regressionstests: Kampagnenwechsel ohne Absturz, sichtbare
+  Kartenmarker, wiederhergestelltes Kartenbild, Persistenz der aktiven
+  Kampagne, Volltextsuche deckt jede FTS-Tabelle ab, keine Key-Namen als
+  englische Übersetzung (146 Unit-, 21 e2e-Tests)
+- Der Electron-Stub der e2e-Tests bildet jetzt die echte
+  `(event, ...args)`-Signatur ab — Fehler wie der oben gingen vorher durch
+
 ### Behoben
 - Dev-Start lief in einen Timeout: `wait-on` wartete auf acht Vite-Ports
   gleichzeitig (UND-Verknüpfung), Electron startete deshalb nie. Vite hört

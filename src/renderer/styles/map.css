@@ -119,11 +119,28 @@
 .map-marker {
   position: absolute;
   transform: translate(-50%, -100%);
-  font-size: 20px;
   cursor: pointer;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
   z-index: 10;
   transition: transform 0.1s;
+}
+
+/* Der Marker selbst ist der Punkt. Vorher stand hier ein Emoji als
+   einziger Inhalt — nach dessen Entfernen war das Element leer und die
+   Marker damit unsichtbar. */
+.map-marker-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: rgb(var(--accent-rgb));
+  border: 2px solid var(--color-bg);
+}
+
+.map-marker.is-selected .map-marker-dot {
+  background: var(--color-text);
+  border-color: rgb(var(--accent-rgb));
 }
 
 .map-marker:hover { transform: translate(-50%, -110%); }

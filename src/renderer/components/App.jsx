@@ -92,6 +92,17 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
+  // Welche Kampagne tatsächlich offen ist, weiß nur der Hauptprozess.
+  // Ohne diese Abfrage steht im Kopfbereich bis zum ersten Wechsel
+  // 'default', auch wenn ein ganz anderes Abenteuer geladen wurde.
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    api.invoke('campaign:getActive')
+      .then((name) => { if (typeof name === 'string' && name) setActiveCampaign(name); })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolveTheme(themeSetting, systemTheme));
   }, [themeSetting, systemTheme]);
@@ -118,7 +129,11 @@ export default function App() {
       api.on('app:openSettings', () => setSettingsOpen(true)),
       api.on('campaign:new', () => setCampaignOpen(true)),
       api.on('campaign:open', () => setCampaignOpen(true)),
-      api.on('campaign:switched', (name) => setActiveCampaign(name)),
+      // Electron ruft Listener als (event, ...args) auf. Der Name ist das
+      // ZWEITE Argument — nimmt man das erste, landet das Event-Objekt im
+      // State und React wirft beim Rendern "Objects are not valid as a
+      // React child".
+      api.on('campaign:switched', (_event, name) => setActiveCampaign(String(name || 'default'))),
     ];
     return () => offs.forEach(off => off?.());
   }, []);
@@ -222,6 +237,16 @@ export default function App() {
         return;
       }
       if (e.code === hotkeys.undo) {
+        // In einem Eingabefeld gehört Ctrl+Z dem Text. Vorher fing die App
+        // den Tastendruck ab und machte stattdessen die letzte
+        // Datenbank-Änderung rückgängig — mitten im Tippen einer Notiz.
+        const ziel = e.target;
+        const istEingabe = ziel instanceof HTMLElement && (
+          ziel.isContentEditable
+          || ziel.tagName === 'INPUT'
+          || ziel.tagName === 'TEXTAREA'
+        );
+        if (istEingabe) return;
         e.preventDefault();
         if (e.shiftKey) {
           void handleRedo();
@@ -271,28 +296,28 @@ export default function App() {
               type="button"
               className="app-header-button app-header-button--combat"
               onClick={() => setCombatOpen(true)}
-              title="Kampf-Tracker öffnen (Ctrl+K)"
+              title={t('headerCombatTitle')}
             >
-              Kampf
+              {t('headerCombat')}
             </button>
             <button
               type="button"
               className="app-header-button"
               onClick={() => setSearchOpen(true)}
-              title="Volltextsuche (Ctrl+F)"
+              title={t('headerSearchTitle')}
             >
-              Suchen
+              {t('headerSearch')}
             </button>
             <button
               type="button"
               className="app-header-button"
               onClick={() => setCampaignOpen(true)}
-              title={`Aktive Kampagne: ${activeCampaign}`}
+              title={t('headerCampaignTitle', { name: activeCampaign })}
             >
               {activeCampaign}
             </button>
             <button type="button" className="app-header-button" onClick={() => setSettingsOpen(true)}>
-              Einstellungen
+              {t('headerSettings')}
             </button>
           </div>
         </div>

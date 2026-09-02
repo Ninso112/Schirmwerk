@@ -23,6 +23,10 @@ const DEFAULT_SETTINGS = {
   // wird es erst, wenn useCustomPrompt eingeschaltet wird.
   systemPrompt: CUSTOM_PROMPT_TEMPLATE,
   useCustomPrompt: false,
+  // Zuletzt geöffnete Kampagne. Ohne diesen Wert startet die App immer
+  // wieder in 'default' — der Wechsel zu einem anderen Abenteuer hielt
+  // nur bis zum Beenden.
+  lastCampaign: 'default',
   ui: {
     theme: 'system',
     palette: 'standard',
@@ -73,6 +77,10 @@ function normalizeSettings(raw) {
 
   next.systemPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : next.systemPrompt;
   next.useCustomPrompt = Boolean(raw.useCustomPrompt);
+  next.lastCampaign =
+    typeof raw.lastCampaign === 'string' && raw.lastCampaign.trim()
+      ? raw.lastCampaign.trim()
+      : next.lastCampaign;
 
   const ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
   // Wichtig: hotkeys und backupIntervalMinutes müssen hier mitgenommen
@@ -223,8 +231,27 @@ export function getPublicSettings() {
     },
     systemPrompt: cachedSettings.systemPrompt || '',
     useCustomPrompt: cachedSettings.useCustomPrompt || false,
+    lastCampaign: cachedSettings.lastCampaign || 'default',
     ui: cachedSettings.ui || { theme: 'system', fontSize: 13 },
   };
+}
+
+/**
+ * Merkt sich die zuletzt geöffnete Kampagne. Wird bei jedem Wechsel
+ * gerufen, damit der nächste Start dort weitermacht.
+ */
+export async function setLastCampaign(name) {
+  const value = typeof name === 'string' && name.trim() ? name.trim() : 'default';
+  if (cachedSettings.lastCampaign === value) return value;
+  cachedSettings.lastCampaign = value;
+  const configPath = getConfigPath();
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
+  return value;
+}
+
+export function getLastCampaign() {
+  return cachedSettings.lastCampaign || 'default';
 }
 
 export async function saveSettings(next) {
@@ -281,6 +308,9 @@ export async function saveSettings(next) {
     },
     systemPrompt,
     useCustomPrompt,
+    // Nicht Teil des Einstellungs-Dialogs: würde sonst bei jedem Speichern
+    // auf 'default' zurückfallen und die offene Kampagne vergessen.
+    lastCampaign: cachedSettings.lastCampaign || 'default',
     ui,
   };
 
@@ -303,9 +333,13 @@ export async function resetSettings() {
   const currentApiKey = cachedApiKey;
   const currentApiKeyEncrypted = cachedSettings.api.apiKeyEncrypted;
   const currentApiKeyEncryption = cachedSettings.api.apiKeyEncryption;
+  // Die geöffnete Kampagne ist keine Einstellung, sondern Sitzungszustand.
+  // Ein Reset darf die laufende DB nicht heimlich auf 'default' umbiegen.
+  const currentCampaign = cachedSettings.lastCampaign || 'default';
 
   // Defaults laden
   const defaults = structuredClone(DEFAULT_SETTINGS);
+  defaults.lastCampaign = currentCampaign;
 
   // Nur die verschlüsselte Form übernehmen. Der Klartext darf hier nicht
   // hinein: cachedSettings wird unten unverändert nach config.json

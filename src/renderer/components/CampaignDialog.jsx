@@ -18,14 +18,20 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     if (!ipc?.invoke) return;
     setLoading(true);
     try {
-      const list = await ipc.invoke('campaign:list');
+      const [list, active] = await Promise.all([
+        ipc.invoke('campaign:list'),
+        // Ohne diese Abfrage bleibt activeName leer: die Markierung der
+        // laufenden Kampagne fehlte und ihr "Laden"-Knopf blieb aktiv.
+        ipc.invoke('campaign:getActive').catch(() => ''),
+      ]);
       setCampaigns(Array.isArray(list) ? list : []);
+      if (typeof active === 'string' && active) setActiveName(active);
     } catch (err) {
-      setStatus(`Fehler: ${err.message}`);
+      setStatus(t('errorPrefix', { message: err.message }));
     } finally {
       setLoading(false);
     }
-  }, [ipc]);
+  }, [ipc, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -37,9 +43,12 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
   // Kampagnenwechsel aus dem Hauptprozess übernehmen
   useEffect(() => {
     if (!ipc?.on) return;
-    const off = ipc.on('campaign:switched', (name) => {
-      setActiveName(name);
-      onSwitch?.(name);
+    // Electron ruft Listener als (event, ...args) auf — der Name ist das
+    // zweite Argument.
+    const off = ipc.on('campaign:switched', (_event, name) => {
+      const value = String(name || 'default');
+      setActiveName(value);
+      onSwitch?.(value);
     });
     return () => off?.();
   }, [ipc, onSwitch]);
@@ -59,36 +68,36 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       await ipc.invoke('campaign:create', newName.trim());
       setNewName('');
       await load();
-      setStatus(`Kampagne "${newName.trim()}" erstellt und aktiviert.`);
+      setStatus(t('campaignCreated', { name: newName.trim() }));
     } catch (err) {
       setStatus(`Fehler: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  }, [ipc, newName, load]);
+  }, [ipc, newName, load, t]);
 
   const handleSwitch = useCallback(async (name) => {
     setLoading(true);
     setStatus('');
     try {
       await ipc.invoke('campaign:switch', name);
-      setStatus(`Kampagne "${name}" geladen.`);
+      setStatus(t('campaignLoaded', { name }));
     } catch (err) {
       setStatus(`Fehler: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  }, [ipc]);
+  }, [ipc, t]);
 
   const handleExport = useCallback(async (name) => {
     setStatus('');
     try {
       const res = await ipc.invoke('campaign:export', name);
-      if (res?.ok) setStatus(`Exportiert: ${res.path}`);
+      if (res?.ok) setStatus(t('campaignExported', { path: res.path }));
     } catch (err) {
-      setStatus(`Export fehlgeschlagen: ${err.message}`);
+      setStatus(t('campaignExportFailed', { message: err.message }));
     }
-  }, [ipc]);
+  }, [ipc, t]);
 
   const handleImport = useCallback(async () => {
     setStatus('');
@@ -96,17 +105,17 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       const res = await ipc.invoke('campaign:import');
       if (res?.ok) {
         await load();
-        setStatus(`Kampagne "${res.name}" importiert und aktiviert.`);
+        setStatus(t('campaignImported', { name: res.name }));
       }
     } catch (err) {
-      setStatus(`Import fehlgeschlagen: ${err.message}`);
+      setStatus(t('campaignImportFailed', { message: err.message }));
     }
-  }, [ipc, load]);
+  }, [ipc, load, t]);
 
   const handleDelete = useCallback(async (name) => {
     const ok = await confirmDialog({
-      title: 'Kampagne löschen',
-      message: `Kampagne "${name}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
+      title: t('campaignDeleteTitle'),
+      message: t('campaignDeleteConfirm', { name }),
       confirmLabel: t('delete'),
       danger: true,
     });
@@ -116,7 +125,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     try {
       await ipc.invoke('campaign:delete', name);
       await load();
-      setStatus(`Kampagne "${name}" gelöscht. Aktiv: default.`);
+      setStatus(t('campaignDeleted', { name }));
     } catch (err) {
       setStatus(`Fehler: ${err.message}`);
     } finally {
@@ -132,13 +141,13 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       role="presentation"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
     >
-      <div className="settings-dialog campaign-dialog" role="dialog" aria-modal="true" aria-label="Kampagnenverwaltung">
+      <div className="settings-dialog campaign-dialog" role="dialog" aria-modal="true" aria-label={t('campaignAria')}>
         <header className="settings-header">
           <div>
             <div className="settings-title">{t('campaignTitle')}</div>
             <div className="settings-subtitle">{t('campaignSubtitle')}</div>
           </div>
-          <button type="button" className="settings-close" onClick={onClose} aria-label="Schließen">✕</button>
+          <button type="button" className="settings-close" onClick={onClose} aria-label={t('close')}>✕</button>
         </header>
 
         <div className="settings-body">
@@ -164,7 +173,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                     onClick={handleCreate}
                     disabled={loading || !newName.trim()}
                   >
-                    Erstellen
+                    {t('create')}
                   </button>
                 </div>
               </div>
@@ -186,16 +195,16 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                           className="settings-button"
                           onClick={() => handleSwitch(name)}
                           disabled={loading || name === activeName}
-                          title="Kampagne laden"
+                          title={t('campaignLoad')}
                         >
-                          Laden
+                          {t('mapLoad')}
                         </button>
                         <button
                           type="button"
                           className="settings-button"
                           onClick={() => handleExport(name)}
                           disabled={loading}
-                          title="Kampagne als .db exportieren"
+                          title={t('campaignExportTitle')}
                         >
                           Export
                         </button>
@@ -205,9 +214,9 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                             className="settings-button settings-button--danger"
                             onClick={() => handleDelete(name)}
                             disabled={loading}
-                            title="Kampagne löschen"
+                            title={t('campaignDeleteTitle')}
                           >
-                            Löschen
+                            {t('delete')}
                           </button>
                         )}
                       </div>
@@ -219,7 +228,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
               {/* Import */}
               <div className="settings-field">
                 <label className="settings-label">{t('importCampaign')}</label>
-                <div className="settings-help">Lädt eine .db-Datei und aktiviert sie als neue Kampagne.</div>
+                <div className="settings-help">{t('campaignImportHint')}</div>
                 <div className="settings-actions">
                   <button
                     type="button"
@@ -227,7 +236,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                     onClick={handleImport}
                     disabled={loading}
                   >
-                    .db-Datei importieren…
+                    {t('campaignImportButton')}
                   </button>
                 </div>
               </div>

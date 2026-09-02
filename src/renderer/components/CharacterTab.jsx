@@ -242,7 +242,7 @@ function SkillCategory({ category, skills, onChange }) {
             max={100}
             onChange={(e) => handleValueChange(name, e.target.value)}
           />
-          <button className="char-remove-btn" onClick={() => handleRemove(name)} title="Entfernen">
+          <button className="char-remove-btn" onClick={() => handleRemove(name)} title={t('remove')}>
             ×
           </button>
         </div>
@@ -309,7 +309,7 @@ function InventorySection({ inventory, onChange }) {
           onChange={(e) => setNewItem(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
         />
-        <button className="char-btn char-btn--small" onClick={handleAdd}>+ Gegenstand</button>
+        <button className="char-btn char-btn--small" onClick={handleAdd}>{t('charAddItem')}</button>
       </div>
     </div>
   );

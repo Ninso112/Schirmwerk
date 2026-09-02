@@ -117,4 +117,21 @@ describe('Vollständigkeit der Übersetzungen', () => {
     });
     expect(unuebersetzt, `deutscher Text ohne englische Fassung: ${unuebersetzt.join(', ')}`).toEqual([]);
   });
+
+  it('setzt keinen Key-Namen als englische Übersetzung ein', async () => {
+    // Ein halbes Dutzend Keys hatte als englischen Wert den eigenen Namen
+    // in einem Wort ("diceRollButton" -> "Dicerollbutton"). Der ganze
+    // Würfel-Tab zeigte auf Englisch solche Wortklumpen. Der Test oben
+    // greift dort nicht: der Wert ist ja nicht deutsch.
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/shared/uiStrings.js', 'utf8');
+    const enBlock = src.slice(src.indexOf('  en: {'));
+    const enKeys = [...enBlock.matchAll(/^\s{4}([a-zA-Z][a-zA-Z0-9_]*):/gm)].map((m) => m[1]);
+    expect(enKeys.length).toBeGreaterThan(100);
+
+    // Nur mehrteilige camelCase-Keys prüfen: bei "save" ist "Save" korrekt.
+    const klumpen = enKeys.filter((k) => /[a-z][A-Z]/.test(k)
+      && t(k, undefined, 'en') === k.charAt(0).toUpperCase() + k.slice(1).toLowerCase());
+    expect(klumpen, `Key-Name statt Übersetzung: ${klumpen.join(', ')}`).toEqual([]);
+  });
 });

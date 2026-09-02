@@ -202,6 +202,15 @@ CREATE TABLE IF NOT EXISTS items (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Kampagnenweite Kleinigkeiten, die in keine der Fachtabellen gehören
+-- (z.B. der Pfad zum Kartenbild). Liegt bewusst in der Kampagnen-DB und
+-- nicht in den App-Settings, damit ein Export die Angabe mitnimmt.
+CREATE TABLE IF NOT EXISTS campaign_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT DEFAULT '',
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS combat_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   state TEXT NOT NULL,

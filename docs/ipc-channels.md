@@ -30,6 +30,7 @@ registriert. Auf der Renderer-Seite erreichbar via
 | Channel              | Richtung   | Payload           | Rückgabe                          |
 |----------------------|------------|-------------------|-----------------------------------|
 | `campaign:list`      | R → M      | —                 | `string[]` (Kampagnen-Namen)      |
+| `campaign:getActive` | R → M      | —                 | `string` (offene Kampagne)        |
 | `campaign:create`    | R → M      | `name: string`    | `string` (sanitized Name)         |
 | `campaign:switch`    | R → M      | `name: string`    | `string`                          |
 | `campaign:export`    | R → M      | `name: string`    | `{ ok, canceled?, path? }`        |
@@ -119,6 +120,17 @@ Events: `chat:streamChunk` (M → R, payload: `{ requestId, delta?, done?, error
 | `combat:load`    | R → M    | —           | `CombatState \| null` |
 | `combat:save`    | R → M    | `CombatState` | `{ ok }`          |
 | `combat:clear`   | R → M    | —           | `{ ok }`            |
+
+## Kampagnen-Metadaten
+
+Kleinigkeiten, die in keine Fachtabelle gehören und mit der Kampagne
+exportiert werden sollen. Der Schlüssel wird gegen eine Whitelist geprüft
+(`META_KEYS` in `src/main/database/meta.js`).
+
+| Channel      | Richtung | Payload             | Rückgabe          |
+|--------------|----------|---------------------|-------------------|
+| `meta:get`   | R → M    | `key: string`       | `string \| null`  |
+| `meta:set`   | R → M    | `{ key, value }`    | `string`          |
 
 ## Dice-Log
 

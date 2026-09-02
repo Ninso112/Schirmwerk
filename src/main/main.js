@@ -2,7 +2,7 @@ import { app, BrowserWindow, Menu, ipcMain, dialog, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { sendChatMessage, getOllamaModels } from './api.js';
-import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings } from './settings.js';
+import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
 import { getContextInfo, initSystemPrompt } from './systemPrompt.js';
 import {
   initDatabase,
@@ -28,6 +28,8 @@ import {
   clearDiceLog,
   listChangelog,
   undoChangelogEntry,
+  getMeta,
+  setMeta,
 } from './database.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
@@ -116,6 +118,24 @@ function createAppMenu() {
 
   const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
+}
+
+/**
+ * Öffnet eine Kampagne: DB umschalten, Auswahl persistieren, Renderer
+ * informieren. Die fünf Aufrufstellen (wechseln, anlegen, importieren,
+ * Sync-Import, löschen) liefen vorher jeweils eigenständig — dabei fehlte
+ * überall das Merken der Auswahl.
+ */
+async function activateCampaign(name) {
+  closeDatabase();
+  initDatabase(name);
+  try {
+    await setLastCampaign(name);
+  } catch (err) {
+    swallowError(err, 'activateCampaign:persist');
+  }
+  mainWindow?.webContents?.send('campaign:switched', name);
+  return name;
 }
 
 function registerIpcHandlers() {
@@ -349,6 +369,10 @@ function registerIpcHandlers() {
     return { ok: true };
   });
 
+  // --- Kampagnen-Metadaten (z.B. Pfad zum Kartenbild) ---
+  ipcMain.handle('meta:get', (_e, key) => getMeta(key));
+  ipcMain.handle('meta:set', (_e, { key, value }) => setMeta(key, value));
+
   // --- Changelog-Handler ---
   ipcMain.handle('changelog:getAll', () => {
     try {
@@ -367,23 +391,20 @@ function registerIpcHandlers() {
   // --- Kampagnen-Handler ---
   ipcMain.handle('campaign:list', async () => listCampaigns());
 
+  // Der Renderer kennt die aktive Kampagne sonst nicht und zeigt im
+  // Kopfbereich stur 'default' an, egal was tatsächlich offen ist.
+  ipcMain.handle('campaign:getActive', () => getActiveCampaign());
+
   ipcMain.handle('campaign:create', async (_e, name) => {
     const safeName = await createCampaign(name);
-    closeDatabase();
-    initDatabase(safeName);
-    mainWindow?.webContents?.send('campaign:switched', safeName);
-    return safeName;
+    return await activateCampaign(safeName);
   });
 
   ipcMain.handle('campaign:switch', async (_e, name) => {
     // sanitizeName ist Pflicht: initDatabase() baut daraus einen Pfad und
     // legt das Verzeichnis an. Ohne Prüfung könnte '../..' eine DB
     // ausserhalb des Kampagnen-Ordners erzeugen.
-    const safeName = sanitizeName(name, 'Kampagnenname');
-    closeDatabase();
-    initDatabase(safeName);
-    mainWindow?.webContents?.send('campaign:switched', safeName);
-    return safeName;
+    return await activateCampaign(sanitizeName(name, 'Kampagnenname'));
   });
 
   ipcMain.handle('campaign:export', async (_e, campaignName) => {
@@ -412,9 +433,7 @@ function registerIpcHandlers() {
     try {
       const { importSyncPackage } = await import('./filemanager.js');
       const name = await importSyncPackage(srcPath, newName);
-      closeDatabase();
-      initDatabase(name);
-      mainWindow?.webContents?.send('campaign:switched', name);
+      await activateCampaign(name);
       return { ok: true, name };
     } catch (err) { return { ok: false, error: err.message }; }
   });
@@ -434,9 +453,7 @@ function registerIpcHandlers() {
     const baseName = path.basename(srcPath, '.db');
 
     const safeName = await importCampaign(srcPath, baseName);
-    closeDatabase();
-    initDatabase(safeName);
-    mainWindow?.webContents?.send('campaign:switched', safeName);
+    await activateCampaign(safeName);
     return { ok: true, name: safeName };
   });
 
@@ -444,8 +461,7 @@ function registerIpcHandlers() {
     // Vor dem Löschen auf 'default' wechseln, sonst läge die offene DB im gelöschten Verzeichnis
     closeDatabase();
     await deleteCampaign(name);
-    initDatabase('default');
-    mainWindow?.webContents?.send('campaign:switched', 'default');
+    await activateCampaign('default');
     return { ok: true };
   });
 
@@ -616,8 +632,19 @@ app.on('before-quit', (event) => {
 
 app.whenReady().then(() => {
   // Einstellungen laden und System-Prompt im Hintergrund initialisieren
-  Promise.all([loadSettings().catch(() => null), initSystemPrompt().catch(() => null)]).finally(() => {
-    initDatabase('default');
+  Promise.all([loadSettings().catch(() => null), initSystemPrompt().catch(() => null)]).finally(async () => {
+    // Zuletzt geöffnete Kampagne wiederherstellen. Wurde ihr Verzeichnis
+    // ausserhalb der App gelöscht, fällt der Start auf 'default' zurück
+    // statt eine leere DB unter dem alten Namen neu anzulegen.
+    let start = 'default';
+    try {
+      const gewuenscht = sanitizeName(getLastCampaign(), 'Kampagnenname');
+      const vorhanden = await listCampaigns();
+      if (gewuenscht === 'default' || vorhanden.includes(gewuenscht)) start = gewuenscht;
+    } catch (err) {
+      swallowError(err, 'startup:lastCampaign');
+    }
+    initDatabase(start);
     createAppMenu();
     registerIpcHandlers();
     createMainWindow();

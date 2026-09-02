@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useHotkeyRecorder, formatKeyCode } from '../hooks/useHotkeyRecorder.js';
+import { useT } from '../hooks/useT.js';
 
 const HOTKEY_LABELS = {
   tabPrefix: 'Tab-Wechsel (Präfix)',
@@ -26,6 +27,7 @@ const HOTKEY_DEFAULTS = {
 };
 
 export default function HotkeySettings({ hotkeys, onChange }) {
+  const t = useT();
   // Erkennt, ob der User von den Standardwerten abweicht
   const isModified = Object.entries(HOTKEY_DEFAULTS).some(
     ([k, v]) => hotkeys[k] !== v && hotkeys[k] !== undefined,
@@ -40,7 +42,7 @@ export default function HotkeySettings({ hotkeys, onChange }) {
             type="button"
             className="settings-button settings-button--secondary settings-button--small"
             onClick={() => onChange({ ...HOTKEY_DEFAULTS })}
-            title="Alle Hotkeys auf Standard zurücksetzen"
+            title={t('hotkeyReset')}
             style={{ marginLeft: 8, fontSize: 11 }}
           >
             ↺ Auf Standard
@@ -65,6 +67,7 @@ export default function HotkeySettings({ hotkeys, onChange }) {
 }
 
 function HotkeyRow({ hotkeyKey, label, description, value, onChange }) {
+  const t = useT();
   const recorder = useHotkeyRecorder(value);
   const [localValue, setLocalValue] = useState(value);
 
@@ -94,7 +97,7 @@ function HotkeyRow({ hotkeyKey, label, description, value, onChange }) {
         type="button"
         className={`settings-input settings-hotkey-input ${recorder.recording ? 'is-recording' : ''}`}
         onClick={() => recorder.recording ? recorder.stop() : recorder.start()}
-        title="Klicken zum Aufnehmen"
+        title={t('hotkeyRecord')}
       >
         {recorder.recording ? '… Taste drücken' : displayValue}
       </button>

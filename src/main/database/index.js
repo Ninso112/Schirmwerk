@@ -56,6 +56,7 @@ export {
 } from './items.js';
 
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
+export { getMeta, setMeta } from './meta.js';
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';
 export { globalSearch } from './search.js';
 export { buildContext } from './context.js';

@@ -14,6 +14,9 @@ const SEARCHABLE_COLUMNS = {
   notes: ['title', 'content', 'folder'],
   quests: ['title', 'description', 'reward'],
   factions: ['name', 'description', 'goals', 'secrets'],
+  // Muss zu den Spalten von items_fts in _core.js passen: die FTS-Tabelle
+  // liefert sonst Treffer, deren Fundstelle hier nicht gefunden wird.
+  items: ['name', 'description', 'effect', 'notes'],
 };
 
 const FTS_TABLE_MAP = {
@@ -23,6 +26,7 @@ const FTS_TABLE_MAP = {
   locations: 'locations_fts',
   notes: 'notes_fts',
   quests: 'quests_fts',
+  items: 'items_fts',
 };
 
 const SEARCH_LABEL = {
@@ -35,6 +39,7 @@ const SEARCH_LABEL = {
   notes: 'Notiz',
   quests: 'Quest',
   factions: 'Fraktion',
+  items: 'Gegenstand',
 };
 
 function escapeFtsQuery(q) {

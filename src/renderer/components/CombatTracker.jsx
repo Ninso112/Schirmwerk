@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
+import { enumKey } from '../../shared/uiStrings.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
 import { computeInitiativeBonus } from '../utils/combat.js';
 import '../styles/combat.css';
@@ -13,6 +14,25 @@ const STATUS_DESCRIPTIONS = {
   Verlangsamt: 'Bewegung halbiert. Initiative -2 pro Stack.',
   Geblendet: 'Angriffe haben Nachteil. Fernkampf nicht möglich.',
 };
+
+/**
+ * Log-Einträge tragen ihre Runde als Feld. Vorher wurde sie beim Rendern
+ * per /Runde (\d+)/ aus dem Anzeigetext zurückgelesen — Einträge ohne das
+ * Wort "Runde" (LP-Änderungen, Zugwechsel) galten damit alle als Runde 1
+ * und der Runden-Regler filterte sie nie weg. In der englischen Fassung
+ * hätte die Regex ohnehin nie gegriffen.
+ * Nimmt gespeicherte Kämpfe im alten Format (reine Strings) mit.
+ */
+function normalisiereLog(roh) {
+  if (!Array.isArray(roh)) return [];
+  return roh.map((e) => {
+    if (typeof e === 'string') {
+      const treffer = e.match(/(?:Runde|Round) (\d+)/);
+      return { text: e, round: treffer ? Number(treffer[1]) : 1 };
+    }
+    return { text: String(e?.text ?? ''), round: Number(e?.round) || 1 };
+  });
+}
 
 export default function CombatTracker({ open, onClose }) {
   const t = useT();
@@ -99,7 +119,7 @@ export default function CombatTracker({ open, onClose }) {
         // Log-Filter mitziehen, sonst zeigt der wiederhergestellte Kampf
         // den Log von Runde 1 statt der tatsächlich laufenden Runde.
         setLogRoundFilter(state.round ?? 1);
-        setCombatLog(Array.isArray(state.combatLog) ? state.combatLog : []);
+        setCombatLog(normalisiereLog(state.combatLog));
       }
     }).catch(() => {});
   }, [open, ipc]);
@@ -136,11 +156,15 @@ export default function CombatTracker({ open, onClose }) {
     setParticipants((prev) => prev.map((p) => (
       `${p.isPlayer}-${p.id}` === key ? { ...p, initiative: total } : p
     )));
-    setCombatLog((log) => [
-      ...log,
-      `🎲 ${participant.name}: Initiative ${total} (W10${bonus > 0 ? ` +${bonus}` : ''})`,
-    ]);
-  }, [participants, characters, npcs]);
+    setCombatLog((log) => [...log, {
+      text: t('combatLogInitiative', {
+        name: participant.name,
+        total,
+        bonus: bonus > 0 ? ` +${bonus}` : '',
+      }),
+      round,
+    }]);
+  }, [participants, characters, npcs, round, t]);
 
   const handleSetInitiative = useCallback((key, value) => {
     setParticipants(prev => prev.map(p =>
@@ -154,25 +178,35 @@ export default function CombatTracker({ open, onClose }) {
     setParticipants(sorted);
     setCurrentTurnIndex(0);
     setRound(1);
-    setCombatLog([`⚔️ Kampf beginnt! Runde 1`]);
+    setCombatLog([{ text: t('combatLogStart'), round: 1 }]);
     setLogRoundFilter(1);
     setPhase('combat');
-  }, [participants]);
+  }, [participants, t]);
 
   const nextTurn = useCallback(() => {
+    if (participants.length === 0) return;
     const nextIdx = (currentTurnIndex + 1) % participants.length;
-    if (nextIdx === 0) {
-      setRound(r => {
-        const newRound = r + 1;
-        setLogRoundFilter(newRound);
-        setCombatLog(prev => [...prev, `--- Runde ${newRound} ---`]);
-        return newRound;
-      });
+    const next = participants[nextIdx];
+
+    // Alles vor den State-Updates berechnen. Ein setCombatLog INNERHALB
+    // des setRound-Updaters lief im StrictMode doppelt und schrieb den
+    // Rundenwechsel zweimal ins Protokoll.
+    const neueRunde = nextIdx === 0 ? round + 1 : null;
+    const runde = neueRunde ?? round;
+    const eintraege = [
+      ...(neueRunde !== null
+        ? [{ text: t('combatLogRound', { round: neueRunde }), round: neueRunde }]
+        : []),
+      { text: t('combatLogTurn', { name: next?.name ?? '' }), round: runde },
+    ];
+
+    if (neueRunde !== null) {
+      setRound(neueRunde);
+      setLogRoundFilter(neueRunde);
     }
     setCurrentTurnIndex(nextIdx);
-    const next = participants[nextIdx];
-    setCombatLog(prev => [...prev, `➡️ ${next?.name} ist dran`]);
-  }, [currentTurnIndex, participants]);
+    setCombatLog((prev) => [...prev, ...eintraege]);
+  }, [currentTurnIndex, participants, round, t]);
 
   const changeHp = useCallback((key, delta) => {
     const participant = participants.find((p) => `${p.isPlayer}-${p.id}` === key);
@@ -182,11 +216,16 @@ export default function CombatTracker({ open, onClose }) {
     setParticipants(prev => prev.map(p => (
       `${p.isPlayer}-${p.id}` === key ? { ...p, hp_current: newHp } : p
     )));
-    setCombatLog(prev => [
-      ...prev,
-      `${participant.name}: LP ${participant.hp_current} → ${newHp} (${delta > 0 ? '+' : ''}${delta})`,
-    ]);
-  }, [participants]);
+    setCombatLog(prev => [...prev, {
+      text: t('combatLogHp', {
+        name: participant.name,
+        from: participant.hp_current,
+        to: newHp,
+        delta: `${delta > 0 ? '+' : ''}${delta}`,
+      }),
+      round,
+    }]);
+  }, [participants, round, t]);
 
   const toggleStatus = useCallback((key, effect) => {
     setParticipants(prev => prev.map(p => {
@@ -222,14 +261,14 @@ export default function CombatTracker({ open, onClose }) {
   if (!open) return null;
 
   return (
-    <div className="combat-overlay" role="dialog" aria-modal="true" aria-label="Kampf-Tracker">
+    <div className="combat-overlay" role="dialog" aria-modal="true" aria-label={t('combatTracker')}>
       <div className="combat-dialog">
         <header className="combat-header">
           <div className="combat-title-row">
-            <h2 className="combat-title">⚔️ Kampf-Tracker</h2>
-            {phase === 'combat' && <div className="combat-round-badge">Runde {round}</div>}
+            <h2 className="combat-title">{t('combatTracker')}</h2>
+            {phase === 'combat' && <div className="combat-round-badge">{t('combatRound', { n: round })}</div>}
           </div>
-          <button type="button" className="combat-close" onClick={onClose} aria-label="Schließen">✕</button>
+          <button type="button" className="combat-close" onClick={onClose} aria-label={t('close')}>✕</button>
         </header>
 
         {phase === 'setup' ? (
@@ -252,7 +291,7 @@ export default function CombatTracker({ open, onClose }) {
               </div>
 
               <div className="combat-selector">
-                <div className="combat-selector-title">NPCs / Gegner</div>
+                <div className="combat-selector-title">{t('combatNpcsTitle')}</div>
                 {npcs.map(npc => (
                   <button
                     key={npc.id}
@@ -282,7 +321,7 @@ export default function CombatTracker({ open, onClose }) {
                         min={0}
                         max={20}
                       />
-                      <button type="button" className="combat-init-roll" onClick={() => handleRollInitiative(key)} title="W10 würfeln">🎲</button>
+                      <button type="button" className="combat-init-roll" onClick={() => handleRollInitiative(key)} title={t('combatD10')}>{t('combatRollD10')}</button>
                       <button type="button" className="combat-init-remove" onClick={() => removeParticipant(key)}>✕</button>
                     </div>
                   );
@@ -294,7 +333,7 @@ export default function CombatTracker({ open, onClose }) {
             <div className="combat-setup-footer">
               <button type="button" className="combat-btn" onClick={onClose}>{t('cancel')}</button>
               <button type="button" className="combat-btn combat-btn--primary" onClick={startCombat} disabled={participants.length === 0}>
-                ⚔️ Kampf starten!
+                {t('combatStart')}
               </button>
             </div>
           </div>
@@ -343,13 +382,13 @@ export default function CombatTracker({ open, onClose }) {
                           // Pro-Stack-Eskalation: zeigt wie sich der Effekt
                           // mit jedem weiteren Stack verändert
                           const stackSuffix = stackNum > 1
-                            ? ` (×${stackNum} — Effekt kumuliert)`
+                            ? t('combatStackMulti', { n: stackNum })
                             : stackNum === 1
-                              ? ' (aktiv)'
+                              ? t('combatStackOne')
                               : '';
                           const title = stackNum > 0
-                            ? `${effect}${stackSuffix}, Klick für mehr/weniger — ${desc}`
-                            : `${effect} — ${desc}`;
+                            ? t('combatStatusTitleActive', { name: t(enumKey(effect)), suffix: stackSuffix, desc })
+                            : t('combatStatusTitle', { name: t(enumKey(effect)), desc });
                           return (
                             <button
                               key={effect}
@@ -367,8 +406,8 @@ export default function CombatTracker({ open, onClose }) {
                           type="button"
                           className="combat-status-btn combat-status-btn--add"
                           onClick={() => setShowBuffEditor((v) => !v)}
-                          title="Eigenen Buff hinzufügen"
-                          aria-label="Eigenen Buff hinzufügen"
+                          title={t('combatBuffAdd')}
+                          aria-label={t('combatBuffAdd')}
                         >
                           +
                         </button>
@@ -383,7 +422,7 @@ export default function CombatTracker({ open, onClose }) {
                               onChange={(e) => setNewBuffIcon(e.target.value)}
                               placeholder={t('placeholderBuffIcon')}
                               maxLength={4}
-                              aria-label="Buff-Icon"
+                              aria-label={t('combatBuffIconLabel')}
                             />
                             <input
                               type="text"
@@ -391,7 +430,7 @@ export default function CombatTracker({ open, onClose }) {
                               value={newBuffName}
                               onChange={(e) => setNewBuffName(e.target.value)}
                               placeholder={t('placeholderBuffName')}
-                              aria-label="Buff-Name"
+                              aria-label={t('combatBuffName')}
                             />
                             <button
                               type="button"
@@ -408,7 +447,7 @@ export default function CombatTracker({ open, onClose }) {
                             value={newBuffDesc}
                             onChange={(e) => setNewBuffDesc(e.target.value)}
                             placeholder={t('placeholderBuffDesc')}
-                            aria-label="Buff-Beschreibung"
+                            aria-label={t('combatBuffDesc')}
                           />
                           {customBuffs.length > 0 && (
                             <div className="combat-buff-list">
@@ -420,8 +459,8 @@ export default function CombatTracker({ open, onClose }) {
                                     type="button"
                                     className="combat-buff-remove"
                                     onClick={() => removeCustomBuff(b.name)}
-                                    title="Buff entfernen"
-                                    aria-label={`Buff ${b.name} entfernen`}
+                                    title={t('combatBuffRemove')}
+                                    aria-label={t('combatBuffRemoveNamed', { name: b.name })}
                                   >
                                     ✕
                                   </button>
@@ -439,7 +478,7 @@ export default function CombatTracker({ open, onClose }) {
               {/* Combat log */}
               <div className="combat-log">
                 <div className="combat-log-title">
-                  Kampf-Log
+                  {t('combatLogTitle')}
                   {combatLog.length > 0 && (() => {
                     const maxRound = round;
                     return (
@@ -451,10 +490,10 @@ export default function CombatTracker({ open, onClose }) {
                           max={maxRound}
                           value={logRoundFilter}
                           onChange={(e) => setLogRoundFilter(Number(e.target.value))}
-                          aria-label="Kampf-Log nach Runde filtern"
+                          aria-label={t('combatLogFilter')}
                         />
                         <span className="combat-log-scrubber-value">
-                          {logRoundFilter === maxRound ? `${maxRound} (aktuell)` : logRoundFilter}
+                          {logRoundFilter === maxRound ? t('combatRoundCurrent', { n: maxRound }) : logRoundFilter}
                         </span>
                       </div>
                     );
@@ -462,24 +501,18 @@ export default function CombatTracker({ open, onClose }) {
                 </div>
                 <div className="combat-log-entries">
                   {combatLog
-                    .map((entry, idx) => {
-                      // Runden aus dem Log-Eintrag parsen (z.B. "--- Runde 3 ---" oder "Kampf beginnt! Runde 1")
-                      const roundMatch = entry.match(/Runde (\d+)/);
-                      const entryRound = roundMatch ? Number(roundMatch[1]) : 1;
-                      return { entry, idx, round: entryRound };
-                    })
-                    .filter(({ round }) => round <= logRoundFilter)
-                    .map(({ entry, idx }) => (
-                      <div key={idx} className="combat-log-entry">{entry}</div>
+                    .filter((e) => e.round <= logRoundFilter)
+                    .map((e, idx) => (
+                      <div key={idx} className="combat-log-entry">{e.text}</div>
                     ))}
                 </div>
               </div>
             </div>
 
             <div className="combat-active-footer">
-              <button type="button" className="combat-btn combat-btn--danger" onClick={endCombat}>{t('killPoints')}</button>
+              <button type="button" className="combat-btn combat-btn--danger" onClick={endCombat}>{t('combatEnd')}</button>
               <button type="button" className="combat-btn combat-btn--primary" onClick={nextTurn}>
-                Nächster Zug ➡
+                {t('combatNext')}
               </button>
             </div>
           </div>

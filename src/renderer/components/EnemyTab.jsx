@@ -320,7 +320,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 <button
                   className="npc-hp-btn"
                   onClick={() => stepHp('hp_current', -1)}
-                  aria-label="LP verringern"
+                  aria-label={t('hpDecrease')}
                 >
                   &minus;
                 </button>
@@ -336,7 +336,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 <button
                   className="npc-hp-btn"
                   onClick={() => stepHp('hp_current', 1)}
-                  aria-label="LP erhöhen"
+                  aria-label={t('hpIncrease')}
                 >
                   +
                 </button>
@@ -351,7 +351,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 <button
                   className="npc-hp-btn"
                   onClick={() => stepHp('hp_max', -1)}
-                  aria-label="Max-LP verringern"
+                  aria-label={t('maxHpDecrease')}
                 >
                   &minus;
                 </button>
@@ -367,7 +367,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
                 <button
                   className="npc-hp-btn"
                   onClick={() => stepHp('hp_max', 1)}
-                  aria-label="Max-LP erhöhen"
+                  aria-label={t('maxHpIncrease')}
                 >
                   +
                 </button>
@@ -397,7 +397,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               <button
                 className="npc-btn npc-btn--icon"
                 onClick={() => removeSkill(skillName)}
-                title="Skill entfernen"
+                title={t('skillRemove')}
               >
                 &times;
               </button>
@@ -445,7 +445,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               <button
                 className="npc-btn npc-btn--icon"
                 onClick={() => removeAttack(i)}
-                title="Angriff entfernen"
+                title={t('attackRemove')}
               >
                 &times;
               </button>

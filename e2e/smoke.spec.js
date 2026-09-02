@@ -62,6 +62,47 @@ test.describe('Gegenstände', () => {
   });
 });
 
+test.describe('Kampagnen', () => {
+  test('zeigt die tatsächlich geöffnete Kampagne', async ({ page }) => {
+    await expect(page.locator('.app-header-button', { hasText: 'Ravenna' })).toBeVisible();
+  });
+
+  test('überlebt einen Kampagnenwechsel aus dem Hauptprozess', async ({ page }) => {
+    // Der Listener bekam den Namen aus dem ersten Argument — dort steht
+    // aber das Electron-Event. Das Objekt landete im State und React warf
+    // beim Rendern, die ganze App fiel in die ErrorBoundary.
+    await page.evaluate(() => window.__schirmwerkEmit('campaign:switched', 'Nachtwache'));
+
+    await expect(page.locator('.app-header-button', { hasText: 'Nachtwache' })).toBeVisible();
+    await expect(page.getByText('Schirmwerk konnte nicht starten')).toHaveCount(0);
+  });
+});
+
+test.describe('Karte', () => {
+  test('stellt das gemerkte Kartenbild wieder her', async ({ page }) => {
+    // Der Pfad lag nur im State von MapTab — ein Tab-Wechsel baut die
+    // Komponente ab und die hochgeladene Karte war weg.
+    await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
+    await expect(page.locator('.map-content')).toBeVisible();
+    await expect(page.locator('.map-empty')).toHaveCount(0);
+  });
+
+  test('zeichnet sichtbare Marker in der Akzentfarbe', async ({ page }) => {
+    // Beim Entfernen der Emoji blieb .map-marker ohne Inhalt zurück —
+    // das Element hatte weder Hintergrund noch Rahmen und war unsichtbar.
+    await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
+    const punkt = page.locator('.map-marker-dot').first();
+    await expect(punkt).toBeVisible();
+
+    const stil = await punkt.evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return { bg: cs.backgroundColor, w: e.getBoundingClientRect().width };
+    });
+    expect(stil.w).toBeGreaterThan(0);
+    expect(stil.bg).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
 test.describe('Dialoge', () => {
   test('Einstellungen lassen sich öffnen', async ({ page }) => {
     await page.locator('.app-header-button', { hasText: 'Einstellungen' }).click();

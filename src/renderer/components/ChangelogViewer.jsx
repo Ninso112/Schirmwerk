@@ -43,8 +43,8 @@ export default function ChangelogViewer({ open, onClose }) {
     <div className="changelog-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="changelog-panel">
         <header className="changelog-header">
-          <h2 className="changelog-title">Änderungsprotokoll</h2>
-          <button type="button" className="changelog-close" onClick={onClose} aria-label="Schließen">✕</button>
+          <h2 className="changelog-title">{t('changelogTitle')}</h2>
+          <button type="button" className="changelog-close" onClick={onClose} aria-label={t('close')}>✕</button>
         </header>
 
         {loading && <div className="changelog-loading">{t('loading')}</div>}

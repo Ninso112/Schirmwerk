@@ -58,7 +58,7 @@ export default function QuestsView({
         <div className="story-sidebar-section">
           <div className="story-sidebar-header">
             <span>Quests ({quests.length})</span>
-            <button type="button" className="story-add-btn" onClick={onNewQuest} title="Neue Quest">+</button>
+            <button type="button" className="story-add-btn" onClick={onNewQuest} title={t('questNew')}>+</button>
           </div>
           <div className="story-tree">
             {orderedQuests.map((id) => {
@@ -139,7 +139,7 @@ export default function QuestsView({
           </div>
         ) : (
           <div className="story-placeholder">
-            <p>Wähle eine Quest aus oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
+            <p>{t('questPick')}</p>
           </div>
         )}
       </main>

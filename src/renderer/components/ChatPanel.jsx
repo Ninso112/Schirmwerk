@@ -98,20 +98,20 @@ export default function ChatPanel({ collapsed, onToggle }) {
           type="button"
           className="chat-panel-toggle"
           onClick={onToggle}
-          aria-label={collapsed ? 'Chat-Panel öffnen' : 'Chat-Panel schließen'}
+          aria-label={collapsed ? t('chatOpen') : t('chatCollapse')}
         >
-          {collapsed ? 'Chat öffnen' : 'Chat einklappen'}
+          {collapsed ? t('chatOpen') : t('chatCollapse')}
         </button>
         {!collapsed && (
           <>
             <div className="chat-panel-title-row">
-              <div className="chat-panel-title">KI-Chat</div>
+              <div className="chat-panel-title">{t('chatTitle')}</div>
               {contextInfo && (
-                <div className="chat-context-indicator" title="Aktiver KI-Kontext">
+                <div className="chat-context-indicator" title={t('chatContextTitle')}>
                   {[
-                    contextInfo.rulesLoaded && 'Regelwerk',
-                    `${contextInfo.characters?.length ?? 0} Chars`,
-                    `${contextInfo.npcs?.length ?? 0} NPCs`,
+                    contextInfo.rulesLoaded && t('chatContextRules'),
+                    t('chatContextChars', { n: contextInfo.characters?.length ?? 0 }),
+                    t('chatContextNpcs', { n: contextInfo.npcs?.length ?? 0 }),
                     contextInfo.currentScene && `${contextInfo.currentScene.title}`,
                   ].filter(Boolean).join(' · ')}
                 </div>
@@ -121,9 +121,9 @@ export default function ChatPanel({ collapsed, onToggle }) {
               type="button"
               className="chat-changelog-btn"
               onClick={() => setChangelogOpen(true)}
-              title="Änderungsprotokoll anzeigen"
+              title={t('chatChangelogTitle')}
             >
-
+              {t('chatChangelogButton')}
             </button>
           </>
         )}
@@ -131,7 +131,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
 
       {!collapsed && (
         <div className="chat-panel-body">
-          <div className="chat-messages" role="log" aria-label="Chat-Verlauf">
+          <div className="chat-messages" role="log" aria-label={t('chatHistoryAria')}>
             {messages.map((msg) => {
               const isAssistant = msg.role === 'assistant';
               const isUser = msg.role === 'user';
@@ -149,7 +149,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
                 >
                   <div className="chat-message-meta">
                     <span className="chat-message-role">
-                      {isUser ? 'Du' : isError ? 'Fehler' : 'KI'}
+                      {isUser ? t('chatRoleUser') : isError ? t('error') : t('chatRoleAssistant')}
                     </span>
                     <span className="chat-message-time">{formatTimestamp(msg.timestamp)}</span>
                   </div>
@@ -170,11 +170,11 @@ export default function ChatPanel({ collapsed, onToggle }) {
             {loading && messages[messages.length - 1]?.role !== 'assistant' && (
               <div className="chat-message is-assistant is-loading">
                 <div className="chat-message-meta">
-                  <span className="chat-message-role">KI</span>
+                  <span className="chat-message-role">{t('chatRoleAssistant')}</span>
                   <span className="chat-message-time">…</span>
                 </div>
                 <div className="chat-bubble">
-                  <div className="chat-loading-indicator" aria-label="KI antwortet">
+                  <div className="chat-loading-indicator" aria-label={t('chatAnswering')}>
                     <span className="chat-loading-dot" />
                     <span className="chat-loading-dot" />
                     <span className="chat-loading-dot" />
@@ -211,7 +211,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
           >
             <div className="chat-composer-row">
               <label className="sr-only" htmlFor="chat-input">
-                Nachricht
+                {t('chatMessageLabel')}
               </label>
               <textarea
                 id="chat-input"
@@ -226,11 +226,11 @@ export default function ChatPanel({ collapsed, onToggle }) {
               />
 
               <button className="chat-send-button" type="submit" disabled={!canSend}>
-                Senden
+                {t('chatSend')}
               </button>
             </div>
 
-            {error && <div className="chat-error-banner">Fehler: {error}</div>}
+            {error && <div className="chat-error-banner">{t('errorPrefix', { message: error })}</div>}
             <div className="chat-hint">{t('chatInputHint')}</div>
           </form>
         </div>

@@ -186,22 +186,22 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       setApiKeyPresent(Boolean(res?.api?.apiKeyPresent));
       setApiKey('');
       setShowApiKey(false);
-      setStatus('Gespeichert.');
+      setStatus(t('settingsSaved'));
       // Auto-Backup-Intervall im Main-Prozess neu setzen
       ipc.invoke('settings:rescheduleBackup').catch(() => {});
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setStatus(`Speichern fehlgeschlagen: ${message}`);
+      setStatus(t('settingsSaveFailed', { message }));
     } finally {
       setSaving(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, apiBackend, ollamaEndpoint]);
+  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, apiBackend, ollamaEndpoint, t]);
 
   const handleReset = useCallback(async () => {
     if (!ipc?.invoke) return;
     const ok = await confirmDialog({
       title: t('dialogResetSettings'),
-      message: 'Alle Einstellungen auf Standardwerte zurücksetzen? Bestehende API-Keys werden dabei nicht gelöscht.',
+      message: t('settingsResetConfirm'),
       confirmLabel: t('reset'),
       danger: true,
     });
@@ -300,7 +300,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         </header>
 
         <div className="settings-body">
-          <nav className="settings-tabs" aria-label="Settings Tabs">
+          <nav className="settings-tabs" aria-label={t('settingsTabsAria')}>
             {[
               { id: 'api', i18nKey: 'settingsTabApi' },
               { id: 'prompt', i18nKey: 'settingsTabPrompt' },
@@ -370,7 +370,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         {loadingOllamaModels ? t('loading') : t('ollamaLoadModels')}
                       </button>
                     </div>
-                    <div className="settings-help">Standard: http://localhost:11434 — Ollama muss laufen.</div>
+                    <div className="settings-help">{t('ollamaHint')}</div>
                   </div>
                 )}
 
@@ -430,7 +430,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     )}
                   </select>
                   {apiBackend === 'ollama' && ollamaModels.length === 0 && (
-                    <div className="settings-help">Klicke auf &quot;Modelle laden&quot; um verfügbare Ollama-Modelle abzurufen.</div>
+                    <div className="settings-help">{t('ollamaModelsHint')}</div>
                   )}
                 </div>
 
@@ -452,7 +452,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onChange={(e) => setTemperature(clamp(Number(e.target.value), 0, 1))}
                     disabled={!canInteract || loading || saving}
                   />
-                  <div className="settings-help">0.00 = deterministisch · 1.00 = kreativer</div>
+                  <div className="settings-help">{t('temperatureHint')}</div>
                 </div>
 
                 <div className="settings-field">

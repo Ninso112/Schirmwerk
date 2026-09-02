@@ -11,8 +11,8 @@ vi.mock('electron', () => ({
   safeStorage: { isEncryptionAvailable: () => false },
 }));
 
-const { loadSettings, saveSettings, resetSettings, getSettings, getPublicSettings } =
-  await import('./settings.js');
+const { loadSettings, saveSettings, resetSettings, getSettings, getPublicSettings,
+  setLastCampaign, getLastCampaign } = await import('./settings.js');
 
 describe('settings – API-Key-Lebenszyklus', () => {
   beforeEach(async () => {
@@ -75,5 +75,44 @@ describe('settings – normalizeSettings behält UI-Felder', () => {
     // Nicht gesetzte Hotkeys fallen auf die Defaults zurück
     expect(ui.hotkeys.undo).toBe('KeyZ');
     expect(ui.theme).toBe('light');
+  });
+});
+
+describe('settings – zuletzt geöffnete Kampagne', () => {
+  beforeEach(async () => {
+    await fs.rm(tmpRoot, { recursive: true, force: true });
+    await fs.mkdir(tmpRoot, { recursive: true });
+    await loadSettings();
+  });
+
+  it('überlebt einen Neustart', async () => {
+    // Vorher lebte die aktive Kampagne nur in einer Modul-Variablen und
+    // der Start öffnete immer 'default' — der Wechsel zu einem anderen
+    // Abenteuer hielt nie über das Beenden hinaus.
+    await setLastCampaign('Nachtwache');
+    await loadSettings();
+    expect(getLastCampaign()).toBe('Nachtwache');
+  });
+
+  it('geht beim Speichern anderer Einstellungen nicht verloren', async () => {
+    await setLastCampaign('Nachtwache');
+    await saveSettings({ api: { model: 'anthropic/claude-sonnet-4-6' } });
+    expect(getLastCampaign()).toBe('Nachtwache');
+    await loadSettings();
+    expect(getLastCampaign()).toBe('Nachtwache');
+  });
+
+  it('bleibt bei einem Einstellungs-Reset bestehen', async () => {
+    // Die offene Kampagne ist Sitzungszustand, keine Einstellung: ein
+    // Reset darf die laufende Datenbank nicht heimlich umbiegen.
+    await setLastCampaign('Nachtwache');
+    await resetSettings();
+    expect(getLastCampaign()).toBe('Nachtwache');
+  });
+
+  it('fällt bei leerem Namen auf default zurück', async () => {
+    await setLastCampaign('');
+    expect(getLastCampaign()).toBe('default');
+    expect(getPublicSettings().lastCampaign).toBe('default');
   });
 });

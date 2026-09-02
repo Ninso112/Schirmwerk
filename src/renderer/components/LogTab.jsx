@@ -232,7 +232,7 @@ export default function LogTab() {
   return (
     <section className="tab-page log-tab">
       <header className="log-header">
-        <h1 className="tab-page-title">Log & Notizen</h1>
+        <h1 className="tab-page-title">{t('logTitle')}</h1>
         <div className="log-subtabs">
           <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>{t('tabSessions')}</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>{t('tabNotes')}</button>

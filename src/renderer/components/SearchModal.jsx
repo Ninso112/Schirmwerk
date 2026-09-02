@@ -13,6 +13,7 @@ const TYPE_TABS = {
   notes: 'log',
   quests: 'story',
   factions: 'story',
+  items: 'items',
 };
 
 export default function SearchModal({ open, onClose, onNavigate }) {
@@ -67,8 +68,12 @@ export default function SearchModal({ open, onClose, onNavigate }) {
 
   const selectResult = useCallback((result) => {
     if (!result) return;
-    const tab = TYPE_TABS[result.type];
-    onNavigate?.(tab, result);
+    // Unbekannter Typ: lieber nur schliessen als auf einen leeren Tab
+    // navigieren (setActiveTab(undefined) rendert gar nichts).
+    const tab = Object.prototype.hasOwnProperty.call(TYPE_TABS, result.type)
+      ? TYPE_TABS[result.type]
+      : null;
+    if (tab) onNavigate?.(tab, result);
     onClose?.();
   }, [onNavigate, onClose]);
 
@@ -88,7 +93,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
   if (!open) return null;
 
   return (
-    <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Volltextsuche">
+    <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label={t('searchAria')}>
       <div className="search-modal">
         <div className="search-modal-input-row">
           <input
@@ -99,7 +104,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
             value={query}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            aria-label="Suchbegriff"
+            aria-label={t('searchTermLabel')}
           />
           {loading && <span className="search-modal-loading">…</span>}
         </div>
@@ -133,7 +138,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
         </div>
 
         <div className="search-modal-footer">
-          <span>↑↓ Navigieren</span>
+          <span>{t('searchNav')}</span>
           <span>{t('searchHintOpen')}</span>
           <span>{t('searchHintClose')}</span>
         </div>
