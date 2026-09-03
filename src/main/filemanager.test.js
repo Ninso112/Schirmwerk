@@ -16,7 +16,8 @@ vi.mock('electron', () => ({
   },
 }));
 
-const { sanitizeName, ensureWithin, exportSyncPackage, importSyncPackage, createCampaign } = await import('./filemanager.js');
+const { sanitizeName, ensureWithin, exportSyncPackage, importSyncPackage, createCampaign,
+  createBackup, listBackups, restoreBackup } = await import('./filemanager.js');
 
 describe('sync package roundtrip', () => {
   const campaignName = 'TestSync';
@@ -95,5 +96,63 @@ describe('ensureWithin', () => {
 
   it('lehnt Pfade ausserhalb ab', () => {
     expect(() => ensureWithin('/safe/base', '/etc/passwd')).toThrow();
+  });
+});
+
+describe('restoreBackup', () => {
+  const kampagne = 'Wiederherstellung';
+  const dbPfad = () => path.join(TEST_ROOT, 'kampagnen', kampagne, 'kampagne.db');
+
+  it('spielt einen alten Stand zurück und sichert den aktuellen vorher', async () => {
+    await createCampaign(kampagne);
+    await fs.mkdir(path.dirname(dbPfad()), { recursive: true });
+    await fs.writeFile(dbPfad(), 'STAND-ALT');
+
+    const sicherung = await createBackup(kampagne);
+    expect(sicherung).toBeTruthy();
+
+    // Zwischendurch weiterspielen …
+    await fs.writeFile(dbPfad(), 'STAND-NEU');
+
+    const res = await restoreBackup(kampagne, sicherung);
+    expect(res.ok).toBe(true);
+    expect(await fs.readFile(dbPfad(), 'utf8')).toBe('STAND-ALT');
+
+    // … und der überschriebene Stand muss als Sicherheitskopie existieren.
+    expect(res.safety).toBeTruthy();
+    expect(await fs.readFile(res.safety, 'utf8')).toBe('STAND-NEU');
+  });
+
+  it('räumt WAL-Reste der überschriebenen Datenbank weg', async () => {
+    // Bleiben -wal/-shm liegen, schreibt der nächste Checkpoint die
+    // gerade ersetzten Daten wieder zurück.
+    await fs.writeFile(`${dbPfad()}-wal`, 'muell');
+    await fs.writeFile(`${dbPfad()}-shm`, 'muell');
+    const sicherung = (await listBackups(kampagne))[0];
+
+    await restoreBackup(kampagne, sicherung.path);
+
+    await expect(fs.access(`${dbPfad()}-wal`)).rejects.toThrow();
+    await expect(fs.access(`${dbPfad()}-shm`)).rejects.toThrow();
+  });
+
+  it('weist Pfade ausserhalb des Backup-Ordners ab', async () => {
+    // Der Pfad kommt aus dem Renderer: ohne Prüfung liesse sich jede
+    // beliebige Datei zur Kampagnen-Datenbank machen.
+    const fremd = path.join(TEST_ROOT, 'fremd.db');
+    await fs.writeFile(fremd, 'FREMD');
+    const vorher = await fs.readFile(dbPfad(), 'utf8');
+
+    await expect(restoreBackup(kampagne, fremd)).rejects.toThrow(/ausserhalb/);
+    await expect(restoreBackup(kampagne, '../../etc/passwd')).rejects.toThrow(/ausserhalb/);
+
+    // Die Datenbank darf dabei unangetastet bleiben.
+    expect(await fs.readFile(dbPfad(), 'utf8')).toBe(vorher);
+  });
+
+  it('lehnt einen unbrauchbaren Kampagnennamen ab', async () => {
+    const sicherung = (await listBackups(kampagne))[0];
+    await expect(restoreBackup('', sicherung.path)).rejects.toThrow(/Kampagnenname/);
+    await expect(restoreBackup('///', sicherung.path)).rejects.toThrow(/Kampagnenname/);
   });
 });

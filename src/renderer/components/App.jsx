@@ -79,6 +79,7 @@ export default function App() {
   const [themeSetting, setThemeSetting] = useState('system');
   const [palette, setPalette] = useState('standard');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [playerOpen, setPlayerOpen] = useState(false);
   const systemTheme = useSystemTheme();
 
   // Theme beim Start aus den Settings laden
@@ -101,6 +102,22 @@ export default function App() {
     api.invoke('campaign:getActive')
       .then((name) => { if (typeof name === 'string' && name) setActiveCampaign(name); })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    api.invoke('player:isOpen').then((offen) => setPlayerOpen(Boolean(offen))).catch(() => {});
+  }, []);
+
+  const handleTogglePlayer = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    try {
+      setPlayerOpen(Boolean(await api.invoke('player:toggle')));
+    } catch (err) {
+      swallowError(err, 'player:toggle');
+    }
   }, []);
 
   useEffect(() => {
@@ -134,6 +151,9 @@ export default function App() {
       // State und React wirft beim Rendern "Objects are not valid as a
       // React child".
       api.on('campaign:switched', (_event, name) => setActiveCampaign(String(name || 'default'))),
+      // Das Fenster kann auch über seinen eigenen Schliessknopf verschwinden,
+      // der Knopf hier muss das mitbekommen.
+      api.on('player:state', (_event, offen) => setPlayerOpen(Boolean(offen))),
     ];
     return () => offs.forEach(off => off?.());
   }, []);
@@ -299,6 +319,15 @@ export default function App() {
               title={t('headerCombatTitle')}
             >
               {t('headerCombat')}
+            </button>
+            <button
+              type="button"
+              className={`app-header-button ${playerOpen ? 'is-active' : ''}`}
+              onClick={handleTogglePlayer}
+              title={t('headerPlayerTitle')}
+              aria-pressed={playerOpen}
+            >
+              {playerOpen ? t('headerPlayerClose') : t('headerPlayer')}
             </button>
             <button
               type="button"

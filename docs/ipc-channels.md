@@ -97,6 +97,8 @@ nach Namen.
 |---------------------|----------|--------------------------------------|---------------------------|
 | `chat:getContextInfo` | R → M  | `context?`                           | `ContextInfo`             |
 | `chat:sendMessage`  | R → M    | `MessagesInput`                      | `{ requestId, content }`  |
+| `chat:history`      | R → M    | —                                    | `ChatMessage[]` (max. 500)|
+| `chat:clearHistory` | R → M    | —                                    | `{ ok }`                  |
 
 Events: `chat:streamChunk` (M → R, payload: `{ requestId, delta?, done?, error? }`)
 
@@ -147,6 +149,11 @@ exportiert werden sollen. Der Schlüssel wird gegen eine Whitelist geprüft
 | `backups:create`  | R → M    | `campaignName`       | `{ ok, path }`                |
 | `backups:list`    | R → M    | `campaignName?`      | `BackupInfo[]`                |
 | `backups:prune`   | R → M    | `campaignName, keep` | `{ ok, removed }`             |
+| `backups:restore` | R → M    | `{ name, path }`     | `{ ok, safety }` / `{ ok: false, error }` |
+
+`backups:restore` schliesst die Datenbank, legt eine Sicherheitskopie des
+aktuellen Stands an, ersetzt die Datei und öffnet die Kampagne neu. Der
+Pfad muss im Backup-Ordner liegen; alles andere wird abgewiesen.
 
 ## Sync-Pakete
 
@@ -177,3 +184,19 @@ exportiert werden sollen. Der Schlüssel wird gegen eine Whitelist geprüft
 - Markdown-Rendering via `SafeMarkdown` (rehype-sanitize aktiv)
 - Kampagnen-Pfade über `sanitizeName` + `ensureWithin` validiert
 - `setTimeout` für Bestätigungen mit `clearTimeout` aufgelöst
+
+## Spieler-Fenster
+
+Zweites Fenster für Beamer oder zweiten Monitor. Es lädt dasselbe Bundle
+mit dem Hash `#spieler`; der Renderer schaltet daraufhin auf `PlayerView`
+um. Die Ansicht fragt ihre Daten im Zwei-Sekunden-Takt über die normalen
+Lese-Kanäle ab, es gibt also keinen eigenen Push-Weg.
+
+| Channel          | Richtung | Payload | Rückgabe                     |
+|------------------|----------|---------|------------------------------|
+| `player:isOpen`  | R → M    | —       | `boolean`                    |
+| `player:toggle`  | R → M    | —       | `boolean` (Zustand danach)   |
+
+Events: `player:state` (M → R, payload: `boolean`) — meldet dem
+Spielleitungs-Fenster, wenn das Spieler-Fenster über seinen eigenen
+Schliessknopf verschwindet.

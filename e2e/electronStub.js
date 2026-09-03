@@ -38,13 +38,18 @@ export function installElectronStub() {
     ],
     'locations:getAll': [
       { id: 4, name: 'Ravenna', type: 'Stadt', description: 'Freie Hafenstadt',
-        marker_x: 0.25, marker_y: 0.4 },
+        marker_x: 0.25, marker_y: 0.4,
+        // Darf in der Spieleransicht NIE auftauchen:
+        secrets: 'GEHEIM-ORT: Unter dem Markt liegt die Krypta.' },
     ],
     // Gemerkter Kartenpfad: ohne ihn rendert MapTab nur den Leerzustand
     // und die Marker tauchen gar nicht erst im DOM auf.
     'meta:get': '/tmp/schirmwerk-testkarte.png',
     'story:getAll': [
-      { id: 5, title: 'Der Hafen bei Nacht', act: 1, chapter: 2, status: 'Aktiv', sort_order: 0 },
+      { id: 5, title: 'Der Hafen bei Nacht', act: 1, chapter: 2, status: 'Aktiv', sort_order: 0,
+        description: 'Nebel liegt über den Kaimauern.',
+        // Darf in der Spieleransicht NIE auftauchen:
+        dm_notes: 'GEHEIM-SZENE: Der Hafenmeister ist der Mörder.' },
     ],
     'sessions:getAll': [
       { id: 6, session_number: 3, date: '2026-08-01', summary: 'Der Brief tauchte auf.',
@@ -55,6 +60,13 @@ export function installElectronStub() {
     'diceLog:list': [],
     'campaign:list': ['default', 'Ravenna'],
     'campaign:getActive': 'Ravenna',
+    'combat:load': {
+      phase: 'combat', round: 2, currentTurnIndex: 0, combatLog: [],
+      participants: [
+        { id: 1, isPlayer: true, name: 'Alrik Sonnenschild', hp_current: 8, hp_max: 12, statusEffects: [] },
+        { id: 2, isPlayer: false, name: 'Hafenschläger', hp_current: 3, hp_max: 20, statusEffects: [] },
+      ],
+    },
   };
 
   window.electron = {

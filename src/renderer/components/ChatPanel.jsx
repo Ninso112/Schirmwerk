@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SafeMarkdown from './SafeMarkdown.jsx';
 import useChat from '../hooks/useChat.js';
 import ChangelogViewer from './ChangelogViewer.jsx';
+import { confirmDialog } from './ConfirmDialog.jsx';
 import { useT } from '../hooks/useT.js';
 import '../styles/chat.css';
 
@@ -26,7 +27,7 @@ function formatTimestamp(timestamp) {
 
 export default function ChatPanel({ collapsed, onToggle }) {
   const t = useT();
-  const { messages, loading, error, sendMessage } = useChat();
+  const { messages, loading, error, sendMessage, clearHistory } = useChat();
   const [inputValue, setInputValue] = useState('');
   const [contextInfo, setContextInfo] = useState(null);
   const [changelogOpen, setChangelogOpen] = useState(false);
@@ -91,6 +92,16 @@ export default function ChatPanel({ collapsed, onToggle }) {
     void handleSend(prompt);
   }, [handleSend]);
 
+  const handleClearHistory = useCallback(async () => {
+    const ok = await confirmDialog({
+      title: t('chatClearTitle'),
+      message: t('chatClearConfirm'),
+      confirmLabel: t('delete'),
+      danger: true,
+    });
+    if (ok) await clearHistory();
+  }, [clearHistory, t]);
+
   return (
     <aside className={`chat-panel ${collapsed ? 'is-collapsed' : ''}`}>
       <header className="chat-panel-header">
@@ -117,14 +128,25 @@ export default function ChatPanel({ collapsed, onToggle }) {
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              className="chat-changelog-btn"
-              onClick={() => setChangelogOpen(true)}
-              title={t('chatChangelogTitle')}
-            >
-              {t('chatChangelogButton')}
-            </button>
+            <div className="chat-panel-header-actions">
+              <button
+                type="button"
+                className="chat-changelog-btn"
+                onClick={() => setChangelogOpen(true)}
+                title={t('chatChangelogTitle')}
+              >
+                {t('chatChangelogButton')}
+              </button>
+              <button
+                type="button"
+                className="chat-changelog-btn"
+                onClick={handleClearHistory}
+                disabled={loading}
+                title={t('chatClearTitle')}
+              >
+                {t('chatClearButton')}
+              </button>
+            </div>
           </>
         )}
       </header>

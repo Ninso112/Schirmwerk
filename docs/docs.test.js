@@ -22,10 +22,20 @@ describe('docs/ipc-channels.md', () => {
     const doc = readFileSync('docs/ipc-channels.md', 'utf8');
     const kanaele = [...main.matchAll(/ipcMain\.handle\('([a-zA-Z:]+)'/g)].map((m) => m[1]);
     expect(kanaele.length).toBeGreaterThan(30);
-    // CRUD-Domänen sind gesammelt dokumentiert; dort genügt der Präfix.
+
+    // Jeden Kanal beim Namen nennen. Vorher genügte der Präfix — dadurch
+    // rutschte jeder neue Kanal einer bereits dokumentierten Domäne
+    // ungeprüft durch, etwa chat:history neben chat:sendMessage.
+    // Ausnahme sind die gleichförmigen CRUD-Domänen, die als Tabelle mit
+    // einer Sammelzeile (`characters:*`) beschrieben sind.
+    const crudDomaenen = new Set([
+      'characters', 'npcs', 'story', 'plotHooks', 'locations',
+      'sessions', 'notes', 'quests', 'factions', 'items',
+    ]);
     const fehlend = kanaele.filter((k) => {
-      const praefix = `${k.split(':')[0]}:`;
-      return !doc.includes(k) && !doc.includes(praefix);
+      const [domaene] = k.split(':');
+      if (crudDomaenen.has(domaene) && doc.includes(`${domaene}:`)) return false;
+      return !doc.includes(`\`${k}\``);
     });
     expect(fehlend, `undokumentiert: ${fehlend.join(', ')}`).toEqual([]);
   });

@@ -33,16 +33,29 @@ Charakterbogen.
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
 Wurf landet im Log.
 
+**Spieleransicht** — ein zweites Fenster für Beamer oder zweiten Monitor,
+umschaltbar über *Spielersicht* in der Kopfzeile. Es zeigt die laufende Szene
+gross gesetzt, die Karte mit ihren Markern und bei einem Kampf die
+Initiative-Reihenfolge. Was hinter dem Schirm bleibt, bleibt auch dort: die
+SL-Notizen einer Szene und die Geheimnisse eines Ortes tauchen nicht auf, und die
+LP eines Gegners erscheinen nur als grober Balken statt als Zahl.
+
 **KI-Assistent** — Chat mit Streaming über OpenRouter oder Ollama. Der Assistent
 kann die Datenbank lesen und, nach einer Bestätigung im Dialog, auch schreiben:
 NSCs anlegen, LP ändern, Szenen-Status setzen, Sitzungsprotokolle erstellen. Jeder
-schreibende Aufruf lässt sich einzeln ablehnen.
+schreibende Aufruf lässt sich einzeln ablehnen. Der Verlauf gehört zur Kampagne
+und ist beim nächsten Start wieder da.
 
 **Undo** — Alle Änderungen laufen über ein Changelog. `Strg+Z` macht die letzte
 rückgängig, `Strg+Shift+Z` stellt sie wieder her.
 
-Dazu Volltextsuche über alle Inhalte (`Strg+F`), automatische Backups,
-Druckexport für Charakterbögen und eine deutsche sowie englische Oberfläche.
+**Sicherungen** — automatisch im eingestellten Intervall, die letzten zehn
+bleiben liegen. Unter *Kampagne* stehen sie mit Datum zur Auswahl und lassen sich
+zurückspielen; vom überschriebenen Stand entsteht dabei vorher eine
+Sicherheitskopie.
+
+Dazu Volltextsuche über alle Inhalte (`Strg+F`), Druckexport für Charakterbögen
+und eine deutsche sowie englische Oberfläche.
 
 ## Aussehen
 
@@ -132,8 +145,10 @@ config.json                     Einstellungen (API-Schlüssel verschlüsselt)
 local_secret.bin                Schlüssel für die AES-Variante, Rechte 600
 ```
 
-Eine Kampagne ist genau eine Datei. Zum Sichern oder Weitergeben reicht es, sie zu
-kopieren; *Kampagne → Exportieren* nimmt dir das ab.
+Eine Kampagne ist genau eine Datei — samt Gegenständen, Chat-Verlauf und dem
+Pfad zum Kartenbild. Zum Sichern oder Weitergeben reicht es, sie zu kopieren;
+*Kampagne → Exportieren* nimmt dir das ab. Die zuletzt geöffnete Kampagne merkt
+sich die App und macht beim nächsten Start dort weiter.
 
 ## Aufbau
 

@@ -1,0 +1,159 @@
+// Spieler-Ansicht für das zweite Fenster (Beamer oder zweiter Monitor).
+//
+// Zeigt bewusst NUR, was die Gruppe sehen darf. Die Trennung steckt schon
+// im Schema: story_scenes.dm_notes, locations.secrets und factions.secrets
+// sind spielleitungsseitig und tauchen hier nirgends auf. Gegner-LP werden
+// als grober Balken statt als Zahl gezeigt.
+//
+// Aktualisierung per Abfrage im Sekundentakt statt per Broadcast: die
+// Schreibpfade liegen über zwei Dutzend IPC-Handler verteilt, ein
+// vergessener Aufruf würde hier still zu einem veralteten Bild führen.
+// Drei kleine Abfragen gegen eine lokale SQLite-Datei sind billig.
+
+import React, { useCallback, useEffect, useState } from 'react';
+import SafeMarkdown from './SafeMarkdown.jsx';
+import { useT } from '../hooks/useT.js';
+import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
+import '../styles/player.css';
+
+const ABFRAGE_INTERVALL_MS = 2000;
+
+/** Grobe LP-Stufe statt exakter Zahl — die Gruppe soll schätzen, nicht rechnen. */
+function hpStufe(aktuell, max) {
+  if (!max || max <= 0) return { klasse: 'unbekannt', anteil: 0 };
+  const anteil = Math.max(0, Math.min(1, aktuell / max));
+  if (anteil <= 0) return { klasse: 'ko', anteil: 0 };
+  if (anteil <= 0.33) return { klasse: 'kritisch', anteil };
+  if (anteil <= 0.66) return { klasse: 'verwundet', anteil };
+  return { klasse: 'wohlauf', anteil };
+}
+
+export default function PlayerView() {
+  const t = useT();
+  const systemTheme = useSystemTheme();
+
+  const [szene, setSzene] = useState(null);
+  const [kampf, setKampf] = useState(null);
+  const [marker, setMarker] = useState([]);
+  const [kartenBild, setKartenBild] = useState(null);
+  const [kampagne, setKampagne] = useState('');
+
+  const laden = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    const hole = (kanal, ...args) => api.invoke(kanal, ...args).catch(() => null);
+
+    const [szenen, orte, kampfStand, pfad, name] = await Promise.all([
+      hole('story:getAll'),
+      hole('locations:getAll'),
+      hole('combat:load'),
+      hole('meta:get', 'mapImagePath'),
+      hole('campaign:getActive'),
+    ]);
+
+    const aktiv = Array.isArray(szenen) ? szenen.find((s) => s.status === 'Aktiv') : null;
+    setSzene(aktiv || null);
+    setMarker(Array.isArray(orte) ? orte.filter((o) => o.marker_x != null && o.marker_y != null) : []);
+    setKampf(kampfStand?.phase === 'combat' ? kampfStand : null);
+    setKartenBild(typeof pfad === 'string' && pfad ? `file://${pfad}` : null);
+    setKampagne(typeof name === 'string' ? name : '');
+  }, []);
+
+  useEffect(() => {
+    let gestoppt = false;
+    const tick = () => { if (!gestoppt) void laden(); };
+    tick();
+    const timer = setInterval(tick, ABFRAGE_INTERVALL_MS);
+    return () => { gestoppt = true; clearInterval(timer); };
+  }, [laden]);
+
+  // Farbschema der Spielleitung übernehmen, damit beide Fenster gleich aussehen.
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return undefined;
+    let veraltet = false;
+    api.invoke('settings:get').then((res) => {
+      if (veraltet) return;
+      document.documentElement.setAttribute('data-palette', res?.ui?.palette || 'standard');
+      document.documentElement.setAttribute('data-theme', resolveTheme(res?.ui?.theme, systemTheme));
+    }).catch(() => {});
+    return () => { veraltet = true; };
+  }, [systemTheme]);
+
+  const teilnehmer = Array.isArray(kampf?.participants) ? kampf.participants : [];
+
+  return (
+    <div className="player-root">
+      <header className="player-header">
+        <span className="player-title">{t('playerTitle')}</span>
+        {kampagne && <span className="player-campaign">{kampagne}</span>}
+      </header>
+
+      <div className="player-body">
+        <section className="player-scene">
+          {szene ? (
+            <>
+              <h1 className="player-scene-title">{szene.title}</h1>
+              {szene.description ? (
+                <div className="player-scene-text">
+                  <SafeMarkdown>{szene.description}</SafeMarkdown>
+                </div>
+              ) : (
+                <p className="player-placeholder">{t('playerNoDescription')}</p>
+              )}
+            </>
+          ) : (
+            <p className="player-placeholder">{t('playerNoScene')}</p>
+          )}
+        </section>
+
+        <aside className="player-side">
+          {kartenBild && (
+            <div className="player-map">
+              <img src={kartenBild} alt={t('playerMapAlt')} className="player-map-image" />
+              {marker.map((m) => (
+                <span
+                  key={m.id}
+                  className="player-map-marker"
+                  style={{ left: `${m.marker_x * 100}%`, top: `${m.marker_y * 100}%` }}
+                  title={m.name}
+                />
+              ))}
+            </div>
+          )}
+
+          {teilnehmer.length > 0 && (
+            <div className="player-combat">
+              <h2 className="player-combat-title">
+                {t('playerCombatRound', { n: kampf?.round ?? 1 })}
+              </h2>
+              <ol className="player-combat-list">
+                {teilnehmer.map((p, idx) => {
+                  const { klasse, anteil } = hpStufe(p.hp_current, p.hp_max);
+                  const amZug = idx === (kampf?.currentTurnIndex ?? 0);
+                  return (
+                    <li
+                      key={`${p.isPlayer}-${p.id}`}
+                      className={`player-combat-row ${amZug ? 'is-active' : ''}`}
+                    >
+                      <span className="player-combat-name">{p.name}</span>
+                      {/* Spielerfiguren mit Zahl, Gegner nur als Balken:
+                          die genauen LP eines Gegners bleiben verdeckt. */}
+                      {p.isPlayer ? (
+                        <span className="player-combat-hp">{p.hp_current}/{p.hp_max}</span>
+                      ) : (
+                        <span className={`player-combat-bar is-${klasse}`}>
+                          <span className="player-combat-bar-fill" style={{ width: `${anteil * 100}%` }} />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

@@ -4,6 +4,36 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu
+- **Spieleransicht als zweites Fenster** für Beamer oder zweiten Monitor.
+  Zeigt die laufende Szene gross gesetzt, die Karte mit Markern und die
+  Initiative-Reihenfolge eines laufenden Kampfes. Spielleitungsseitiges
+  bleibt draussen: `dm_notes` und `secrets` tauchen nie auf, und Gegner-LP
+  erscheinen als grober Balken statt als Zahl. Beide Fenster laden dasselbe
+  Bundle, der Hash `#spieler` schaltet den Renderer um
+- **Der KI-Chat-Verlauf wird pro Kampagne gespeichert.** Bisher begann jeder
+  App-Start bei der Willkommensnachricht — der über einen Spielabend
+  aufgebaute Gesprächskontext war weg. Geschrieben wird im Hauptprozess,
+  damit die Antwort auch dann ankommt, wenn das Fenster währenddessen
+  geschlossen wird. Ältere Einträge fallen bei 500 hinten raus, ein Knopf
+  im Chat leert den Verlauf
+- **Sicherungen lassen sich in der App einsehen und zurückspielen.** Die
+  Handler dafür gab es seit jeher, aber keinen einzigen Aufruf im Renderer;
+  einen Wiederherstellungs-Pfad gab es überhaupt nicht. Vor dem
+  Überschreiben entsteht automatisch eine Sicherheitskopie des aktuellen
+  Stands
+
+### Behoben (dritter Durchgang)
+- `createBackup` konnte eine bestehende Sicherung kommentarlos
+  überschreiben: der Zeitstempel im Dateinamen löst nur auf Sekunden auf.
+  Beim Zurückspielen traf das die Sicherheitskopie und die zurückzuspielende
+  Datei — der alte Stand wurde vernichtet statt gerettet. Der Test dafür
+  hat den Fehler beim Schreiben aufgedeckt
+- Der Doku-Test liess neue IPC-Kanäle durch, sobald deren Präfix schon
+  dokumentiert war; `chat:history`, `chat:clearHistory` und
+  `backups:restore` wären ungeprüft durchgerutscht. Er verlangt jetzt jeden
+  Kanal beim Namen
+
 ### Behoben (zweiter Durchgang)
 - **Jeder Kampagnenwechsel riss die ganze Oberfläche ab.** Die Listener für
   `campaign:switched` lasen den Namen aus dem ersten Argument — dort steht

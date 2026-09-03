@@ -16,20 +16,71 @@ function toApiMessages(messages) {
     .map((m) => ({ role: m.role, content: m.content }));
 }
 
+const WILLKOMMEN = createMessage(
+  'assistant',
+  [
+    'Willkommen bei **Schirmwerk**.',
+    '',
+    '- Schreibe eine Nachricht und drücke **Enter** zum Senden.',
+    '- **Shift+Enter** macht eine neue Zeile.',
+  ].join('\n'),
+);
+
 export default function useChat(options = {}) {
-  const [messages, setMessages] = useState(() => [
-    createMessage(
-      'assistant',
-      [
-        'Willkommen bei **Schirmwerk**.',
-        '',
-        '- Schreibe eine Nachricht und drücke **Enter** zum Senden.',
-        '- **Shift+Enter** macht eine neue Zeile.',
-      ].join('\n'),
-    ),
-  ]);
+  const [messages, setMessages] = useState(() => [WILLKOMMEN]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Gespeicherten Verlauf der Kampagne nachladen. Ohne das begann jeder
+  // App-Start bei der Willkommensnachricht und der über einen Spielabend
+  // aufgebaute Gesprächskontext war weg. Ein Kampagnenwechsel tauscht die
+  // Datenbank und damit den Verlauf, deshalb hängt der Effekt zusätzlich
+  // am campaign:switched-Zähler.
+  const [verlaufToken, setVerlaufToken] = useState(0);
+
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return undefined;
+
+    // Antworten verwerfen, die nach einem weiteren Wechsel eintreffen —
+    // sonst überschreibt der Verlauf der alten Kampagne den neuen.
+    let veraltet = false;
+    api.invoke('chat:history')
+      .then((rows) => {
+        if (veraltet) return;
+        if (!Array.isArray(rows) || rows.length === 0) {
+          setMessages([WILLKOMMEN]);
+          return;
+        }
+        setMessages(rows.map((r) => ({
+          id: `db-${r.id}`,
+          role: r.role,
+          content: r.content,
+          timestamp: r.created_at ? Date.parse(`${r.created_at}Z`) : Date.now(),
+        })));
+      })
+      .catch(() => { /* Kein Verlauf verfügbar: Willkommensnachricht bleibt */ });
+
+    return () => { veraltet = true; };
+  }, [verlaufToken]);
+
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.on) return undefined;
+    return api.on('campaign:switched', () => setVerlaufToken((n) => n + 1));
+  }, []);
+
+  const clearHistory = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    try {
+      await api.invoke('chat:clearHistory');
+      setMessages([WILLKOMMEN]);
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
 
   const activeRequestRef = useRef(null);
   const unsubscribeRef = useRef(null);
@@ -135,6 +186,6 @@ export default function useChat(options = {}) {
     [cleanupStream, loading, options.maxTokens, options.model, options.temperature, options.tools],
   );
 
-  return { messages, loading, error, sendMessage };
+  return { messages, loading, error, sendMessage, clearHistory };
 }
 

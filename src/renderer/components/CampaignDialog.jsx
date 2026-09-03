@@ -11,6 +11,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
   const [newName, setNewName] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
+  const [backups, setBackups] = useState([]);
 
   const ipc = window?.electron?.ipc;
 
@@ -25,7 +26,10 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
         ipc.invoke('campaign:getActive').catch(() => ''),
       ]);
       setCampaigns(Array.isArray(list) ? list : []);
-      if (typeof active === 'string' && active) setActiveName(active);
+      const aktiv = typeof active === 'string' && active ? active : '';
+      if (aktiv) setActiveName(aktiv);
+      const sicherungen = await ipc.invoke('backups:list', aktiv).catch(() => []);
+      setBackups(Array.isArray(sicherungen) ? sicherungen : []);
     } catch (err) {
       setStatus(t('errorPrefix', { message: err.message }));
     } finally {
@@ -133,6 +137,41 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     }
   }, [ipc, load, t]);
 
+  const handleBackupNow = useCallback(async () => {
+    setLoading(true);
+    setStatus('');
+    try {
+      const res = await ipc.invoke('backups:create', activeName);
+      if (res?.ok) setStatus(t('backupCreated', { path: res.path }));
+      else setStatus(t('errorPrefix', { message: res?.error || '' }));
+      await load();
+    } finally {
+      setLoading(false);
+    }
+  }, [ipc, activeName, load, t]);
+
+  const handleRestore = useCallback(async (backup) => {
+    // Der einzige Vorgang in der App, der Daten unwiederbringlich
+    // überschreibt — deshalb mit Nachfrage und Sicherheitskopie.
+    const ok = await confirmDialog({
+      title: t('backupRestoreTitle'),
+      message: t('backupRestoreConfirm', { name: backup.name, campaign: activeName }),
+      confirmLabel: t('backupRestoreAction'),
+      danger: true,
+    });
+    if (!ok) return;
+    setLoading(true);
+    setStatus('');
+    try {
+      const res = await ipc.invoke('backups:restore', { name: activeName, path: backup.path });
+      if (res?.ok) setStatus(t('backupRestored', { name: backup.name }));
+      else setStatus(t('errorPrefix', { message: res?.error || '' }));
+      await load();
+    } finally {
+      setLoading(false);
+    }
+  }, [ipc, activeName, load, t]);
+
   if (!open) return null;
 
   return (
@@ -239,6 +278,46 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                     {t('campaignImportButton')}
                   </button>
                 </div>
+              </div>
+
+              {/* Sicherungen */}
+              <div className="settings-field">
+                <div className="settings-row settings-row--between">
+                  <label className="settings-label">{t('backupsLabel', { name: activeName })}</label>
+                  <button
+                    type="button"
+                    className="settings-button settings-button--secondary"
+                    onClick={handleBackupNow}
+                    disabled={loading || !activeName}
+                  >
+                    {t('backupNow')}
+                  </button>
+                </div>
+                <div className="settings-help">{t('backupsHint')}</div>
+                {backups.length === 0 ? (
+                  <div className="settings-help">{t('backupsNone')}</div>
+                ) : (
+                  <div className="campaign-list campaign-list--backups">
+                    {backups.map((b) => (
+                      <div key={b.path} className="campaign-item">
+                        <span className="campaign-name campaign-name--backup">
+                          {new Date(b.mtime).toLocaleString()}
+                        </span>
+                        <div className="campaign-actions">
+                          <button
+                            type="button"
+                            className="settings-button settings-button--danger"
+                            onClick={() => handleRestore(b)}
+                            disabled={loading}
+                            title={t('backupRestoreTitle')}
+                          >
+                            {t('backupRestoreAction')}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {status && <div className="settings-status">{status}</div>}

@@ -195,6 +195,28 @@ function timestamp() {
 }
 
 /**
+ * Findet einen noch freien Backup-Dateinamen.
+ *
+ * timestamp() löst nur auf Sekunden auf. Zwei Sicherungen innerhalb
+ * derselben Sekunde ergaben denselben Namen und fs.copyFile überschrieb
+ * die ältere kommentarlos — beim Zurückspielen traf das die Sicherheits-
+ * kopie und die zurückzuspielende Datei, sodass der alte Stand vernichtet
+ * statt gerettet wurde.
+ */
+async function freierBackupPfad(backupDir, basis) {
+  for (let i = 0; i < 100; i++) {
+    const name = i === 0 ? `${basis}.db` : `${basis}-${i}.db`;
+    const kandidat = path.join(backupDir, name);
+    try {
+      await fs.access(kandidat);
+    } catch {
+      return kandidat;
+    }
+  }
+  throw new Error('Kein freier Backup-Dateiname gefunden.');
+}
+
+/**
  * Erstellt ein Backup der aktuell offenen Kampagnen-DB. Nutzt SQLite
  * `VACUUM INTO`, wenn die DB geschlossen ist, sonst einen Datei-Copy.
  * @param {string} campaignName
@@ -211,7 +233,7 @@ export async function createBackup(campaignName) {
   }
   const backupDir = getBackupDir();
   await fs.mkdir(backupDir, { recursive: true });
-  const dest = path.join(backupDir, `${safeName}-${timestamp()}.db`);
+  const dest = await freierBackupPfad(backupDir, `${safeName}-${timestamp()}`);
   await fs.copyFile(src, dest);
   return dest;
 }
@@ -257,4 +279,49 @@ export async function pruneBackups(campaignName, keep = 10) {
     try { await fs.rm(f.path, { force: true }); } catch (err) { swallowError(err, 'pruneBackups'); }
   }
   return toDelete.length;
+}
+
+/**
+ * Spielt ein Backup zurück in die Kampagnen-Datenbank.
+ *
+ * Die Datenbank MUSS vom Aufrufer vorher geschlossen worden sein — unter
+ * WAL liegen sonst noch -wal/-shm neben der Datei und überschreiben die
+ * zurückgespielten Daten beim nächsten Checkpoint wieder.
+ *
+ * Vor dem Überschreiben entsteht ein Sicherheitsbackup des aktuellen
+ * Stands: eine Wiederherstellung ist sonst der einzige Vorgang in der
+ * App, der Daten unwiederbringlich vernichtet.
+ *
+ * @param {string} campaignName
+ * @param {string} backupPath Pfad aus listBackups()
+ * @returns {Promise<{ok: true, safety: string|null}>}
+ */
+export async function restoreBackup(campaignName, backupPath) {
+  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+
+  // Der Pfad kommt aus dem Renderer. Nur Dateien aus dem Backup-Ordner
+  // zulassen, damit niemand eine beliebige Datei zur Kampagne macht.
+  const backupDir = path.resolve(getBackupDir());
+  const quelle = path.resolve(String(backupPath || ''));
+  if (quelle !== path.join(backupDir, path.basename(quelle))) {
+    throw new Error('Backup liegt ausserhalb des Backup-Ordners.');
+  }
+  await fs.access(quelle);
+
+  const ziel = getDbPath(safeName);
+  await fs.mkdir(path.dirname(ziel), { recursive: true });
+
+  let safety = null;
+  try {
+    safety = await createBackup(safeName);
+  } catch (err) {
+    swallowError(err, 'restoreBackup:safety');
+  }
+
+  await fs.copyFile(quelle, ziel);
+  // WAL-Reste der überschriebenen Datenbank entfernen.
+  await fs.rm(`${ziel}-wal`, { force: true });
+  await fs.rm(`${ziel}-shm`, { force: true });
+
+  return { ok: true, safety };
 }

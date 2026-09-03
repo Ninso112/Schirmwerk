@@ -202,6 +202,16 @@ CREATE TABLE IF NOT EXISTS items (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
+-- KI-Chat pro Kampagne. Ohne diese Tabelle begann jeder App-Start mit
+-- einem leeren Verlauf: der über einen Spielabend aufgebaute Kontext war
+-- am nächsten Abend weg.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  role TEXT NOT NULL,
+  content TEXT NOT NULL DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
 -- Kampagnenweite Kleinigkeiten, die in keine der Fachtabellen gehören
 -- (z.B. der Pfad zum Kartenbild). Liegt bewusst in der Kampagnen-DB und
 -- nicht in den App-Settings, damit ein Export die Angabe mitnimmt.

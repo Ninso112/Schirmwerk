@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './components/App.jsx';
+import PlayerView from './components/PlayerView.jsx';
 import './styles/global.css';
 // Nach global.css: die Paletten überschreiben die Standard-Variablen.
 import './styles/themes.css';
@@ -78,10 +79,16 @@ const rootElement = document.getElementById('root');
 if (rootElement) {
   const root = ReactDOM.createRoot(rootElement);
 
+  // Beide Fenster laden dasselbe Bundle. Der Hash entscheidet, ob der
+  // Spielleitungs-Schirm oder die Spieler-Ansicht gerendert wird — so
+  // braucht das zweite Fenster keinen eigenen Einstiegspunkt und keine
+  // zweite Vite-Konfiguration.
+  const istSpielerFenster = window.location.hash === '#spieler';
+
   root.render(
     <React.StrictMode>
       <ErrorBoundary>
-        <App />
+        {istSpielerFenster ? <PlayerView /> : <App />}
       </ErrorBoundary>
     </React.StrictMode>,
   );

@@ -30,10 +30,13 @@ import {
   undoChangelogEntry,
   getMeta,
   setMeta,
+  listChatMessages,
+  appendChatMessage,
+  clearChatMessages,
 } from './database.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
-import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, sanitizeName } from './filemanager.js';
+import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, sanitizeName } from './filemanager.js';
 import { swallowError } from './logger.js';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -53,6 +56,13 @@ if (!process.env.ELECTRON_NO_ATTACH_CONSOLE) {
 const mainDir = path.join(app.getAppPath(), 'src', 'main');
 
 let mainWindow;
+let playerWindow;
+
+// Vite läuft möglicherweise auf einem anderen Port (5173 belegt).
+// Wir lesen den Port aus einer ENV-Variable oder nutzen 5173 als Default.
+const vitePort = process.env.SCHIRMWERK_VITE_PORT || '5173';
+const devOrigin = `http://localhost:${vitePort}`;
+const rendererDatei = () => path.join(app.getAppPath(), 'dist/renderer/index.html');
 
 function createAppMenu() {
   const template = [
@@ -362,6 +372,21 @@ function registerIpcHandlers() {
     try { return { ok: true, removed: await pruneBackups(name, keep) }; }
     catch (err) { return { ok: false, error: err.message }; }
   });
+  ipcMain.handle('backups:restore', async (_e, { name, path: backupPath }) => {
+    try {
+      // Die Datenbank muss zu sein, bevor die Datei ersetzt wird: unter WAL
+      // schriebe ein offener Handle die alten Daten sonst zurück.
+      closeDatabase();
+      const ergebnis = await restoreBackup(name, backupPath);
+      await activateCampaign(sanitizeName(name, 'Kampagnenname'));
+      return ergebnis;
+    } catch (err) {
+      // Datenbank in jedem Fall wieder öffnen, sonst steht die App still.
+      try { await activateCampaign(getLastCampaign()); }
+      catch (e) { swallowError(e, 'backups:restore:reopen'); }
+      return { ok: false, error: err.message };
+    }
+  });
 
   // Auto-Backup-Intervall nach Settings-Änderung neu starten
   ipcMain.handle('settings:rescheduleBackup', () => {
@@ -372,6 +397,23 @@ function registerIpcHandlers() {
   // --- Kampagnen-Metadaten (z.B. Pfad zum Kartenbild) ---
   ipcMain.handle('meta:get', (_e, key) => getMeta(key));
   ipcMain.handle('meta:set', (_e, { key, value }) => setMeta(key, value));
+
+  // --- Spieler-Fenster ---
+  ipcMain.handle('player:isOpen', () => Boolean(playerWindow && !playerWindow.isDestroyed()));
+  ipcMain.handle('player:toggle', () => {
+    const offen = Boolean(playerWindow && !playerWindow.isDestroyed());
+    if (offen) closePlayerWindow(); else createPlayerWindow();
+    return !offen;
+  });
+
+  // --- KI-Chat-Verlauf ---
+  ipcMain.handle('chat:history', () => {
+    try { return listChatMessages(); } catch (err) { swallowError(err, 'chat:history'); return []; }
+  });
+  ipcMain.handle('chat:clearHistory', () => {
+    try { clearChatMessages(); return { ok: true }; }
+    catch (err) { swallowError(err, 'chat:clearHistory'); return { ok: false }; }
+  });
 
   // --- Changelog-Handler ---
   ipcMain.handle('changelog:getAll', () => {
@@ -467,12 +509,24 @@ function registerIpcHandlers() {
 
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
     const prepared = prepareChatRequest(payload);
+
+    // Verlauf hier schreiben, nicht im Renderer: so landet er auch dann in
+    // der Datenbank, wenn das Fenster während der Antwort geschlossen wird.
+    const letzteFrage = [...prepared.messages].reverse().find((m) => m.role === 'user');
+    if (letzteFrage) {
+      try { appendChatMessage('user', letzteFrage.content); }
+      catch (err) { swallowError(err, 'chat:persistUser'); }
+    }
+
     try {
-      return await runChatLoop({
+      const ergebnis = await runChatLoop({
         ...prepared,
         sender: event.sender,
         requestConfirmation,
       });
+      try { appendChatMessage('assistant', ergebnis?.content); }
+      catch (err) { swallowError(err, 'chat:persistAssistant'); }
+      return ergebnis;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!event.sender.isDestroyed()) {
@@ -529,10 +583,6 @@ function createMainWindow() {
     });
   });
 
-  // Vite läuft möglicherweise auf einem anderen Port (5173 belegt).
-  // Wir lesen den Port aus einer ENV-Variable oder nutzen 5173 als Default.
-  const vitePort = process.env.SCHIRMWERK_VITE_PORT || '5173';
-  const devOrigin = `http://localhost:${vitePort}`;
 
   // Navigation absichern. Ohne das navigiert ein Klick auf einen Link in
   // einer Notiz oder in einer KI-Antwort das App-Fenster selbst auf die
@@ -556,7 +606,7 @@ function createMainWindow() {
     mainWindow.loadURL(devOrigin);
     console.log(`[Schirmwerk] Dev-Mode: lade ${devOrigin}`);
   } else {
-    mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
+    mainWindow.loadFile(rendererDatei());
   }
 
   // Fenster in den Vordergrund holen (manche Wayland-Compositors
@@ -569,12 +619,69 @@ function createMainWindow() {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   }
 
+  // Ohne das bliebe die App mit einem verwaisten Spieler-Fenster am Leben,
+  // wenn die Spielleitung ihr Fenster schliesst.
+  mainWindow.on('closed', () => {
+    closePlayerWindow();
+    mainWindow = null;
+  });
+
   // Diagnose-Log: zeige Fensterstatus nach kurzer Verzögerung
   setTimeout(() => {
     const bounds = mainWindow.getBounds();
     const isVisible = mainWindow.isVisible();
     console.log(`[Schirmwerk] Electron-Fenster: visible=${isVisible}, bounds=${JSON.stringify(bounds)}`);
   }, 1500);
+}
+
+/**
+ * Zweites Fenster für Beamer oder zweiten Monitor. Lädt dasselbe Bundle,
+ * der Hash '#spieler' schaltet den Renderer auf die Spieler-Ansicht um.
+ * Die CSP hängt an der Session und gilt damit auch hier.
+ */
+function createPlayerWindow() {
+  if (playerWindow && !playerWindow.isDestroyed()) {
+    playerWindow.show();
+    playerWindow.focus();
+    return playerWindow;
+  }
+
+  playerWindow = new BrowserWindow({
+    width: 1280,
+    height: 720,
+    minWidth: 480,
+    minHeight: 360,
+    title: 'Schirmwerk — Spieleransicht',
+    backgroundColor: '#000000',
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(mainDir, 'preload.cjs'),
+    },
+  });
+
+  // Kein Anwendungsmenü im Spieler-Fenster: die Gruppe soll dort keine
+  // Kampagne wechseln oder Einstellungen öffnen können.
+  playerWindow.setMenuBarVisibility(false);
+
+  if (isDev) {
+    playerWindow.loadURL(`${devOrigin}/#spieler`);
+  } else {
+    playerWindow.loadFile(rendererDatei(), { hash: 'spieler' });
+  }
+
+  playerWindow.on('closed', () => {
+    playerWindow = null;
+    mainWindow?.webContents?.send('player:state', false);
+  });
+
+  mainWindow?.webContents?.send('player:state', true);
+  return playerWindow;
+}
+
+function closePlayerWindow() {
+  if (playerWindow && !playerWindow.isDestroyed()) playerWindow.close();
+  playerWindow = null;
 }
 
 // Auto-Backup: Intervall kommt aus den Settings (ui.backupIntervalMinutes).
