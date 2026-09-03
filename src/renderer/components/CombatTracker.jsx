@@ -34,7 +34,7 @@ function normalisiereLog(roh) {
   });
 }
 
-export default function CombatTracker({ open, onClose }) {
+export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const t = useT();
   const [phase, setPhase] = useState('setup'); // 'setup' | 'combat'
   const [characters, setCharacters] = useState([]);
@@ -107,6 +107,27 @@ export default function CombatTracker({ open, onClose }) {
     ]).then(([chars, npcList]) => {
       setCharacters(chars || []);
       setNpcs(npcList || []);
+
+      // Aus dem Bestiarium gebauter Encounter: die Gegner stehen schon in
+      // der Datenbank und sollen gleich als Teilnehmer dastehen, statt
+      // einzeln aus der Liste geklickt zu werden. Bewusst hier und nicht
+      // in einem eigenen Effekt — sonst liefe der gegen das Laden.
+      if (Array.isArray(preselectNpcIds) && preselectNpcIds.length > 0) {
+        const gesucht = new Set(preselectNpcIds.map(String));
+        const neue = (npcList || [])
+          .filter((n) => gesucht.has(String(n.id)))
+          .map((n) => ({
+            id: n.id, isPlayer: false, name: n.name,
+            hp_current: n.hp_current, hp_max: n.hp_max,
+            initiative: 0, statusEffects: [],
+          }));
+        if (neue.length > 0) {
+          setParticipants((prev) => {
+            const vorhanden = new Set(prev.map((p) => `${p.isPlayer}-${p.id}`));
+            return [...prev, ...neue.filter((n) => !vorhanden.has(`false-${n.id}`))];
+          });
+        }
+      }
     });
 
     // Laufenden Kampf wiederherstellen
@@ -122,7 +143,7 @@ export default function CombatTracker({ open, onClose }) {
         setCombatLog(normalisiereLog(state.combatLog));
       }
     }).catch(() => {});
-  }, [open, ipc]);
+  }, [open, ipc, preselectNpcIds]);
 
   const addParticipant = useCallback((entity, isPlayer) => {
     const existing = participants.find(p => p.id === entity.id && p.isPlayer === isPlayer);

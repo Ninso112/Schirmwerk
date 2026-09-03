@@ -226,6 +226,12 @@ ohne einen einzigen Eintrag erscheinen gar nicht erst.
 Schlagworte liegen als `,fliegt,untot,` in einer Spalte; die umschliessenden
 Kommas sorgen dafür, dass ein Filter auf `fliegt` nicht auf `entfliegt` passt.
 
+Sicherungen des Bestiariums laufen mit dem Auto-Backup der Kampagne mit und
+liegen im selben Ordner unter dem Namen `bestiarium.global-<zeit>.db`. Der
+Punkt darin ist Absicht: `sanitizeName` entfernt ihn aus Kampagnennamen, eine
+Kampagne kann diesen Namen also nicht tragen und die Bestände vermischen sich
+nicht beim Aufräumen.
+
 Ältere `bestiarium.db`-Dateien bekommen fehlende Spalten beim Öffnen per
 `ALTER TABLE` nachgerüstet. Die Indizes laufen bewusst erst danach: im selben
 `exec()` würde ein `CREATE INDEX` auf eine noch fehlende Spalte werfen.
@@ -238,6 +244,9 @@ Kommas sorgen dafür, dass ein Filter auf `fliegt` nicht auf `entfliegt` passt.
 | `bestiary:create`   | R → M    | `Template`                                     | `number` (neue ID)              |
 | `bestiary:update`   | R → M    | `{ id, data }`                                 | `number`                        |
 | `bestiary:delete`   | R → M    | `id`                                           | `{ ok }`                        |
+| `bestiary:backups`  | R → M    | —                                              | `BackupInfo[]`                  |
+| `bestiary:backupNow`| R → M    | —                                              | `{ ok, path }`                  |
+| `bestiary:restoreBackup` | R → M | `backupPath`                                | `{ ok, safety }`                |
 
 `'Alle'` und Leerwerte in den Filtern bedeuten "nicht filtern". Die Suche
 läuft als LIKE über Name, Beschreibung, Besonderheiten und Schlagworte;

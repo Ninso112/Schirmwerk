@@ -37,6 +37,12 @@ Liest alle Szenen sortiert nach Akt/Kapitel.
 Alle Gegenstände des Abenteuers mit Art, Seltenheit, Anzahl und
 Regelwirkung. Keine Parameter.
 
+### read_bestiary
+
+Durchsucht das Bestiarium — die Gegner-Vorlagen, die über alle Abenteuer
+gelten. Alle Parameter sind optional und wirken zusammen: `setting`,
+`species`, `combat_role`, `environment`, `tag`, `difficulty`, `suche`.
+
 ### roll_dice
 Würfelt eine Formel (z.B. `3W6+5`).
 - **Args:** `formula: string`
@@ -73,6 +79,21 @@ Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
 - **Args:**
   - `character: string`
   - `item: string`
+
+### create_enemy_template
+
+Legt eine Vorlage im Bestiarium an — sie gilt für **alle** Abenteuer, nicht
+nur das laufende. Pflicht ist `name`; dazu `setting`, `species`,
+`combat_role`, `environment`, `occurrence`, `tags`, `description`, `hp`,
+`specials`, `difficulty`. Für einen Gegner nur in dieser Kampagne ist
+`create_npc` das richtige Werkzeug.
+
+### spawn_from_template
+
+Setzt eine Vorlage als Gegner in das laufende Abenteuer ein.
+`template_name` wird zuerst exakt, dann per Volltextsuche aufgelöst.
+`count` (1–20, Standard 1) legt mehrere Exemplare mit laufender Nummer an —
+die Grenze liegt bewusst unter der des Encounter-Baukastens.
 
 ### create_npc
 - **Args:** `name`, `role?`, `description?`, `disposition?`,

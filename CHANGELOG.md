@@ -5,6 +5,23 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Encounter-Baukasten.** Im Bestiarium lassen sich Vorlagen mit Anzahl
+  zusammenstellen — „1× Anführer, 5× Handlanger" — und auf einen Schlag
+  als Gegner anlegen. Mehrere Exemplare derselben Vorlage bekommen eine
+  laufende Nummer, sonst wären sie im Kampf nicht auseinanderzuhalten.
+  Der Kampf-Tracker öffnet sich anschliessend mit der Gruppe bereits als
+  Teilnehmern. Genau dafür gibt es Kampfrolle und Auftreten
+- **„An Spieler zeigen".** Notizen, Gegenstände und Orte lassen sich
+  gezielt ins Spieler-Fenster schieben, wo sie Vorrang vor der laufenden
+  Szene haben. Was hinter dem Schirm gehört, bleibt draussen: die
+  Geheimnisse eines Ortes und die Notizen zu einem Gegenstand wandern
+  nicht mit. Ein Knopf in der Kopfzeile erscheint, solange etwas gezeigt
+  wird, und stellt das Fenster wieder auf die Szene zurück
+- **Die KI kennt jetzt das Bestiarium.** `read_bestiary` durchsucht es mit
+  allen Filtern, `create_enemy_template` legt eine Vorlage an,
+  `spawn_from_template` setzt sie als Gegner ins laufende Abenteuer ein.
+  Die beiden schreibenden Werkzeuge sind bestätigungspflichtig, und
+  `spawn_from_template` ist auf 20 Exemplare gedeckelt
 - **Bestiarium: Gegner-Vorlagen für alle Abenteuer.** Sechs unabhängige
   Merkmale ordnen eine Vorlage ein — Setting (Fantasy, Endzeit, …),
   Gattung (Mensch, Ork, Untot, …), Kampfrolle (Anführer, Handlanger,
@@ -42,6 +59,15 @@ Alle nennenswerten Änderungen an Schirmwerk.
   gehört über die Kampagnen — die Vorlagen liegen jetzt in einer eigenen
   Datei `bestiarium.db` neben `config.json`. Die alte Tabelle wird beim
   Start entfernt, sofern sie leer ist
+
+### Behoben (vierter Durchgang)
+- **Das Bestiarium hatte kein Backup.** Es liegt ausserhalb jeder Kampagne
+  und war deshalb von keiner Sicherung erfasst: die Kampagne wurde alle 30
+  Minuten gesichert, die über Jahre gewachsene Gegnersammlung nie. Es
+  läuft jetzt im Auto-Backup mit, lässt sich im Dialog von Hand sichern
+  und zurückspielen. Die Dateien heissen `bestiarium.global-<zeit>.db` —
+  der Punkt kann in keinem Kampagnennamen vorkommen, damit sich die
+  Bestände beim Aufräumen nicht gegenseitig löschen
 
 ### Behoben (dritter Durchgang)
 - `createBackup` konnte eine bestehende Sicherung kommentarlos

@@ -45,6 +45,12 @@ dem, was tatsächlich in deinem Bestiarium steht, und wachsen so mit deinen
 eigenen Welten und Völkern mit. Einen fertigen Gegner nimmst du aus der Liste ins
 Bestiarium auf, eine Vorlage setzt du per Klick in die laufende Kampagne ein.
 
+Für eine ganze Gruppe gibt es den **Encounter-Baukasten**: Vorlagen mit Anzahl
+zusammenstellen, einmal bestätigen, und die Gegner landen samt laufender Nummer
+in der Kampagne — der Kampf-Tracker öffnet sich gleich mit ihnen als
+Teilnehmern. Das Bestiarium wird zusammen mit der Kampagne automatisch
+gesichert und lässt sich im Dialog zurückspielen.
+
 **Spieleransicht** — ein zweites Fenster für Beamer oder zweiten Monitor,
 umschaltbar über *Spielersicht* in der Kopfzeile. Es zeigt die laufende Szene
 gross gesetzt, die Karte mit ihren Markern und bei einem Kampf die
@@ -52,9 +58,16 @@ Initiative-Reihenfolge. Was hinter dem Schirm bleibt, bleibt auch dort: die
 SL-Notizen einer Szene und die Geheimnisse eines Ortes tauchen nicht auf, und die
 LP eines Gegners erscheinen nur als grober Balken statt als Zahl.
 
+Zusätzlich kannst du gezielt etwas herzeigen: an Notizen, Gegenständen und Orten
+sitzt ein Knopf **An Spieler zeigen**, der den Inhalt ins zweite Fenster schiebt,
+wo er Vorrang vor der laufenden Szene hat. Auch hier bleibt draussen, was hinter
+den Schirm gehört — die Geheimnisse eines Ortes und die Notizen zu einem
+Gegenstand wandern nicht mit.
+
 **KI-Assistent** — Chat mit Streaming über OpenRouter oder Ollama. Der Assistent
 kann die Datenbank lesen und, nach einer Bestätigung im Dialog, auch schreiben:
-NSCs anlegen, LP ändern, Szenen-Status setzen, Sitzungsprotokolle erstellen. Jeder
+NSCs anlegen, LP ändern, Szenen-Status setzen, Sitzungsprotokolle erstellen, im
+Bestiarium suchen und Vorlagen daraus einsetzen. Jeder
 schreibende Aufruf lässt sich einzeln ablehnen. Der Verlauf gehört zur Kampagne
 und ist beim nächsten Start wieder da.
 

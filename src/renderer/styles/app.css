@@ -221,3 +221,9 @@
   .app-main-chat { width: 100% !important; max-width: 100%; }
   .app-main-chat.is-collapsed { width: 100% !important; }
 }
+
+/* Erscheint nur, solange etwas gezielt im Spieler-Fenster steht. */
+.app-header-button--handout {
+  border-color: rgb(var(--accent-rgb));
+  color: var(--color-text);
+}

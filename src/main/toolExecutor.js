@@ -8,8 +8,10 @@ import {
   createNote,
   updateLocation,
   getAllItems,
+  listTemplates, createTemplate,
 } from './database.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
+import { buildEncounter } from '../shared/bestiary.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES } from '../shared/constants.js';
 
 // Felder, die das LLM per update_npc ändern darf. Bewusst ohne id,
@@ -98,6 +100,52 @@ export function executeTool(toolName, toolArgs = {}) {
           const wirkung = i.effect ? ` — ${i.effect}` : '';
           return `${i.name}${menge} [${i.category}, ${i.rarity}]${wirkung}`;
         }).join('\n');
+      }
+
+      case 'read_bestiary': {
+        const vorlagen = listTemplates({
+          setting: toolArgs.setting, species: toolArgs.species,
+          combatRole: toolArgs.combat_role, environment: toolArgs.environment,
+          tag: toolArgs.tag, difficulty: toolArgs.difficulty, suche: toolArgs.suche,
+        });
+        if (!vorlagen.length) return 'Keine Vorlage im Bestiarium passt zu diesen Angaben.';
+        return vorlagen.map((v) => {
+          const schlagworte = String(v.tags || '').split(',').filter(Boolean).join(', ');
+          return `${v.name} [${v.species}, ${v.setting}, ${v.combat_role}, ${v.difficulty}] `
+            + `${v.hp} LP, ${v.environment}, ${v.occurrence}`
+            + (schlagworte ? ` — ${schlagworte}` : '')
+            + (v.specials ? ` — ${v.specials}` : '');
+        }).join('\n');
+      }
+
+      case 'create_enemy_template': {
+        const name = String(toolArgs.name || '').trim();
+        if (!name) return 'Fehler: Die Vorlage braucht einen Namen.';
+        createTemplate({
+          name,
+          setting: toolArgs.setting, species: toolArgs.species,
+          combat_role: toolArgs.combat_role, environment: toolArgs.environment,
+          occurrence: toolArgs.occurrence, tags: toolArgs.tags,
+          description: toolArgs.description, hp: toolArgs.hp,
+          specials: toolArgs.specials, difficulty: toolArgs.difficulty,
+        });
+        return `Vorlage "${name}" liegt jetzt im Bestiarium.`;
+      }
+
+      case 'spawn_from_template': {
+        const gesucht = String(toolArgs.template_name || '').trim().toLowerCase();
+        if (!gesucht) return 'Fehler: Kein Vorlagenname angegeben.';
+        const treffer = listTemplates().find((v) => v.name.toLowerCase() === gesucht)
+          || listTemplates({ suche: gesucht })[0];
+        if (!treffer) return `Fehler: Keine Vorlage namens "${toolArgs.template_name}" im Bestiarium.`;
+
+        // Obergrenze niedriger als im Baukasten: ein vertipptes LLM soll
+        // nicht fünfzig Datensätze in die Kampagne schreiben.
+        const anzahl = Math.max(1, Math.min(20, Math.round(Number(toolArgs.count) || 1)));
+        const gegner = buildEncounter([{ template: treffer, anzahl }]);
+        for (const g of gegner) createNpc(g);
+        return `${gegner.length}x "${treffer.name}" ins Abenteuer eingesetzt: `
+          + gegner.map((g) => g.name).join(', ');
       }
 
       case 'roll_dice': {

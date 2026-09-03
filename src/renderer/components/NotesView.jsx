@@ -5,6 +5,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
+import { zeigeSpielern } from '../utils/handout.js';
 
 export default function NotesView({
   notes,
@@ -95,6 +96,16 @@ export default function NotesView({
                 </span>
               )}
               <div className="log-editor-actions">
+                {local.id && (
+                  <button
+                    type="button"
+                    className="log-btn"
+                    onClick={() => zeigeSpielern({ title: local.title, text: local.content }, t)}
+                    title={t('handoutShowTitle')}
+                  >
+                    {t('handoutShow')}
+                  </button>
+                )}
                 <button type="button" className={`log-btn ${notePreview ? 'log-btn--active' : ''}`} onClick={() => setNotePreview((p) => !p)}>
                   {notePreview ? 'Bearbeiten' : 'Vorschau'}
                 </button>

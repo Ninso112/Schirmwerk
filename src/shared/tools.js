@@ -1,3 +1,5 @@
+import { TEMPLATE_DIFFICULTIES } from './constants.js';
+
 // src/shared/tools.js
 
 // Alle Tool-Schemas im OpenRouter/OpenAI-Format
@@ -69,6 +71,68 @@ export const TOOLS = [
       name: 'read_all_items',
       description: 'Gibt alle Gegenstände des Abenteuers zurück (Art, Seltenheit, Wirkung).',
       parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_bestiary',
+      description: 'Durchsucht das Bestiarium — die Gegner-Vorlagen, die über alle Abenteuer gelten. '
+        + 'Alle Angaben sind optional und wirken zusammen.',
+      parameters: {
+        type: 'object',
+        properties: {
+          setting: { type: 'string', description: 'z.B. Fantasy, Endzeit, Gegenwart' },
+          species: { type: 'string', description: 'Gattung, z.B. Mensch, Ork, Untot' },
+          combat_role: { type: 'string', description: 'z.B. Anführer, Handlanger, Schütze' },
+          environment: { type: 'string', description: 'z.B. Wald, Stadt, Ödland' },
+          tag: { type: 'string', description: 'Ein einzelnes Schlagwort, z.B. fliegt' },
+          difficulty: { type: 'string', enum: [...TEMPLATE_DIFFICULTIES] },
+          suche: { type: 'string', description: 'Freitext über Name, Beschreibung und Besonderheiten' },
+        },
+        required: [],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_enemy_template',
+      description: 'Legt eine Gegner-Vorlage im Bestiarium an. Sie gilt für alle Abenteuer, '
+        + 'nicht nur für das laufende. Für einen Gegner nur in dieser Kampagne: create_npc.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          setting: { type: 'string', description: 'z.B. Fantasy, Endzeit' },
+          species: { type: 'string', description: 'Gattung, z.B. Ork, Untot' },
+          combat_role: { type: 'string', description: 'z.B. Anführer, Handlanger' },
+          environment: { type: 'string', description: 'z.B. Wald, Ödland' },
+          occurrence: { type: 'string', description: 'z.B. Einzelgänger, Rudel, "3–6"' },
+          tags: { type: 'string', description: 'Schlagworte mit Komma getrennt' },
+          description: { type: 'string' },
+          hp: { type: 'number', description: 'Lebenspunkte' },
+          specials: { type: 'string', description: 'Besonderheiten und Regelwirkungen' },
+          difficulty: { type: 'string', enum: [...TEMPLATE_DIFFICULTIES] },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'spawn_from_template',
+      description: 'Setzt eine Vorlage aus dem Bestiarium als Gegner in das laufende Abenteuer ein. '
+        + 'Mehrere Exemplare bekommen eine laufende Nummer.',
+      parameters: {
+        type: 'object',
+        properties: {
+          template_name: { type: 'string', description: 'Name der Vorlage im Bestiarium' },
+          count: { type: 'number', description: 'Wie viele Exemplare (1–20, Standard 1)' },
+        },
+        required: ['template_name'],
+      },
     },
   },
   {
@@ -407,6 +471,8 @@ export const TOOLS = [
 
 // Set der Schreib-Tools die Bestätigung brauchen
 export const WRITE_TOOLS = new Set([
+  'create_enemy_template',
+  'spawn_from_template',
   'create_character',
   'update_character_hp',
   'update_character_skill',
@@ -440,6 +506,12 @@ export function getToolHumanDescription(name, args) {
       return `"${args.item}" aus Inventar von "${args.character}" entfernen`;
     case 'create_npc':
       return `NPC "${args.name}" erstellen`;
+    case 'create_enemy_template':
+      return `Vorlage "${args.name}" ins Bestiarium aufnehmen (gilt für alle Abenteuer)`;
+    case 'spawn_from_template': {
+      const anzahl = Math.max(1, Math.round(Number(args.count) || 1));
+      return `${anzahl}x "${args.template_name}" aus dem Bestiarium einsetzen`;
+    }
     case 'update_npc':
       return `NPC "${args.name}" aktualisieren: ${JSON.stringify(args.fields)}`;
     case 'delete_npc':

@@ -152,3 +152,87 @@
   .bestiary-body { flex-direction: column; overflow-y: auto; }
   .bestiary-sidebar { width: 100%; min-width: 0; }
 }
+
+.bestiary-footer { justify-content: space-between; }
+.bestiary-footer-actions { display: flex; gap: 8px; }
+
+.bestiary-backups {
+  border-top: 1px solid var(--color-border-subtle);
+  padding: 12px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bestiary-backups-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bestiary-backups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.bestiary-backup-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* Encounter-Korb: erscheint erst, wenn etwas ausgewaehlt ist. */
+.bestiary-basket {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--accent-rgb));
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+.bestiary-basket-text { flex: 1; font-size: 13px; }
+
+.bestiary-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bestiary-count-stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bestiary-count-stepper button {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 4px 8px;
+}
+
+.bestiary-count-stepper button:hover:not(:disabled) { color: var(--color-text); }
+.bestiary-count-stepper button:disabled { opacity: 0.35; cursor: default; }
+
+.bestiary-count-value {
+  min-width: 18px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

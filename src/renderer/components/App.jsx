@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { swallow as swallowError } from '../hooks/useSwallowError.js';
+import { verbergeHandout, leseHandout } from '../utils/handout.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import '../styles/app.css';
@@ -80,6 +81,12 @@ export default function App() {
   const [palette, setPalette] = useState('standard');
   const [searchOpen, setSearchOpen] = useState(false);
   const [playerOpen, setPlayerOpen] = useState(false);
+  // Gegner-IDs eines frisch gebauten Encounters, die der Kampf-Tracker
+  // beim Öffnen gleich als Teilnehmer übernehmen soll.
+  const [encounterIds, setEncounterIds] = useState(null);
+  // Ob gerade etwas gezielt im Spieler-Fenster steht. Nur dann macht ein
+  // Knopf zum Leeren Sinn.
+  const [handoutAktiv, setHandoutAktiv] = useState(false);
   const systemTheme = useSystemTheme();
 
   // Theme beim Start aus den Settings laden
@@ -110,6 +117,17 @@ export default function App() {
     api.invoke('player:isOpen').then((offen) => setPlayerOpen(Boolean(offen))).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return undefined;
+    api.invoke('meta:get', 'playerHandout')
+      .then((roh) => setHandoutAktiv(Boolean(leseHandout(roh))))
+      .catch(() => {});
+    const beiHandout = (e) => setHandoutAktiv(Boolean(e.detail?.aktiv));
+    window.addEventListener('schirmwerk:handout', beiHandout);
+    return () => window.removeEventListener('schirmwerk:handout', beiHandout);
+  }, []);
+
   const handleTogglePlayer = useCallback(async () => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
@@ -132,6 +150,18 @@ export default function App() {
   // auch wenn das Settings-Modal gerade nicht offen ist.
   const handleThemeChange = useCallback((next) => {
     setThemeSetting(next);
+  }, []);
+
+  // Das Bestiarium legt einen Encounter an und meldet die neuen IDs.
+  useEffect(() => {
+    const beiEncounter = (e) => {
+      const ids = e.detail?.npcIds;
+      if (!Array.isArray(ids) || ids.length === 0) return;
+      setEncounterIds(ids);
+      setCombatOpen(true);
+    };
+    window.addEventListener('schirmwerk:encounter', beiEncounter);
+    return () => window.removeEventListener('schirmwerk:encounter', beiEncounter);
   }, []);
 
   const handleToggleChat = useCallback(() => {
@@ -320,6 +350,16 @@ export default function App() {
             >
               {t('headerCombat')}
             </button>
+            {handoutAktiv && (
+              <button
+                type="button"
+                className="app-header-button app-header-button--handout"
+                onClick={() => verbergeHandout(t)}
+                title={t('handoutClearTitle')}
+              >
+                {t('handoutClear')}
+              </button>
+            )}
             <button
               type="button"
               className={`app-header-button ${playerOpen ? 'is-active' : ''}`}
@@ -380,7 +420,11 @@ export default function App() {
         onSwitch={setActiveCampaign}
       />
       <ConfirmToolDialog />
-      <CombatTracker open={combatOpen} onClose={() => setCombatOpen(false)} />
+      <CombatTracker
+        open={combatOpen}
+        onClose={() => { setCombatOpen(false); setEncounterIds(null); }}
+        preselectNpcIds={encounterIds}
+      />
       <Toast />
       <ConfirmDialogHost />
       <SearchModal

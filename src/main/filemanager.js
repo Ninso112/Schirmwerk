@@ -224,7 +224,31 @@ async function freierBackupPfad(backupDir, basis) {
  */
 export async function createBackup(campaignName) {
   const safeName = sanitizeName(campaignName, 'Kampagnenname');
-  const src = getDbPath(safeName);
+  return sichereDatei(getDbPath(safeName), safeName);
+}
+
+/**
+ * Name, unter dem Sicherungen des Bestiariums abgelegt werden.
+ *
+ * Der Punkt ist Absicht: sanitizeName entfernt ihn aus Kampagnennamen,
+ * eine Kampagne kann diesen Namen also nicht tragen. Ohne das könnte
+ * eine Kampagne namens "bestiarium" ihre Sicherungen mit denen des
+ * Bestiariums vermischen — und pruneBackups löschte wechselseitig.
+ */
+export const BESTIARY_BACKUP_NAME = 'bestiarium.global';
+
+/**
+ * Sichert das globale Bestiarium. Es liegt ausserhalb jeder Kampagne und
+ * war deshalb von keinem Backup erfasst: die Kampagne wurde alle 30
+ * Minuten gesichert, die über Jahre gewachsene Gegnersammlung nie.
+ * @param {string} quellPfad Pfad zu bestiarium.db
+ */
+export async function createBestiaryBackup(quellPfad) {
+  return sichereDatei(quellPfad, BESTIARY_BACKUP_NAME);
+}
+
+/** Gemeinsamer Kern: Datei in den Backup-Ordner kopieren. */
+async function sichereDatei(src, basisName) {
   try {
     await fs.access(src);
   } catch (err) {
@@ -233,7 +257,7 @@ export async function createBackup(campaignName) {
   }
   const backupDir = getBackupDir();
   await fs.mkdir(backupDir, { recursive: true });
-  const dest = await freierBackupPfad(backupDir, `${safeName}-${timestamp()}`);
+  const dest = await freierBackupPfad(backupDir, `${basisName}-${timestamp()}`);
   await fs.copyFile(src, dest);
   return dest;
 }
@@ -323,5 +347,34 @@ export async function restoreBackup(campaignName, backupPath) {
   await fs.rm(`${ziel}-wal`, { force: true });
   await fs.rm(`${ziel}-shm`, { force: true });
 
+  return { ok: true, safety };
+}
+
+/**
+ * Spielt eine Bestiarium-Sicherung zurück. Wie bei einer Kampagne muss
+ * die Datenbank vom Aufrufer geschlossen sein, und der aktuelle Stand
+ * wird vorher gesichert.
+ * @param {string} zielPfad Pfad zu bestiarium.db
+ * @param {string} backupPath Pfad aus listBackups(BESTIARY_BACKUP_NAME)
+ */
+export async function restoreBestiaryBackup(zielPfad, backupPath) {
+  const backupDir = path.resolve(getBackupDir());
+  const quelle = path.resolve(String(backupPath || ''));
+  if (quelle !== path.join(backupDir, path.basename(quelle))) {
+    throw new Error('Backup liegt ausserhalb des Backup-Ordners.');
+  }
+  await fs.access(quelle);
+
+  let safety = null;
+  try {
+    safety = await createBestiaryBackup(zielPfad);
+  } catch (err) {
+    swallowError(err, 'restoreBestiaryBackup:safety');
+  }
+
+  await fs.mkdir(path.dirname(zielPfad), { recursive: true });
+  await fs.copyFile(quelle, zielPfad);
+  await fs.rm(`${zielPfad}-wal`, { force: true });
+  await fs.rm(`${zielPfad}-shm`, { force: true });
   return { ok: true, safety };
 }

@@ -9,7 +9,13 @@ import { getDb } from './_core.js';
 // Whitelist statt beliebiger Keys: der Renderer schickt den Schlüssel,
 // und eine offene Ablage lädt dazu ein, sie als Zweit-Datenbank zu
 // missbrauchen.
-export const META_KEYS = new Set(['mapImagePath']);
+export const META_KEYS = new Set([
+  'mapImagePath',
+  // Was die Spielleitung der Gruppe gerade gezielt zeigt (JSON).
+  // Bewusst in der Kampagnen-DB: das Spieler-Fenster ist ein eigener
+  // Renderer-Prozess und liest dieselbe Datenbank.
+  'playerHandout',
+]);
 
 export function getMeta(key) {
   if (!META_KEYS.has(key)) return null;

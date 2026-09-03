@@ -3,6 +3,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { useT } from '../hooks/useT.js';
+import { zeigeSpielern } from '../utils/handout.js';
 import { LOCATION_TYPES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -60,6 +61,22 @@ export default function LocationsView({
             <div className="map-loc-editor-header">
               <h2 className="map-section-title">{local.id ? 'Ort bearbeiten' : 'Neuer Ort'}</h2>
               <div className="map-editor-actions">
+                {local.id && (
+                  <button
+                    type="button"
+                    className="map-btn"
+                    onClick={() => zeigeSpielern({
+                      title: local.name,
+                      // Bewusst ohne local.secrets: das ist die
+                      // Spielleitungs-Seite und hat im Spieler-Fenster
+                      // nichts verloren.
+                      text: [local.description, local.atmosphere].filter(Boolean).join('\n\n'),
+                    }, t)}
+                    title={t('handoutShowTitle')}
+                  >
+                    {t('handoutShow')}
+                  </button>
+                )}
                 {local.id && <button type="button" className="map-btn map-btn--danger" onClick={onDeleteLocation}>{t('delete')}</button>}
                 <button type="button" className="map-btn" onClick={() => setSelectedLocationId(null)}>{t('cancel')}</button>
                 <button type="button" className="map-btn map-btn--primary" onClick={handleSave} disabled={saving}>

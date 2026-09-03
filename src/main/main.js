@@ -35,6 +35,7 @@ import {
   clearChatMessages,
   listTemplates,
   listFacets,
+  getBestiaryPath,
   getTemplate,
   createTemplate,
   updateTemplate,
@@ -43,7 +44,7 @@ import {
 } from './database.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
-import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, sanitizeName } from './filemanager.js';
+import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, createBestiaryBackup, restoreBestiaryBackup, BESTIARY_BACKUP_NAME, sanitizeName } from './filemanager.js';
 import { swallowError } from './logger.js';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -424,6 +425,30 @@ function registerIpcHandlers() {
   ipcMain.handle('bestiary:update', (_e, { id, data }) => updateTemplate(id, data));
   ipcMain.handle('bestiary:delete', (_e, id) => deleteTemplate(id));
 
+  // Sicherungen des Bestiariums. Es liegt ausserhalb jeder Kampagne und
+  // war deshalb von keinem Backup erfasst.
+  ipcMain.handle('bestiary:backups', async () => {
+    try { return await listBackups(BESTIARY_BACKUP_NAME); }
+    catch (err) { swallowError(err, 'bestiary:backups'); return []; }
+  });
+  ipcMain.handle('bestiary:backupNow', async () => {
+    try {
+      const pfad = await createBestiaryBackup(getBestiaryPath());
+      await pruneBackups(BESTIARY_BACKUP_NAME, 10).catch(() => 0);
+      return { ok: true, path: pfad };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('bestiary:restoreBackup', async (_e, backupPath) => {
+    try {
+      // Verbindung schliessen, bevor die Datei ersetzt wird — sonst
+      // schriebe der WAL-Checkpoint den alten Stand zurück.
+      closeBestiary();
+      return await restoreBestiaryBackup(getBestiaryPath(), backupPath);
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
   // --- KI-Chat-Verlauf ---
   ipcMain.handle('chat:history', () => {
     try { return listChatMessages(); } catch (err) { swallowError(err, 'chat:history'); return []; }
@@ -731,6 +756,18 @@ async function runAutoBackup() {
     }
   } catch (err) {
     console.warn('[AutoBackup] fehlgeschlagen:', err.message);
+  }
+
+  // Das Bestiarium gehört zu keiner Kampagne und lief deshalb bisher
+  // ohne jede Sicherung mit.
+  try {
+    const pfad = await createBestiaryBackup(getBestiaryPath());
+    if (pfad) {
+      await pruneBackups(BESTIARY_BACKUP_NAME, 10).catch(() => 0);
+      console.log(`[AutoBackup] Bestiarium -> ${pfad}`);
+    }
+  } catch (err) {
+    console.warn('[AutoBackup] Bestiarium fehlgeschlagen:', err.message);
   }
 }
 

@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
+import { leseHandout } from '../utils/handout.js';
 import '../styles/player.css';
 
 const ABFRAGE_INTERVALL_MS = 2000;
@@ -37,18 +38,20 @@ export default function PlayerView() {
   const [marker, setMarker] = useState([]);
   const [kartenBild, setKartenBild] = useState(null);
   const [kampagne, setKampagne] = useState('');
+  const [handout, setHandout] = useState(null);
 
   const laden = useCallback(async () => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     const hole = (kanal, ...args) => api.invoke(kanal, ...args).catch(() => null);
 
-    const [szenen, orte, kampfStand, pfad, name] = await Promise.all([
+    const [szenen, orte, kampfStand, pfad, name, blatt] = await Promise.all([
       hole('story:getAll'),
       hole('locations:getAll'),
       hole('combat:load'),
       hole('meta:get', 'mapImagePath'),
       hole('campaign:getActive'),
+      hole('meta:get', 'playerHandout'),
     ]);
 
     const aktiv = Array.isArray(szenen) ? szenen.find((s) => s.status === 'Aktiv') : null;
@@ -57,6 +60,7 @@ export default function PlayerView() {
     setKampf(kampfStand?.phase === 'combat' ? kampfStand : null);
     setKartenBild(typeof pfad === 'string' && pfad ? `file://${pfad}` : null);
     setKampagne(typeof name === 'string' ? name : '');
+    setHandout(leseHandout(blatt));
   }, []);
 
   useEffect(() => {
@@ -91,7 +95,25 @@ export default function PlayerView() {
 
       <div className="player-body">
         <section className="player-scene">
-          {szene ? (
+          {/* Ein gezeigtes Handout hat Vorrang vor der laufenden Szene:
+              die Spielleitung hat es bewusst hergezeigt. */}
+          {handout ? (
+            <>
+              {handout.title && <h1 className="player-scene-title">{handout.title}</h1>}
+              {handout.imagePath && (
+                <img
+                  src={`file://${handout.imagePath}`}
+                  alt={handout.title || t('playerHandoutAlt')}
+                  className="player-handout-image"
+                />
+              )}
+              {handout.text && (
+                <div className="player-scene-text">
+                  <SafeMarkdown>{handout.text}</SafeMarkdown>
+                </div>
+              )}
+            </>
+          ) : szene ? (
             <>
               <h1 className="player-scene-title">{szene.title}</h1>
               {szene.description ? (

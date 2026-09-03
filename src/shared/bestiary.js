@@ -109,3 +109,27 @@ export function npcToTemplate(npc, overrides = {}) {
     ...overrides,
   };
 }
+
+/**
+ * Baut aus einer Auswahl von Vorlagen die Gegner eines Encounters.
+ *
+ * Mehrere Exemplare derselben Vorlage bekommen eine laufende Nummer —
+ * fünf gleichnamige Handlanger sind im Kampf-Tracker sonst nicht
+ * auseinanderzuhalten. Ein einzelnes Exemplar behält seinen Namen.
+ *
+ * @param {Array<{template: object, anzahl: number}>} auswahl
+ * @returns {object[]} Gegner-Datensätze für npcs:create
+ */
+export function buildEncounter(auswahl) {
+  const gegner = [];
+  for (const eintrag of auswahl || []) {
+    const vorlage = eintrag?.template;
+    if (!vorlage) continue;
+    const anzahl = Math.max(0, Math.min(50, Math.round(Number(eintrag.anzahl) || 0)));
+    for (let i = 1; i <= anzahl; i++) {
+      const basis = templateToNpc(vorlage);
+      gegner.push(anzahl > 1 ? { ...basis, name: `${basis.name} ${i}` } : basis);
+    }
+  }
+  return gegner;
+}

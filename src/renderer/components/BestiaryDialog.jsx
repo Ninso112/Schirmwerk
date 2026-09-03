@@ -13,7 +13,7 @@ import {
   TEMPLATE_DIFFICULTIES, SETTING_SUGGESTIONS, SPECIES_SUGGESTIONS,
   COMBAT_ROLE_SUGGESTIONS, ENVIRONMENT_SUGGESTIONS, OCCURRENCE_SUGGESTIONS,
 } from '../../shared/constants.js';
-import { templateToNpc } from '../../shared/bestiary.js';
+import { templateToNpc, buildEncounter } from '../../shared/bestiary.js';
 import '../styles/settings.css';
 import '../styles/bestiary.css';
 
@@ -73,6 +73,10 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
   const [auswahlId, setAuswahlId] = useState(null);
   const [entwurf, setEntwurf] = useState(null);
   const [speichert, setSpeichert] = useState(false);
+  // Encounter-Korb: Vorlagen-ID -> Anzahl.
+  const [korb, setKorb] = useState({});
+  const [sicherungen, setSicherungen] = useState([]);
+  const [sicherungenOffen, setSicherungenOffen] = useState(false);
 
   const laden = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -180,7 +184,34 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
     await laden();
   }, [auswahlId, entwurf, ipc, laden, t]);
 
-  /** Vorlage als Gegner in die laufende Kampagne übernehmen. */
+  const ladeSicherungen = useCallback(async () => {
+    if (!ipc?.invoke) return;
+    const liste = await ipc.invoke('bestiary:backups').catch(() => []);
+    setSicherungen(Array.isArray(liste) ? liste : []);
+  }, [ipc]);
+
+  const handleSichern = useCallback(async () => {
+    const res = await ipc.invoke('bestiary:backupNow').catch(() => null);
+    if (res?.ok) showToast(t('backupCreated', { path: res.path }), 'success');
+    else showToast(t('errorPrefix', { message: res?.error || '' }), 'error');
+    await ladeSicherungen();
+  }, [ipc, ladeSicherungen, t]);
+
+  const handleZurueckspielen = useCallback(async (sicherung) => {
+    const ok = await confirmDialog({
+      title: t('bestiaryRestoreTitle'),
+      message: t('bestiaryRestoreConfirm', { name: new Date(sicherung.mtime).toLocaleString() }),
+      confirmLabel: t('backupRestoreAction'),
+      danger: true,
+    });
+    if (!ok) return;
+    const res = await ipc.invoke('bestiary:restoreBackup', sicherung.path).catch(() => null);
+    if (res?.ok) showToast(t('bestiaryRestored'), 'success');
+    else showToast(t('errorPrefix', { message: res?.error || '' }), 'error');
+    await Promise.all([laden(), ladeSicherungen()]);
+  }, [ipc, laden, ladeSicherungen, t]);
+
+  /** Vorlage als einzelnen Gegner in die laufende Kampagne übernehmen. */
   const handleEinsetzen = useCallback(async (vorlage) => {
     if (!ipc?.invoke) return;
     try {
@@ -191,6 +222,45 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
       showToast(t('errorPrefix', { message: err.message }), 'error');
     }
   }, [ipc, onInserted, t]);
+
+  const aendereKorb = useCallback((id, delta) => {
+    setKorb((k) => {
+      const neu = Math.max(0, (k[id] ?? 0) + delta);
+      const kopie = { ...k };
+      if (neu === 0) delete kopie[id]; else kopie[id] = neu;
+      return kopie;
+    });
+  }, []);
+
+  const korbGesamt = useMemo(
+    () => Object.values(korb).reduce((a, b) => a + b, 0), [korb]);
+
+  /**
+   * Den ganzen Korb auf einmal anlegen und an den Kampf-Tracker
+   * übergeben. Genau dafür gibt es Kampfrolle und Auftreten.
+   */
+  const handleEncounter = useCallback(async () => {
+    if (!ipc?.invoke || korbGesamt === 0) return;
+    const auswahl = Object.entries(korb)
+      .map(([id, anzahl]) => ({ template: vorlagen.find((v) => String(v.id) === id), anzahl }))
+      .filter((e) => e.template);
+
+    try {
+      const ids = [];
+      for (const gegner of buildEncounter(auswahl)) {
+        ids.push(await ipc.invoke('npcs:create', gegner));
+      }
+      setKorb({});
+      onInserted?.();
+      showToast(t('encounterCreated', { n: ids.length }), 'success');
+      // Der Kampf-Tracker hängt in App.jsx, nicht hier. Ein Event ist der
+      // kürzeste Weg dorthin — das Muster nutzt die App schon für Undo.
+      window.dispatchEvent(new CustomEvent('schirmwerk:encounter', { detail: { npcIds: ids } }));
+      onClose?.();
+    } catch (err) {
+      showToast(t('errorPrefix', { message: err.message }), 'error');
+    }
+  }, [ipc, korb, korbGesamt, vorlagen, onInserted, onClose, t]);
 
   if (!open) return null;
 
@@ -285,6 +355,23 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
 
             <div className="bestiary-count">{t('bestiaryCount', { n: vorlagen.length })}</div>
 
+            {korbGesamt > 0 && (
+              <div className="bestiary-basket">
+                <span className="bestiary-basket-text">{t('encounterBasket', { n: korbGesamt })}</span>
+                <button type="button" className="settings-button" onClick={() => setKorb({})}>
+                  {t('encounterClear')}
+                </button>
+                <button
+                  type="button"
+                  className="settings-button settings-button--primary"
+                  onClick={handleEncounter}
+                  title={t('encounterCreateTitle')}
+                >
+                  {t('encounterCreate')}
+                </button>
+              </div>
+            )}
+
             <div className="bestiary-list">
               {vorlagen.length === 0 ? (
                 <div className="settings-help">{t('bestiaryEmpty')}</div>
@@ -302,14 +389,34 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
                       ].filter(Boolean).join(' · ')}
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    className="settings-button settings-button--secondary bestiary-insert"
-                    onClick={() => handleEinsetzen(v)}
-                    title={t('bestiaryInsertTitle')}
-                  >
-                    {t('bestiaryInsert')}
-                  </button>
+                  <div className="bestiary-item-actions">
+                    <div className="bestiary-count-stepper">
+                      <button
+                        type="button"
+                        onClick={() => aendereKorb(String(v.id), -1)}
+                        disabled={!korb[String(v.id)]}
+                        aria-label={t('encounterLess', { name: v.name })}
+                      >
+                        −
+                      </button>
+                      <span className="bestiary-count-value">{korb[String(v.id)] ?? 0}</span>
+                      <button
+                        type="button"
+                        onClick={() => aendereKorb(String(v.id), 1)}
+                        aria-label={t('encounterMore', { name: v.name })}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="settings-button settings-button--secondary bestiary-insert"
+                      onClick={() => handleEinsetzen(v)}
+                      title={t('bestiaryInsertTitle')}
+                    >
+                      {t('bestiaryInsert')}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -422,10 +529,48 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
           </div>
         </div>
 
-        <footer className="settings-footer">
+        <footer className="settings-footer bestiary-footer">
           <span className="settings-help">{t('bestiaryGlobalHint')}</span>
-          <button type="button" className="settings-button" onClick={onClose}>{t('close')}</button>
+          <div className="bestiary-footer-actions">
+            <button
+              type="button"
+              className="settings-button"
+              onClick={() => { setSicherungenOffen((v) => !v); void ladeSicherungen(); }}
+            >
+              {t('bestiaryBackups')}
+            </button>
+            <button type="button" className="settings-button" onClick={onClose}>{t('close')}</button>
+          </div>
         </footer>
+
+        {sicherungenOffen && (
+          <div className="bestiary-backups">
+            <div className="bestiary-backups-head">
+              <span className="settings-help">{t('bestiaryBackupsHint')}</span>
+              <button type="button" className="settings-button settings-button--secondary" onClick={handleSichern}>
+                {t('backupNow')}
+              </button>
+            </div>
+            {sicherungen.length === 0 ? (
+              <div className="settings-help">{t('backupsNone')}</div>
+            ) : (
+              <div className="bestiary-backups-list">
+                {sicherungen.map((b) => (
+                  <div key={b.path} className="bestiary-backup-item">
+                    <span>{new Date(b.mtime).toLocaleString()}</span>
+                    <button
+                      type="button"
+                      className="settings-button settings-button--danger"
+                      onClick={() => handleZurueckspielen(b)}
+                    >
+                      {t('backupRestoreAction')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

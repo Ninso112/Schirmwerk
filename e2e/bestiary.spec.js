@@ -133,3 +133,41 @@ test.describe('Bestiarium', () => {
     await expect(page.locator('#tpl-species')).toHaveValue('Untot');
   });
 });
+
+test.describe('Encounter-Baukasten', () => {
+  test('legt die ausgewählte Gruppe auf einmal an', async ({ page }) => {
+    const zeile = (name) => page.locator('.bestiary-item', { hasText: name });
+    // 1x Anführer, 3x Handlanger — der Fall, für den es gebaut ist.
+    await zeile('Ork-Häuptling').locator('.bestiary-count-stepper button').nth(1).click();
+    for (let i = 0; i < 3; i++) {
+      await zeile('Plünderer').locator('.bestiary-count-stepper button').nth(1).click();
+    }
+    await expect(page.locator('.bestiary-basket-text')).toContainText('4');
+
+    await page.locator('.bestiary-basket .settings-button--primary').click();
+
+    const angelegt = await page.evaluate(() => window.__schirmwerkAngelegt.map((n) => n.name));
+    expect(angelegt).toEqual(['Ork-Häuptling', 'Plünderer 1', 'Plünderer 2', 'Plünderer 3']);
+  });
+
+  test('öffnet danach den Kampf-Tracker mit den neuen Gegnern', async ({ page }) => {
+    await page.locator('.bestiary-item', { hasText: 'Ghul' })
+      .locator('.bestiary-count-stepper button').nth(1).click();
+    await page.locator('.bestiary-basket .settings-button--primary').click();
+    await expect(page.locator('.combat-overlay')).toBeVisible({ timeout: 5_000 });
+  });
+
+  test('zeigt den Korb erst, wenn etwas ausgewählt ist', async ({ page }) => {
+    await expect(page.locator('.bestiary-basket')).toHaveCount(0);
+    await page.locator('.bestiary-item').first()
+      .locator('.bestiary-count-stepper button').nth(1).click();
+    await expect(page.locator('.bestiary-basket')).toBeVisible();
+  });
+
+  test('lässt sich wieder leeren', async ({ page }) => {
+    await page.locator('.bestiary-item').first()
+      .locator('.bestiary-count-stepper button').nth(1).click();
+    await page.locator('.bestiary-basket .settings-button', { hasText: 'Leeren' }).click();
+    await expect(page.locator('.bestiary-basket')).toHaveCount(0);
+  });
+});

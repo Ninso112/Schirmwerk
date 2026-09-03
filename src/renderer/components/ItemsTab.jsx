@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import { zeigeSpielern } from '../utils/handout.js';
 import { ITEM_CATEGORIES, ITEM_RARITIES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import '../styles/items.css';
@@ -310,6 +311,21 @@ export default function ItemsTab() {
               </div>
 
               <div className="items-actions">
+                {draft.id && (
+                  <button
+                    type="button"
+                    className="items-btn"
+                    onClick={() => zeigeSpielern({
+                      title: draft.name,
+                      // Notizen bleiben draussen — die sind für die
+                      // Spielleitung gedacht.
+                      text: [draft.description, draft.effect].filter(Boolean).join('\n\n'),
+                    }, t)}
+                    title={t('handoutShowTitle')}
+                  >
+                    {t('handoutShow')}
+                  </button>
+                )}
                 {draft.id && (
                   <button type="button" className="items-btn items-btn--danger" onClick={handleDelete}>
                     {t('delete')}

@@ -124,6 +124,11 @@ export function installElectronStub() {
     };
   };
 
+  // Vom Encounter-Baukasten angelegte Gegner mitzaehlen.
+  window.__schirmwerkAngelegt = [];
+  // Was zuletzt an die Spieler geschickt wurde.
+  window.__schirmwerkHandout = null;
+
   window.electron = {
     app: { getVersion: () => Promise.resolve('0.1.0') },
     settings: {
@@ -135,6 +140,18 @@ export function installElectronStub() {
       invoke: (kanal, arg) => {
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
         if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
+        if (kanal === 'npcs:create') {
+          window.__schirmwerkAngelegt.push(arg);
+          return Promise.resolve(1000 + window.__schirmwerkAngelegt.length);
+        }
+        if (kanal === 'meta:set') {
+          if (arg?.key === 'playerHandout') window.__schirmwerkHandout = arg.value;
+          return Promise.resolve(arg?.value ?? '');
+        }
+        if (kanal === 'meta:get') {
+          if (arg === 'playerHandout') return Promise.resolve(window.__schirmwerkHandout ?? '');
+          return Promise.resolve(daten['meta:get']);
+        }
         return kanal in daten ? Promise.resolve(daten[kanal]) : leer();
       },
       send: () => {},

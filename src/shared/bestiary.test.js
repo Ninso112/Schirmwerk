@@ -195,3 +195,51 @@ describe('Neue Merkmale', () => {
     }
   });
 });
+
+describe('buildEncounter', () => {
+  const anfuehrer = { name: 'Ork-Häuptling', hp: 30, combat_role: 'Anführer' };
+  const handlanger = { name: 'Ork', hp: 12, combat_role: 'Handlanger' };
+
+  it('nummeriert mehrere Exemplare derselben Vorlage', async () => {
+    const { buildEncounter } = await import('./bestiary.js');
+    const gegner = buildEncounter([{ template: handlanger, anzahl: 3 }]);
+    expect(gegner.map((g) => g.name)).toEqual(['Ork 1', 'Ork 2', 'Ork 3']);
+  });
+
+  it('lässt ein einzelnes Exemplar unnummeriert', async () => {
+    // "Ork-Häuptling 1" wäre albern, wenn es nur einen gibt.
+    const { buildEncounter } = await import('./bestiary.js');
+    expect(buildEncounter([{ template: anfuehrer, anzahl: 1 }])[0].name).toBe('Ork-Häuptling');
+  });
+
+  it('mischt mehrere Vorlagen in der angegebenen Reihenfolge', async () => {
+    const { buildEncounter } = await import('./bestiary.js');
+    const gegner = buildEncounter([
+      { template: anfuehrer, anzahl: 1 },
+      { template: handlanger, anzahl: 2 },
+    ]);
+    expect(gegner.map((g) => g.name)).toEqual(['Ork-Häuptling', 'Ork 1', 'Ork 2']);
+    expect(gegner[0].hp_max).toBe(30);
+    expect(gegner[1].hp_max).toBe(12);
+  });
+
+  it('überspringt Einträge ohne Anzahl', async () => {
+    const { buildEncounter } = await import('./bestiary.js');
+    expect(buildEncounter([{ template: handlanger, anzahl: 0 }])).toEqual([]);
+    expect(buildEncounter([{ template: handlanger }])).toEqual([]);
+  });
+
+  it('deckelt eine unsinnige Anzahl', async () => {
+    // Ein vertippter Wert darf nicht tausend Datensätze anlegen.
+    const { buildEncounter } = await import('./bestiary.js');
+    expect(buildEncounter([{ template: handlanger, anzahl: 9999 }])).toHaveLength(50);
+    expect(buildEncounter([{ template: handlanger, anzahl: -5 }])).toEqual([]);
+  });
+
+  it('verkraftet eine leere oder kaputte Auswahl', async () => {
+    const { buildEncounter } = await import('./bestiary.js');
+    expect(buildEncounter([])).toEqual([]);
+    expect(buildEncounter(null)).toEqual([]);
+    expect(buildEncounter([{ anzahl: 3 }])).toEqual([]);
+  });
+});
