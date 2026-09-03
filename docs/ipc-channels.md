@@ -200,3 +200,29 @@ Lese-Kanäle ab, es gibt also keinen eigenen Push-Weg.
 Events: `player:state` (M → R, payload: `boolean`) — meldet dem
 Spielleitungs-Fenster, wenn das Spieler-Fenster über seinen eigenen
 Schliessknopf verschwindet.
+
+## Bestiarium
+
+Gegner-Vorlagen gelten kampagnenübergreifend und liegen deshalb in einer
+eigenen Datei (`bestiarium.db` neben `config.json`), nicht in der
+Kampagnen-Datenbank. Das Modul hält dafür eine eigene Verbindung: `_core.js`
+schliesst seine Instanz bei jedem Kampagnenwechsel.
+
+Zwei unabhängige Merkmale filtern die Liste — `setting` (Fantasy, Endzeit …)
+und `species` (Mensch, Ork, Untot …). Beide sind freier Text; `bestiary:facets`
+liefert die tatsächlich vergebenen Werte, aus denen die Oberfläche ihre
+Filterleisten baut.
+
+| Channel             | Richtung | Payload                                        | Rückgabe                        |
+|---------------------|----------|------------------------------------------------|---------------------------------|
+| `bestiary:list`     | R → M    | `{ setting?, species?, difficulty?, suche? }`   | `Template[]`                    |
+| `bestiary:facets`   | R → M    | —                                              | `{ settings[], species[] }`     |
+| `bestiary:get`      | R → M    | `id`                                           | `Template \| null`              |
+| `bestiary:create`   | R → M    | `Template`                                     | `number` (neue ID)              |
+| `bestiary:update`   | R → M    | `{ id, data }`                                 | `number`                        |
+| `bestiary:delete`   | R → M    | `id`                                           | `{ ok }`                        |
+
+`'Alle'` und Leerwerte in den Filtern bedeuten "nicht filtern". Die Suche
+läuft als LIKE über Name, Beschreibung und Besonderheiten; `%` und `_`
+werden escapt, damit sie wörtlich gelten.
+

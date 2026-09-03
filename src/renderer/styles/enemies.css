@@ -673,3 +673,37 @@
     align-items: stretch;
   }
 }
+
+/* "Ins Bestiarium" direkt in der Liste: der haeufigste Weg, eine Vorlage
+   anzulegen, ist ein Gegner, den man gerade gebaut hat. */
+.npc-list-template-btn {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 8px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.npc-list-item:hover .npc-list-template-btn,
+.npc-list-template-btn:focus-visible { opacity: 1; }
+
+.npc-list-template-btn:hover {
+  border-color: rgb(var(--accent-rgb));
+  color: var(--color-text);
+}
+
+.npc-btn--bestiary {
+  background: none;
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
+
+.npc-btn--bestiary:hover {
+  border-color: rgb(var(--accent-rgb));
+  color: var(--color-text);
+}

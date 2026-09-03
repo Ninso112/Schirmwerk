@@ -58,6 +58,10 @@ export {
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
 export { getMeta, setMeta } from './meta.js';
 export { listChatMessages, appendChatMessage, clearChatMessages } from './chat.js';
+export {
+  listTemplates, listSettings, listSpecies, getTemplate,
+  createTemplate, updateTemplate, deleteTemplate, closeBestiary, getBestiaryPath,
+} from './bestiary.js';
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';
 export { globalSearch } from './search.js';
 export { buildContext } from './context.js';

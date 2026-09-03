@@ -33,6 +33,14 @@ Charakterbogen.
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
 Wurf landet im Log.
 
+**Bestiarium** — Gegner-Vorlagen, die für alle Abenteuer gelten. Eine Vorlage
+trägt ein Setting (Fantasy, Endzeit, …) und eine Gattung (Mensch, Ork, Untot, …)
+als getrennte Merkmale; beide Filter lassen sich mit dem Schwierigkeitsgrad und
+einer Suche kombinieren. Beide Felder sind freier Text, die Filterleisten wachsen
+also mit deinen eigenen Welten und Völkern mit. Einen fertigen Gegner nimmst du
+aus der Liste ins Bestiarium auf, eine Vorlage setzt du per Klick in die laufende
+Kampagne ein.
+
 **Spieleransicht** — ein zweites Fenster für Beamer oder zweiten Monitor,
 umschaltbar über *Spielersicht* in der Kopfzeile. Es zeigt die laufende Szene
 gross gesetzt, die Karte mit ihren Markern und bei einem Kampf die
@@ -141,6 +149,7 @@ Unterhalb des Electron-Benutzerverzeichnisses, unter Linux also
 ```
 kampagnen/<name>/kampagne.db   eine SQLite-Datei je Kampagne
 backups/                        automatische Backups, alle 30 Minuten
+bestiarium.db                   Gegner-Vorlagen, kampagnenübergreifend
 config.json                     Einstellungen (API-Schlüssel verschlüsselt)
 local_secret.bin                Schlüssel für die AES-Variante, Rechte 600
 ```

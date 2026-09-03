@@ -70,6 +70,29 @@ export const ITEM_RARITIES = Object.freeze([
   'Gewöhnlich', 'Ungewöhnlich', 'Selten', 'Einzigartig',
 ]);
 
+// Bestiarium: Schwierigkeitsgrade einer Gegner-Vorlage.
+export const TEMPLATE_DIFFICULTIES = Object.freeze([
+  'Harmlos', 'Leicht', 'Mittel', 'Schwer', 'Tödlich',
+]);
+
+// Vorschläge für das Setting einer Vorlage. Bewusst nur Vorschläge:
+// das Feld ist freier Text, damit eigene Welten ("Ravenna", "Die Tiefe")
+// genauso möglich sind. Die Filterleiste baut sich aus den tatsächlich
+// vergebenen Werten auf, nicht aus dieser Liste.
+export const SETTING_SUGGESTIONS = Object.freeze([
+  'Allgemein', 'Fantasy', 'Mittelalter', 'Gegenwart', 'Horror',
+  'Science-Fiction', 'Cyberpunk', 'Endzeit', 'Steampunk', 'Western',
+]);
+
+// Vorschläge für die Gattung einer Vorlage — was für ein Wesen ist das?
+// Zweites, vom Setting unabhängiges Merkmal: ein Ork kann in Fantasy wie
+// in der Endzeit vorkommen, ein Mensch in jedem Setting. Ebenfalls freier
+// Text; die Filterleiste baut sich aus den vergebenen Werten auf.
+export const SPECIES_SUGGESTIONS = Object.freeze([
+  'Mensch', 'Ork', 'Elf', 'Zwerg', 'Tier', 'Bestie', 'Untot',
+  'Dämon', 'Konstrukt', 'Roboter', 'Mutant', 'Pflanze', 'Geist', 'Unbekannt',
+]);
+
 export const FACTION_ALIGNMENTS = Object.freeze(['Gut', 'Neutral', 'Böse', 'Unbekannt']);
 
 export const LOCATION_TYPES = Object.freeze([

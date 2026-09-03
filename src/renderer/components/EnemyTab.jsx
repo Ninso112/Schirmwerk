@@ -1,7 +1,10 @@
 import React, { memo, useState, useCallback, useEffect } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useNpcs } from '../hooks/useDatabase.js';
-import { confirmDialog } from './ConfirmDialog.jsx';
+import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
+import BestiaryDialog from './BestiaryDialog.jsx';
+import { showToast } from '../hooks/useToast.js';
+import { npcToTemplate } from '../../shared/bestiary.js';
 import { NPC_CATEGORY, NPC_CATEGORIES, NPC_DISPOSITION, NPC_DISPOSITIONS } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import '../styles/enemies.css';
@@ -533,7 +536,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   );
 }
 
-const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
+const NpcListItem = memo(function NpcListItem({ npc, onClick, onSaveTemplate }) {
   const t = useT();
   return (
     <div className="npc-list-item" onClick={onClick} role="button" tabIndex={0}
@@ -552,6 +555,14 @@ const NpcListItem = memo(function NpcListItem({ npc, onClick }) {
         <span className="npc-list-hp">
           LP <span>{npc.hp_current ?? 0}</span>&thinsp;/&thinsp;{npc.hp_max ?? 0}
         </span>
+        <button
+          type="button"
+          className="npc-list-template-btn"
+          onClick={(e) => { e.stopPropagation(); onSaveTemplate?.(npc); }}
+          title={t('bestiarySaveTitle')}
+        >
+          {t('bestiarySaveShort')}
+        </button>
       </div>
     </div>
   );
@@ -575,6 +586,36 @@ export default function EnemyTab() {
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState(ALL);
   const [filterDisposition, setFilterDisposition] = useState(ALL);
+  const [bestiaryOpen, setBestiaryOpen] = useState(false);
+
+  // Gegner ins globale Bestiarium übernehmen. Setting und Gattung werden
+  // gefragt, weil sie am NPC keine Entsprechung haben — der Rest kommt
+  // aus dem Gegner selbst.
+  const handleAlsVorlage = useCallback(async (npc) => {
+    const setting = await promptDialog({
+      title: t('bestiarySaveTitle'),
+      label: t('bestiarySettingPrompt', { name: npc.name }),
+      confirmLabel: t('continue'),
+      defaultValue: 'Fantasy',
+    });
+    if (!setting?.trim()) return;
+    const species = await promptDialog({
+      title: t('bestiarySaveTitle'),
+      label: t('bestiarySpeciesPrompt'),
+      confirmLabel: t('save'),
+      defaultValue: 'Mensch',
+    });
+    if (!species?.trim()) return;
+    try {
+      await window.electron.ipc.invoke(
+        'bestiary:create',
+        npcToTemplate(npc, { setting: setting.trim(), species: species.trim() }),
+      );
+      showToast(t('bestiarySaved', { name: npc.name }), 'success');
+    } catch (err) {
+      showToast(t('errorPrefix', { message: err.message }), 'error');
+    }
+  }, [t]);
 
   const openNpc = useCallback((npc) => {
     setSelectedNpc(npc);
@@ -697,10 +738,23 @@ export default function EnemyTab() {
           </div>
         </div>
 
+        <button
+          className="npc-btn--new npc-btn--bestiary"
+          onClick={() => setBestiaryOpen(true)}
+          title={t('bestiaryOpenTitle')}
+        >
+          {t('bestiaryOpen')}
+        </button>
         <button className="npc-btn--new" onClick={openNew}>
           {t('npcNewButton')}
         </button>
       </div>
+
+      <BestiaryDialog
+        open={bestiaryOpen}
+        onClose={() => setBestiaryOpen(false)}
+        onInserted={reload}
+      />
 
       <div className="npc-list-wrap">
         {error && <div className="npc-error-banner">{t('errPrefix', { msg: error })}</div>}
@@ -726,7 +780,12 @@ export default function EnemyTab() {
                 </div>
               ) : (
                 filtered.map((npc) => (
-                  <NpcListItem key={npc.id} npc={npc} onClick={() => openNpc(npc)} />
+                  <NpcListItem
+                    key={npc.id}
+                    npc={npc}
+                    onClick={() => openNpc(npc)}
+                    onSaveTemplate={handleAlsVorlage}
+                  />
                 ))
               )}
             </div>

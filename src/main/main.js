@@ -33,6 +33,14 @@ import {
   listChatMessages,
   appendChatMessage,
   clearChatMessages,
+  listTemplates,
+  listSettings,
+  listSpecies,
+  getTemplate,
+  createTemplate,
+  updateTemplate,
+  deleteTemplate,
+  closeBestiary,
 } from './database.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
@@ -406,6 +414,19 @@ function registerIpcHandlers() {
     return !offen;
   });
 
+  // --- Bestiarium (global, kampagnenübergreifend) ---
+  ipcMain.handle('bestiary:list', (_e, filter) => listTemplates(filter || {}));
+  // Filterleisten der Oberfläche: die tatsächlich vergebenen Werte, nicht
+  // eine feste Liste — eigene Settings und Gattungen sollen möglich sein.
+  ipcMain.handle('bestiary:facets', () => ({
+    settings: listSettings(),
+    species: listSpecies(),
+  }));
+  ipcMain.handle('bestiary:get', (_e, id) => getTemplate(id));
+  ipcMain.handle('bestiary:create', (_e, daten) => createTemplate(daten));
+  ipcMain.handle('bestiary:update', (_e, { id, data }) => updateTemplate(id, data));
+  ipcMain.handle('bestiary:delete', (_e, id) => deleteTemplate(id));
+
   // --- KI-Chat-Verlauf ---
   ipcMain.handle('chat:history', () => {
     try { return listChatMessages(); } catch (err) { swallowError(err, 'chat:history'); return []; }
@@ -733,6 +754,7 @@ app.on('before-quit', (event) => {
     .catch((err) => console.warn('[Shutdown] Abschluss-Backup fehlgeschlagen:', err.message))
     .finally(() => {
       try { closeDatabase(); } catch { /* bereits geschlossen */ }
+      try { closeBestiary(); } catch { /* bereits geschlossen */ }
       app.exit(0);
     });
 });

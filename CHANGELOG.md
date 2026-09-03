@@ -5,6 +5,15 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Bestiarium: Gegner-Vorlagen für alle Abenteuer.** Zwei unabhängige
+  Merkmale ordnen eine Vorlage ein — das Setting (Fantasy, Endzeit, …) und
+  die Gattung (Mensch, Ork, Untot, …); dazu kommt der Schwierigkeitsgrad
+  und eine Volltextsuche. Alle Filter greifen zugleich, denn ein Mensch
+  kommt in jedem Setting vor. Beide Felder sind freier Text mit
+  Vorschlägen, die Filterleisten bauen sich aus den tatsächlich vergebenen
+  Werten — eigene Welten und Völker brauchen keine Code-Änderung. Ein
+  Gegner lässt sich aus der Liste heraus als Vorlage sichern, eine Vorlage
+  per Klick in die laufende Kampagne einsetzen
 - **Spieleransicht als zweites Fenster** für Beamer oder zweiten Monitor.
   Zeigt die laufende Szene gross gesetzt, die Karte mit Markern und die
   Initiative-Reihenfolge eines laufenden Kampfes. Spielleitungsseitiges
@@ -22,6 +31,13 @@ Alle nennenswerten Änderungen an Schirmwerk.
   einen Wiederherstellungs-Pfad gab es überhaupt nicht. Vor dem
   Überschreiben entsteht automatisch eine Sicherheitskopie des aktuellen
   Stands
+
+### Geändert
+- Die alte Tabelle `enemy_templates` lag pro Kampagne und wurde seit dem
+  ersten Datenbank-Commit von keiner Zeile Code berührt. Ein Bestiarium
+  gehört über die Kampagnen — die Vorlagen liegen jetzt in einer eigenen
+  Datei `bestiarium.db` neben `config.json`. Die alte Tabelle wird beim
+  Start entfernt, sofern sie leer ist
 
 ### Behoben (dritter Durchgang)
 - `createBackup` konnte eine bestehende Sicherung kommentarlos

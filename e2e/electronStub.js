@@ -69,6 +69,37 @@ export function installElectronStub() {
     },
   };
 
+  // Bestiarium: der Stub filtert selbst, damit die Tests die
+  // Filterleiste der Oberflaeche pruefen koennen statt nur ihr Aussehen.
+  const vorlagen = [
+    { id: 1, name: 'Ork-Späher', setting: 'Fantasy', species: 'Ork', hp: 18,
+      difficulty: 'Mittel', description: 'Leise für seine Grösse.', specials: '', skills: {}, attacks: [] },
+    { id: 2, name: 'Ork-Häuptling', setting: 'Fantasy', species: 'Ork', hp: 30,
+      difficulty: 'Schwer', description: '', specials: '', skills: {}, attacks: [] },
+    { id: 3, name: 'Stadtwache', setting: 'Fantasy', species: 'Mensch', hp: 14,
+      difficulty: 'Leicht', description: '', specials: '', skills: {}, attacks: [] },
+    { id: 4, name: 'Plünderer', setting: 'Endzeit', species: 'Mensch', hp: 12,
+      difficulty: 'Leicht', description: 'Rostige Machete.', specials: '', skills: {}, attacks: [] },
+    { id: 5, name: 'Ghul', setting: 'Endzeit', species: 'Untot', hp: 22,
+      difficulty: 'Mittel', description: '', specials: '', skills: {}, attacks: [] },
+  ];
+
+  const bestiarium = (filter = {}) => vorlagen.filter((v) => {
+    if (filter.setting && filter.setting !== 'Alle' && v.setting !== filter.setting) return false;
+    if (filter.species && filter.species !== 'Alle' && v.species !== filter.species) return false;
+    if (filter.difficulty && filter.difficulty !== 'Alle' && v.difficulty !== filter.difficulty) return false;
+    const q = (filter.suche || '').trim().toLowerCase();
+    if (q && !`${v.name} ${v.description}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const facetten = () => ({
+    settings: [...new Set(vorlagen.map((v) => v.setting))].sort()
+      .map((wert) => ({ setting: wert, anzahl: vorlagen.filter((v) => v.setting === wert).length })),
+    species: [...new Set(vorlagen.map((v) => v.species))].sort()
+      .map((wert) => ({ species: wert, anzahl: vorlagen.filter((v) => v.species === wert).length })),
+  });
+
   window.electron = {
     app: { getVersion: () => Promise.resolve('0.1.0') },
     settings: {
@@ -77,7 +108,11 @@ export function installElectronStub() {
       testConnection: () => Promise.resolve({ ok: true }),
     },
     ipc: {
-      invoke: (kanal) => (kanal in daten ? Promise.resolve(daten[kanal]) : leer()),
+      invoke: (kanal, arg) => {
+        if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
+        if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
+        return kanal in daten ? Promise.resolve(daten[kanal]) : leer();
+      },
       send: () => {},
       on: (kanal, listener) => {
         (listeners[kanal] ||= []).push(listener);

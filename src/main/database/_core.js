@@ -132,17 +132,6 @@ CREATE TABLE IF NOT EXISTS dice_log (
   hidden INTEGER DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS enemy_templates (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  description TEXT DEFAULT '',
-  hp INTEGER DEFAULT 10,
-  skills TEXT DEFAULT '{}',
-  attacks TEXT DEFAULT '[]',
-  specials TEXT DEFAULT '',
-  difficulty TEXT DEFAULT 'Mittel'
-);
-
 CREATE TABLE IF NOT EXISTS changelog (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   timestamp TEXT DEFAULT (datetime('now')),
@@ -256,6 +245,20 @@ export function initDatabase(campaignName = 'default') {
   for (const stmt of statements) {
     db.prepare(stmt).run();
   }
+
+  // Altlast: enemy_templates lag früher pro Kampagne und wurde nie von
+  // Code berührt. Das Bestiarium liegt jetzt global in bestiarium.db.
+  // Nur wegräumen, wenn die Tabelle tatsächlich leer ist — sollte doch
+  // jemand von Hand Zeilen eingetragen haben, bleiben sie erhalten.
+  try {
+    const vorhanden = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='enemy_templates'")
+      .get();
+    if (vorhanden) {
+      const { anzahl } = db.prepare('SELECT COUNT(*) AS anzahl FROM enemy_templates').get();
+      if (anzahl === 0) db.exec('DROP TABLE enemy_templates');
+    }
+  } catch { /* Aufräumen ist optional, ein Fehler darf den Start nicht kippen */ }
 
   // FTS5-Setup: Volltext-Suche über externe Inhalts-Tabellen.
   // Wir nutzen FTS5 mit content='characters' (und analog für andere
