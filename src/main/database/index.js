@@ -59,7 +59,8 @@ export { getCombatState, saveCombatState, deleteCombatState } from './combat.js'
 export { getMeta, setMeta } from './meta.js';
 export { listChatMessages, appendChatMessage, clearChatMessages } from './chat.js';
 export {
-  listTemplates, listSettings, listSpecies, getTemplate,
+  listTemplates, listSettings, listSpecies, listFacets, getTemplate,
+  normalisiereTags, tagsAlsListe,
   createTemplate, updateTemplate, deleteTemplate, closeBestiary, getBestiaryPath,
 } from './bestiary.js';
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';

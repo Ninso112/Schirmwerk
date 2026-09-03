@@ -34,8 +34,7 @@ import {
   appendChatMessage,
   clearChatMessages,
   listTemplates,
-  listSettings,
-  listSpecies,
+  listFacets,
   getTemplate,
   createTemplate,
   updateTemplate,
@@ -417,11 +416,9 @@ function registerIpcHandlers() {
   // --- Bestiarium (global, kampagnenübergreifend) ---
   ipcMain.handle('bestiary:list', (_e, filter) => listTemplates(filter || {}));
   // Filterleisten der Oberfläche: die tatsächlich vergebenen Werte, nicht
-  // eine feste Liste — eigene Settings und Gattungen sollen möglich sein.
-  ipcMain.handle('bestiary:facets', () => ({
-    settings: listSettings(),
-    species: listSpecies(),
-  }));
+  // eine feste Liste — eigene Settings, Gattungen und Schlagworte sollen
+  // möglich sein, ohne dass jemand Code anfasst.
+  ipcMain.handle('bestiary:facets', () => listFacets());
   ipcMain.handle('bestiary:get', (_e, id) => getTemplate(id));
   ipcMain.handle('bestiary:create', (_e, daten) => createTemplate(daten));
   ipcMain.handle('bestiary:update', (_e, { id, data }) => updateTemplate(id, data));

@@ -11,6 +11,7 @@ import { confirmDialog } from './ConfirmDialog.jsx';
 import { showToast } from '../hooks/useToast.js';
 import {
   TEMPLATE_DIFFICULTIES, SETTING_SUGGESTIONS, SPECIES_SUGGESTIONS,
+  COMBAT_ROLE_SUGGESTIONS, ENVIRONMENT_SUGGESTIONS, OCCURRENCE_SUGGESTIONS,
 } from '../../shared/constants.js';
 import { templateToNpc } from '../../shared/bestiary.js';
 import '../styles/settings.css';
@@ -23,6 +24,10 @@ function leereVorlage() {
     name: '',
     setting: SETTING_SUGGESTIONS[0],
     species: SPECIES_SUGGESTIONS.at(-1),
+    combat_role: COMBAT_ROLE_SUGGESTIONS.at(-1),
+    environment: ENVIRONMENT_SUGGESTIONS[0],
+    occurrence: OCCURRENCE_SUGGESTIONS[0],
+    tags: '',
     description: '',
     hp: 10,
     skills: {},
@@ -37,7 +42,8 @@ function leereVorlage() {
  * mitgelieferten Anregungen.
  */
 function eingabeVorschlaege(vergeben, standard) {
-  return [...new Set([...vergeben.map((e) => e.wert), ...standard])].sort((a, b) => a.localeCompare(b, 'de'));
+  return [...new Set([...(vergeben || []).map((e) => e.wert), ...standard])]
+    .sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 /**
@@ -46,7 +52,7 @@ function eingabeVorschlaege(vergeben, standard) {
  * Eintrag führt nur zu einer leeren Liste.
  */
 function filterWerte(vergeben) {
-  return vergeben.map((e) => e.wert).sort((a, b) => a.localeCompare(b, 'de'));
+  return (vergeben || []).map((e) => e.wert).sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 export default function BestiaryDialog({ open, onClose, onInserted }) {
@@ -54,11 +60,15 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
   const ipc = window?.electron?.ipc;
 
   const [vorlagen, setVorlagen] = useState([]);
-  const [settings, setSettings] = useState([]);
-  const [gattungen, setGattungen] = useState([]);
-  const [filterSetting, setFilterSetting] = useState(ALLE);
-  const [filterSpecies, setFilterSpecies] = useState(ALLE);
-  const [filterDifficulty, setFilterDifficulty] = useState(ALLE);
+  const [facetten, setFacetten] = useState({
+    settings: [], species: [], combatRoles: [], environments: [], occurrences: [], tags: [],
+  });
+  // Eine Zustandsgrösse je Filterleiste. Alle greifen gleichzeitig.
+  const [filter, setFilter] = useState({
+    setting: ALLE, species: ALLE, combatRole: ALLE,
+    environment: ALLE, occurrence: ALLE, tag: ALLE, difficulty: ALLE,
+  });
+  const setzeFilter = useCallback((feld, wert) => setFilter((f) => ({ ...f, [feld]: wert })), []);
   const [suche, setSuche] = useState('');
   const [auswahlId, setAuswahlId] = useState(null);
   const [entwurf, setEntwurf] = useState(null);
@@ -66,17 +76,19 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
 
   const laden = useCallback(async () => {
     if (!ipc?.invoke) return;
-    const [liste, facetten] = await Promise.all([
-      ipc.invoke('bestiary:list', {
-        setting: filterSetting, species: filterSpecies,
-        difficulty: filterDifficulty, suche,
-      }).catch(() => []),
-      ipc.invoke('bestiary:facets').catch(() => ({ settings: [], species: [] })),
+    const [liste, f] = await Promise.all([
+      ipc.invoke('bestiary:list', { ...filter, suche }).catch(() => []),
+      ipc.invoke('bestiary:facets').catch(() => null),
     ]);
     setVorlagen(Array.isArray(liste) ? liste : []);
-    setSettings((facetten?.settings || []).map((e) => ({ wert: e.setting, anzahl: e.anzahl })));
-    setGattungen((facetten?.species || []).map((e) => ({ wert: e.species, anzahl: e.anzahl })));
-  }, [ipc, filterSetting, filterSpecies, filterDifficulty, suche]);
+    if (f) {
+      setFacetten({
+        settings: f.settings || [], species: f.species || [],
+        combatRoles: f.combatRoles || [], environments: f.environments || [],
+        occurrences: f.occurrences || [], tags: f.tags || [],
+      });
+    }
+  }, [ipc, filter, suche]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -102,10 +114,16 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
   }, [open, onClose]);
 
   // Filterleiste und Eingabefeld haben unterschiedliche Ansprüche.
-  const settingFilter = useMemo(() => filterWerte(settings), [settings]);
-  const gattungFilter = useMemo(() => filterWerte(gattungen), [gattungen]);
-  const settingOptionen = useMemo(() => eingabeVorschlaege(settings, SETTING_SUGGESTIONS), [settings]);
-  const gattungOptionen = useMemo(() => eingabeVorschlaege(gattungen, SPECIES_SUGGESTIONS), [gattungen]);
+  const settingOptionen = useMemo(
+    () => eingabeVorschlaege(facetten.settings, SETTING_SUGGESTIONS), [facetten.settings]);
+  const gattungOptionen = useMemo(
+    () => eingabeVorschlaege(facetten.species, SPECIES_SUGGESTIONS), [facetten.species]);
+  const rollenOptionen = useMemo(
+    () => eingabeVorschlaege(facetten.combatRoles, COMBAT_ROLE_SUGGESTIONS), [facetten.combatRoles]);
+  const umgebungOptionen = useMemo(
+    () => eingabeVorschlaege(facetten.environments, ENVIRONMENT_SUGGESTIONS), [facetten.environments]);
+  const auftretenOptionen = useMemo(
+    () => eingabeVorschlaege(facetten.occurrences, OCCURRENCE_SUGGESTIONS), [facetten.occurrences]);
 
   const aendern = useCallback((patch) => setEntwurf((d) => ({ ...(d || {}), ...patch })), []);
 
@@ -118,12 +136,15 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
     setAuswahlId(null);
     // Die gerade eingestellten Filter vorbelegen: wer Fantasy-Orks
     // durchsieht, legt meist den nächsten Fantasy-Ork an.
-    setEntwurf({
-      ...leereVorlage(),
-      ...(filterSetting !== ALLE ? { setting: filterSetting } : {}),
-      ...(filterSpecies !== ALLE ? { species: filterSpecies } : {}),
-    });
-  }, [filterSetting, filterSpecies]);
+    const vorbelegt = {};
+    for (const [feld, spalte] of Object.entries({
+      setting: 'setting', species: 'species', combatRole: 'combat_role',
+      environment: 'environment', occurrence: 'occurrence',
+    })) {
+      if (filter[feld] !== ALLE) vorbelegt[spalte] = filter[feld];
+    }
+    setEntwurf({ ...leereVorlage(), ...vorbelegt });
+  }, [filter]);
 
   const handleSpeichern = useCallback(async () => {
     if (!entwurf?.name?.trim() || !ipc?.invoke) return;
@@ -173,23 +194,53 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
 
   if (!open) return null;
 
-  const filterZeile = (titel, wert, setzen, optionen) => (
-    <div className="bestiary-filter-group">
-      <span className="bestiary-filter-label">{titel}</span>
-      <div className="bestiary-filter-chips">
-        {[ALLE, ...optionen].map((o) => (
-          <button
-            key={o}
-            type="button"
-            className={`bestiary-chip ${wert === o ? 'is-active' : ''}`}
-            onClick={() => setzen(o)}
-          >
-            {o === ALLE ? t('all') : o}
-          </button>
-        ))}
-      </div>
+  // Schlagworte liegen als ",fliegt,laut," in der Datenbank; im Feld soll
+  // "fliegt, laut" stehen.
+  const tagsText = String(entwurf?.tags ?? '').split(',').map((x) => x.trim()).filter(Boolean).join(', ');
+
+  /**
+   * Freies Textfeld mit Vorschlagsliste. Vier Merkmale funktionieren
+   * gleich: eigene Werte erlaubt, Vorschläge als Starthilfe.
+   */
+  const vorschlagsFeld = (feld, titel, optionen) => (
+    <div className="settings-field">
+      <label className="settings-label" htmlFor={`tpl-${feld}`}>{titel}</label>
+      <input
+        id={`tpl-${feld}`}
+        className="settings-input"
+        list={`tpl-${feld}-liste`}
+        value={entwurf?.[feld] ?? ''}
+        onChange={(e) => aendern({ [feld]: e.target.value })}
+      />
+      <datalist id={`tpl-${feld}-liste`}>
+        {optionen.map((o) => <option key={o} value={o} />)}
+      </datalist>
     </div>
   );
+
+  // Eine Leiste je Merkmal. Leere Leisten bleiben weg: eine Reihe, die
+  // nur "Alle" anbietet, ist bloss Platzverbrauch.
+  const filterZeile = (feld, titel, optionen) => {
+    if (optionen.length === 0) return null;
+    const wert = filter[feld];
+    return (
+      <div className="bestiary-filter-group" key={feld}>
+        <span className="bestiary-filter-label">{titel}</span>
+        <div className="bestiary-filter-chips">
+          {[ALLE, ...optionen].map((o) => (
+            <button
+              key={o}
+              type="button"
+              className={`bestiary-chip ${wert === o ? 'is-active' : ''}`}
+              onClick={() => setzeFilter(feld, o)}
+            >
+              {o === ALLE ? t('all') : o}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -223,9 +274,13 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
             </div>
 
             <div className="bestiary-filters">
-              {filterZeile(t('bestiarySetting'), filterSetting, setFilterSetting, settingFilter)}
-              {filterZeile(t('bestiarySpecies'), filterSpecies, setFilterSpecies, gattungFilter)}
-              {filterZeile(t('bestiaryDifficulty'), filterDifficulty, setFilterDifficulty, [...TEMPLATE_DIFFICULTIES])}
+              {filterZeile('setting', t('bestiarySetting'), filterWerte(facetten.settings))}
+              {filterZeile('species', t('bestiarySpecies'), filterWerte(facetten.species))}
+              {filterZeile('combatRole', t('bestiaryRole'), filterWerte(facetten.combatRoles))}
+              {filterZeile('environment', t('bestiaryEnvironment'), filterWerte(facetten.environments))}
+              {filterZeile('occurrence', t('bestiaryOccurrence'), filterWerte(facetten.occurrences))}
+              {filterZeile('tag', t('bestiaryTags'), filterWerte(facetten.tags))}
+              {filterZeile('difficulty', t('bestiaryDifficulty'), [...TEMPLATE_DIFFICULTIES])}
             </div>
 
             <div className="bestiary-count">{t('bestiaryCount', { n: vorlagen.length })}</div>
@@ -238,7 +293,13 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
                   <button type="button" className="bestiary-item-main" onClick={() => waehlen(v)}>
                     <span className="bestiary-item-name">{v.name}</span>
                     <span className="bestiary-item-meta">
-                      {v.species} · {v.setting} · {v.difficulty} · {t('bestiaryHp', { n: v.hp })}
+                      {[
+                        v.species,
+                        v.setting,
+                        v.combat_role !== 'Unbestimmt' ? v.combat_role : null,
+                        v.difficulty,
+                        t('bestiaryHp', { n: v.hp }),
+                      ].filter(Boolean).join(' · ')}
                     </span>
                   </button>
                   <button
@@ -270,33 +331,27 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
                 </div>
 
                 <div className="settings-row">
+                  {vorschlagsFeld('setting', t('bestiarySetting'), settingOptionen)}
+                  {vorschlagsFeld('species', t('bestiarySpecies'), gattungOptionen)}
+                </div>
+
+                <div className="settings-row">
+                  {vorschlagsFeld('combat_role', t('bestiaryRole'), rollenOptionen)}
+                  {vorschlagsFeld('environment', t('bestiaryEnvironment'), umgebungOptionen)}
+                </div>
+
+                <div className="settings-row">
+                  {vorschlagsFeld('occurrence', t('bestiaryOccurrence'), auftretenOptionen)}
                   <div className="settings-field">
-                    <label className="settings-label" htmlFor="tpl-setting">{t('bestiarySetting')}</label>
-                    {/* Freier Text mit Vorschlagsliste: eigene Welten sollen
-                        möglich sein, ohne dass man sie im Code einträgt. */}
+                    <label className="settings-label" htmlFor="tpl-tags">{t('bestiaryTags')}</label>
                     <input
-                      id="tpl-setting"
+                      id="tpl-tags"
                       className="settings-input"
-                      list="tpl-setting-liste"
-                      value={entwurf.setting}
-                      onChange={(e) => aendern({ setting: e.target.value })}
+                      value={tagsText}
+                      onChange={(e) => aendern({ tags: e.target.value })}
+                      placeholder={t('bestiaryTagsPlaceholder')}
                     />
-                    <datalist id="tpl-setting-liste">
-                      {settingOptionen.map((o) => <option key={o} value={o} />)}
-                    </datalist>
-                  </div>
-                  <div className="settings-field">
-                    <label className="settings-label" htmlFor="tpl-species">{t('bestiarySpecies')}</label>
-                    <input
-                      id="tpl-species"
-                      className="settings-input"
-                      list="tpl-species-liste"
-                      value={entwurf.species}
-                      onChange={(e) => aendern({ species: e.target.value })}
-                    />
-                    <datalist id="tpl-species-liste">
-                      {gattungOptionen.map((o) => <option key={o} value={o} />)}
-                    </datalist>
+                    <div className="settings-help">{t('bestiaryTagsHint')}</div>
                   </div>
                 </div>
 

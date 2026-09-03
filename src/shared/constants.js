@@ -93,6 +93,25 @@ export const SPECIES_SUGGESTIONS = Object.freeze([
   'Dämon', 'Konstrukt', 'Roboter', 'Mutant', 'Pflanze', 'Geist', 'Unbekannt',
 ]);
 
+// Rolle im Kampf. Das Merkmal, nach dem beim Encounter-Bau tatsächlich
+// gesucht wird: "ein Anführer und fünf Handlanger".
+export const COMBAT_ROLE_SUGGESTIONS = Object.freeze([
+  'Anführer', 'Handlanger', 'Nahkämpfer', 'Schütze', 'Späher',
+  'Bestie', 'Unterstützer', 'Belagerer', 'Unbestimmt',
+]);
+
+// Wo das Wesen zu Hause ist — verbindet das Bestiarium mit den Orten.
+export const ENVIRONMENT_SUGGESTIONS = Object.freeze([
+  'Überall', 'Stadt', 'Wald', 'Gebirge', 'Untergrund', 'Wasser',
+  'Sumpf', 'Wüste', 'Ödland', 'Ruinen', 'Innenräume',
+]);
+
+// Wie viele davon üblicherweise auftreten. Freier Text, damit auch
+// Angaben wie "3–6" möglich sind.
+export const OCCURRENCE_SUGGESTIONS = Object.freeze([
+  'Einzelgänger', 'Paar', 'Kleine Gruppe', 'Rudel', 'Horde',
+]);
+
 export const FACTION_ALIGNMENTS = Object.freeze(['Gut', 'Neutral', 'Böse', 'Unbekannt']);
 
 export const LOCATION_TYPES = Object.freeze([

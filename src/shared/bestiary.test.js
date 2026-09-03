@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { templateToNpc, npcToTemplate, NUR_KAMPAGNE } from './bestiary.js';
+import { templateToNpc, npcToTemplate, NUR_KAMPAGNE, VORLAGEN_MERKMALE } from './bestiary.js';
 import { NPC_CATEGORY } from './constants.js';
 
 describe('templateToNpc', () => {
@@ -8,6 +8,10 @@ describe('templateToNpc', () => {
     name: 'Hafenschläger',
     setting: 'Endzeit',
     species: 'Mensch',
+    combat_role: 'Handlanger',
+    environment: 'Stadt',
+    occurrence: 'Rudel',
+    tags: ',betrunken,laut,',
     description: 'Breite Schultern, kurze Zündschnur.',
     hp: 14,
     skills: { Handeln: { Prügeln: 55 } },
@@ -30,10 +34,29 @@ describe('templateToNpc', () => {
     expect(npc.category).toBe(NPC_CATEGORY.ENEMY);
   });
 
-  it('rettet Gattung und Setting in die Rolle', () => {
-    // Der NPC hat keine eigenen Spalten dafür — ohne diese Zuordnung
-    // ginge beim Einsetzen verloren, was für ein Wesen das ist.
-    expect(templateToNpc(vorlage).role).toBe('Mensch · Endzeit');
+  it('macht die Kampfrolle zur Rolle des Gegners', () => {
+    // 'role' ist im Gegner-Tab die Kurzcharakterisierung unter dem Namen.
+    // Die Kampfrolle passt dort inhaltlich hinein, alles andere nicht.
+    expect(templateToNpc(vorlage).role).toBe('Handlanger');
+  });
+
+  it('lässt eine unbestimmte Kampfrolle weg statt sie anzuzeigen', () => {
+    expect(templateToNpc({ ...vorlage, combat_role: 'Unbestimmt' }).role).toBe('');
+  });
+
+  it('rettet die übrigen Merkmale in die Notizen', () => {
+    // Der NPC hat keine Spalten dafür. Ohne diese Zeile ginge beim
+    // Einsetzen verloren, was für ein Wesen das ist und wo es herkommt.
+    const notizen = templateToNpc(vorlage).notes;
+    for (const teil of ['Mensch', 'Endzeit', 'Stadt', 'Rudel', 'betrunken', 'laut']) {
+      expect(notizen, `${teil} fehlt in den Notizen`).toContain(teil);
+    }
+    expect(notizen).not.toContain(',,');
+  });
+
+  it('schreibt keine leeren Notizen, wenn nichts zu retten ist', () => {
+    const npc = templateToNpc({ name: 'Etwas' });
+    expect(npc.notes).toBe('');
   });
 
   it('lässt die ID der Vorlage nicht in den Gegner durch', () => {
@@ -139,5 +162,36 @@ describe('Hin und zurück', () => {
     expect(zurueck.specials).toBe(original.specials);
     expect(zurueck.setting).toBe(original.setting);
     expect(zurueck.species).toBe(original.species);
+  });
+});
+
+describe('Neue Merkmale', () => {
+  it('nimmt alle Vorlagen-Merkmale aus der Nachfrage entgegen', () => {
+    const vorlage = npcToTemplate({ name: 'Ork', hp_max: 20 }, {
+      setting: 'Fantasy', species: 'Ork', combat_role: 'Anführer',
+      environment: 'Gebirge', occurrence: 'Horde', tags: ',brüllt,',
+    });
+    expect(vorlage.setting).toBe('Fantasy');
+    expect(vorlage.species).toBe('Ork');
+    expect(vorlage.combat_role).toBe('Anführer');
+    expect(vorlage.environment).toBe('Gebirge');
+    expect(vorlage.occurrence).toBe('Horde');
+    expect(vorlage.tags).toBe(',brüllt,');
+  });
+
+  it('leitet die Kampfrolle aus der Rolle des Gegners ab', () => {
+    // Wer einen Gegner "Türsteher" nennt, hat damit schon gesagt, was er
+    // im Kampf tut — das muss man nicht noch einmal eintippen.
+    expect(npcToTemplate({ name: 'Bruno', role: 'Türsteher' }).combat_role).toBe('Türsteher');
+    expect(npcToTemplate({ name: 'Bruno' }).combat_role).toBe('Unbestimmt');
+  });
+
+  it('trägt jedes deklarierte Vorlagen-Merkmal', () => {
+    // Hält die Abbildung und die Merkmalsliste beieinander: eine neue
+    // Spalte ohne Zuordnung fiele hier auf.
+    const vorlage = npcToTemplate({ name: 'Ork', hp_max: 20 });
+    for (const feld of VORLAGEN_MERKMALE) {
+      expect(vorlage, `${feld} fehlt in der Vorlage`).toHaveProperty(feld);
+    }
   });
 });

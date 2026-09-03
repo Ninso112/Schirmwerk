@@ -33,13 +33,17 @@ Charakterbogen.
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
 Wurf landet im Log.
 
-**Bestiarium** — Gegner-Vorlagen, die für alle Abenteuer gelten. Eine Vorlage
-trägt ein Setting (Fantasy, Endzeit, …) und eine Gattung (Mensch, Ork, Untot, …)
-als getrennte Merkmale; beide Filter lassen sich mit dem Schwierigkeitsgrad und
-einer Suche kombinieren. Beide Felder sind freier Text, die Filterleisten wachsen
-also mit deinen eigenen Welten und Völkern mit. Einen fertigen Gegner nimmst du
-aus der Liste ins Bestiarium auf, eine Vorlage setzt du per Klick in die laufende
-Kampagne ein.
+**Bestiarium** — Gegner-Vorlagen, die für alle Abenteuer gelten. Sechs Merkmale
+ordnen eine Vorlage ein: Setting (Fantasy, Endzeit, …), Gattung (Mensch, Ork,
+Untot, …), Kampfrolle (Anführer, Handlanger, Schütze, …), Umgebung (Wald, Stadt,
+Ödland, …), Auftreten (Einzelgänger, Rudel, Horde) und freie Schlagworte. Dazu
+kommen Schwierigkeit und eine Volltextsuche. Alle Filter greifen zugleich — so
+findest du „einen Anführer und fünf Handlanger für den Wald" in einem Zug.
+
+Jedes Feld ist freier Text mit Vorschlagsliste; die Filterleisten bauen sich aus
+dem, was tatsächlich in deinem Bestiarium steht, und wachsen so mit deinen
+eigenen Welten und Völkern mit. Einen fertigen Gegner nimmst du aus der Liste ins
+Bestiarium auf, eine Vorlage setzt du per Klick in die laufende Kampagne ein.
 
 **Spieleransicht** — ein zweites Fenster für Beamer oder zweiten Monitor,
 umschaltbar über *Spielersicht* in der Kopfzeile. Es zeigt die laufende Szene

@@ -22,13 +22,50 @@ test.describe('Bestiarium', () => {
   });
 
   test('baut die Filterleisten aus den vergebenen Werten', async ({ page }) => {
-    // Nicht aus einer festen Liste im Code — eigene Settings und
-    // Gattungen sollen von selbst auftauchen.
-    const settings = leiste(page, 'Setting').locator('.bestiary-chip');
-    await expect(settings).toHaveText(['Alle', 'Endzeit', 'Fantasy']);
+    // Nicht aus einer festen Liste im Code — eigene Werte sollen von
+    // selbst auftauchen, unbelegte gar nicht erst erscheinen.
+    await expect(leiste(page, 'Setting').locator('.bestiary-chip'))
+      .toHaveText(['Alle', 'Endzeit', 'Fantasy']);
+    await expect(leiste(page, 'Gattung').locator('.bestiary-chip'))
+      .toHaveText(['Alle', 'Mensch', 'Ork', 'Untot']);
+    await expect(leiste(page, 'Kampfrolle').locator('.bestiary-chip'))
+      .toHaveText(['Alle', 'Anführer', 'Bestie', 'Handlanger', 'Nahkämpfer', 'Späher']);
+    // Deutsche Kollation: Ö sortiert bei O, also vor Ruinen.
+    await expect(leiste(page, 'Umgebung').locator('.bestiary-chip'))
+      .toHaveText(['Alle', 'Ödland', 'Ruinen', 'Stadt', 'Wald']);
+    await expect(leiste(page, 'Schlagworte').locator('.bestiary-chip'))
+      .toHaveText(['Alle', 'brüllt', 'laut', 'leise', 'untot']);
+  });
 
-    const gattungen = leiste(page, 'Gattung').locator('.bestiary-chip');
-    await expect(gattungen).toHaveText(['Alle', 'Mensch', 'Ork', 'Untot']);
+  test('filtert nach Kampfrolle', async ({ page }) => {
+    // Das Merkmal für den Encounter-Bau: "ein Anführer und fünf Handlanger".
+    await leiste(page, 'Kampfrolle').locator('.bestiary-chip', { hasText: 'Anführer' }).click();
+    await expect(page.locator('.bestiary-item')).toHaveCount(1);
+    await expect(page.locator('.bestiary-item-name')).toHaveText('Ork-Häuptling');
+  });
+
+  test('filtert nach Umgebung', async ({ page }) => {
+    await leiste(page, 'Umgebung').locator('.bestiary-chip', { hasText: 'Wald' }).click();
+    await expect(page.locator('.bestiary-item-name')).toHaveText(['Ork-Späher', 'Ork-Häuptling']);
+  });
+
+  test('filtert nach Auftreten', async ({ page }) => {
+    await leiste(page, 'Auftreten').locator('.bestiary-chip', { hasText: 'Horde' }).click();
+    await expect(page.locator('.bestiary-item')).toHaveCount(1);
+    await expect(page.locator('.bestiary-item-name')).toHaveText('Ghul');
+  });
+
+  test('filtert nach Schlagwort', async ({ page }) => {
+    await leiste(page, 'Schlagworte').locator('.bestiary-chip', { hasText: 'laut' }).click();
+    await expect(page.locator('.bestiary-item-name')).toHaveText(['Plünderer', 'Ghul']);
+  });
+
+  test('lässt alle Merkmale zugleich greifen', async ({ page }) => {
+    await leiste(page, 'Setting').locator('.bestiary-chip', { hasText: 'Fantasy' }).click();
+    await leiste(page, 'Gattung').locator('.bestiary-chip', { hasText: 'Ork' }).click();
+    await leiste(page, 'Kampfrolle').locator('.bestiary-chip', { hasText: 'Späher' }).click();
+    await expect(page.locator('.bestiary-item')).toHaveCount(1);
+    await expect(page.locator('.bestiary-item-name')).toHaveText('Ork-Späher');
   });
 
   test('filtert nach Setting', async ({ page }) => {
@@ -79,6 +116,11 @@ test.describe('Bestiarium', () => {
     await expect(page.locator('#tpl-setting')).toHaveValue('Endzeit');
     await expect(page.locator('#tpl-species')).toHaveValue('Untot');
     await expect(page.locator('#tpl-hp')).toHaveValue('22');
+    await expect(page.locator('#tpl-combat_role')).toHaveValue('Bestie');
+    await expect(page.locator('#tpl-environment')).toHaveValue('Ruinen');
+    await expect(page.locator('#tpl-occurrence')).toHaveValue('Horde');
+    // Ablageform ",untot,laut," wird als lesbare Liste angezeigt.
+    await expect(page.locator('#tpl-tags')).toHaveValue('untot, laut');
   });
 
   test('übernimmt die gesetzten Filter in eine neue Vorlage', async ({ page }) => {

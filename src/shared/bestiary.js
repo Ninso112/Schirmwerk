@@ -15,8 +15,23 @@ export const NUR_KAMPAGNE = Object.freeze([
   'disposition', 'faction', 'motivation', 'location_id', 'portrait_path', 'notes',
 ]);
 
+/** Merkmale, die eine Vorlage über den reinen Gegner hinaus trägt. */
+export const VORLAGEN_MERKMALE = Object.freeze([
+  'setting', 'species', 'combat_role', 'environment', 'occurrence', 'tags', 'difficulty',
+]);
+
 function alsText(wert, standard = '') {
   return typeof wert === 'string' ? wert : standard;
+}
+
+/**
+ * Schlagworte liegen in der Datenbank als ",fliegt,untot," vor — die
+ * umschliessenden Kommas machen die Suche nach ganzen Worten möglich.
+ * Für die Anzeige müssen sie wieder weg.
+ */
+function tagsAlsText(roh) {
+  if (Array.isArray(roh)) return roh.join(', ');
+  return String(roh ?? '').split(',').map((t) => t.trim()).filter(Boolean).join(', ');
 }
 
 /** JSON-Felder liegen in der DB als Text, im Renderer als Objekt vor. */
@@ -36,13 +51,24 @@ function alsObjekt(wert, standard) {
 export function templateToNpc(template, overrides = {}) {
   const vorlage = template || {};
   const hp = Number.isFinite(Number(vorlage.hp)) ? Math.max(0, Math.round(Number(vorlage.hp))) : 10;
-  // Gattung und Setting haben im NPC keine eigenen Spalten. Statt sie zu
-  // verlieren, landen sie in 'role' — dem Feld, das im Gegner-Tab genau
-  // diese Kurzcharakterisierung anzeigt.
-  const herkunft = [alsText(vorlage.species), alsText(vorlage.setting)].filter(Boolean).join(' · ');
+
+  // Der NPC hat für die Vorlagen-Merkmale nur ein einziges freies
+  // Textfeld. Die Kampfrolle passt inhaltlich auf 'role' — das ist im
+  // Gegner-Tab genau die Kurzcharakterisierung unter dem Namen. Alles
+  // Übrige würde dort zu einer unlesbaren Kette; es kommt in die Notizen,
+  // damit nichts verloren geht.
+  const rolle = alsText(vorlage.combat_role);
+  const herkunft = [
+    alsText(vorlage.species),
+    alsText(vorlage.setting),
+    alsText(vorlage.environment),
+    alsText(vorlage.occurrence),
+    tagsAlsText(vorlage.tags),
+  ].filter((t) => t && t !== 'Unbestimmt').join(' · ');
+
   return {
     name: alsText(vorlage.name, 'Unbenannt'),
-    role: herkunft,
+    role: rolle && rolle !== 'Unbestimmt' ? rolle : '',
     description: alsText(vorlage.description),
     category: NPC_CATEGORY.ENEMY,
     hp_current: hp,
@@ -50,6 +76,7 @@ export function templateToNpc(template, overrides = {}) {
     skills: alsObjekt(vorlage.skills, {}),
     attacks: alsObjekt(vorlage.attacks, []),
     specials: alsText(vorlage.specials),
+    notes: herkunft ? `Bestiarium: ${herkunft}` : '',
     ...overrides,
   };
 }
@@ -66,6 +93,13 @@ export function npcToTemplate(npc, overrides = {}) {
     name: alsText(gegner.name, 'Unbenannt'),
     setting: alsText(overrides.setting, 'Allgemein'),
     species: alsText(overrides.species, 'Unbekannt'),
+    // Die Rolle des Gegners ist die beste Näherung an eine Kampfrolle;
+    // stand dort nichts, bleibt es unbestimmt und lässt sich im
+    // Bestiarium nachtragen.
+    combat_role: alsText(overrides.combat_role, alsText(gegner.role) || 'Unbestimmt'),
+    environment: alsText(overrides.environment, 'Überall'),
+    occurrence: alsText(overrides.occurrence, 'Einzelgänger'),
+    tags: overrides.tags ?? '',
     description: alsText(gegner.description),
     hp: Number.isFinite(hp) && hp > 0 ? Math.round(hp) : 10,
     skills: alsObjekt(gegner.skills, {}),

@@ -208,21 +208,38 @@ eigenen Datei (`bestiarium.db` neben `config.json`), nicht in der
 Kampagnen-Datenbank. Das Modul hält dafür eine eigene Verbindung: `_core.js`
 schliesst seine Instanz bei jedem Kampagnenwechsel.
 
-Zwei unabhängige Merkmale filtern die Liste — `setting` (Fantasy, Endzeit …)
-und `species` (Mensch, Ork, Untot …). Beide sind freier Text; `bestiary:facets`
-liefert die tatsächlich vergebenen Werte, aus denen die Oberfläche ihre
-Filterleisten baut.
+Sechs unabhängige Merkmale filtern die Liste, alle greifen gleichzeitig:
+
+| Feld          | Beispiele                          |
+|---------------|------------------------------------|
+| `setting`     | Fantasy, Endzeit, Gegenwart        |
+| `species`     | Mensch, Ork, Untot, Konstrukt      |
+| `combat_role` | Anführer, Handlanger, Schütze      |
+| `environment` | Wald, Stadt, Untergrund, Ödland    |
+| `occurrence`  | Einzelgänger, Rudel, Horde, „3–6"  |
+| `tags`        | fliegt, feuerimmun (frei, mehrere) |
+
+Alle sind freier Text. `bestiary:facets` liefert die tatsächlich vergebenen
+Werte samt Anzahl, aus denen die Oberfläche ihre Filterleisten baut — Werte
+ohne einen einzigen Eintrag erscheinen gar nicht erst.
+
+Schlagworte liegen als `,fliegt,untot,` in einer Spalte; die umschliessenden
+Kommas sorgen dafür, dass ein Filter auf `fliegt` nicht auf `entfliegt` passt.
+
+Ältere `bestiarium.db`-Dateien bekommen fehlende Spalten beim Öffnen per
+`ALTER TABLE` nachgerüstet. Die Indizes laufen bewusst erst danach: im selben
+`exec()` würde ein `CREATE INDEX` auf eine noch fehlende Spalte werfen.
 
 | Channel             | Richtung | Payload                                        | Rückgabe                        |
 |---------------------|----------|------------------------------------------------|---------------------------------|
-| `bestiary:list`     | R → M    | `{ setting?, species?, difficulty?, suche? }`   | `Template[]`                    |
-| `bestiary:facets`   | R → M    | —                                              | `{ settings[], species[] }`     |
+| `bestiary:list`     | R → M    | `{ setting?, species?, combatRole?, environment?, occurrence?, tag?, difficulty?, suche? }` | `Template[]` |
+| `bestiary:facets`   | R → M    | —                                              | `{ settings[], species[], combatRoles[], environments[], occurrences[], tags[] }` |
 | `bestiary:get`      | R → M    | `id`                                           | `Template \| null`              |
 | `bestiary:create`   | R → M    | `Template`                                     | `number` (neue ID)              |
 | `bestiary:update`   | R → M    | `{ id, data }`                                 | `number`                        |
 | `bestiary:delete`   | R → M    | `id`                                           | `{ ok }`                        |
 
 `'Alle'` und Leerwerte in den Filtern bedeuten "nicht filtern". Die Suche
-läuft als LIKE über Name, Beschreibung und Besonderheiten; `%` und `_`
-werden escapt, damit sie wörtlich gelten.
+läuft als LIKE über Name, Beschreibung, Besonderheiten und Schlagworte;
+`%` und `_` werden escapt, damit sie wörtlich gelten.
 

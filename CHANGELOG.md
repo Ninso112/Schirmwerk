@@ -5,15 +5,19 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
-- **Bestiarium: Gegner-Vorlagen für alle Abenteuer.** Zwei unabhängige
-  Merkmale ordnen eine Vorlage ein — das Setting (Fantasy, Endzeit, …) und
-  die Gattung (Mensch, Ork, Untot, …); dazu kommt der Schwierigkeitsgrad
-  und eine Volltextsuche. Alle Filter greifen zugleich, denn ein Mensch
-  kommt in jedem Setting vor. Beide Felder sind freier Text mit
+- **Bestiarium: Gegner-Vorlagen für alle Abenteuer.** Sechs unabhängige
+  Merkmale ordnen eine Vorlage ein — Setting (Fantasy, Endzeit, …),
+  Gattung (Mensch, Ork, Untot, …), Kampfrolle (Anführer, Handlanger,
+  Schütze, …), Umgebung (Wald, Stadt, Ödland, …), Auftreten (Einzelgänger,
+  Rudel, Horde) und freie Schlagworte; dazu Schwierigkeit und
+  Volltextsuche. Alle Filter greifen zugleich, denn die Merkmale sind
+  voneinander unabhängig: ein Mensch kommt in jedem Setting vor, ein Ork
+  in Fantasy wie in der Endzeit. Jedes Feld ist freier Text mit
   Vorschlägen, die Filterleisten bauen sich aus den tatsächlich vergebenen
-  Werten — eigene Welten und Völker brauchen keine Code-Änderung. Ein
-  Gegner lässt sich aus der Liste heraus als Vorlage sichern, eine Vorlage
-  per Klick in die laufende Kampagne einsetzen
+  Werten — eigene Welten und Völker brauchen keine Code-Änderung, und
+  Werte ohne einen einzigen Eintrag erscheinen gar nicht erst. Ein Gegner
+  lässt sich aus der Liste heraus als Vorlage sichern, eine Vorlage per
+  Klick in die laufende Kampagne einsetzen
 - **Spieleransicht als zweites Fenster** für Beamer oder zweiten Monitor.
   Zeigt die laufende Szene gross gesetzt, die Karte mit Markern und die
   Initiative-Reihenfolge eines laufenden Kampfes. Spielleitungsseitiges

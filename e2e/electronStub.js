@@ -73,32 +73,56 @@ export function installElectronStub() {
   // Filterleiste der Oberflaeche pruefen koennen statt nur ihr Aussehen.
   const vorlagen = [
     { id: 1, name: 'Ork-Späher', setting: 'Fantasy', species: 'Ork', hp: 18,
+      combat_role: 'Späher', environment: 'Wald', occurrence: 'Kleine Gruppe', tags: ',leise,',
       difficulty: 'Mittel', description: 'Leise für seine Grösse.', specials: '', skills: {}, attacks: [] },
     { id: 2, name: 'Ork-Häuptling', setting: 'Fantasy', species: 'Ork', hp: 30,
+      combat_role: 'Anführer', environment: 'Wald', occurrence: 'Einzelgänger', tags: ',brüllt,',
       difficulty: 'Schwer', description: '', specials: '', skills: {}, attacks: [] },
     { id: 3, name: 'Stadtwache', setting: 'Fantasy', species: 'Mensch', hp: 14,
+      combat_role: 'Nahkämpfer', environment: 'Stadt', occurrence: 'Kleine Gruppe', tags: '',
       difficulty: 'Leicht', description: '', specials: '', skills: {}, attacks: [] },
     { id: 4, name: 'Plünderer', setting: 'Endzeit', species: 'Mensch', hp: 12,
+      combat_role: 'Handlanger', environment: 'Ödland', occurrence: 'Rudel', tags: ',laut,',
       difficulty: 'Leicht', description: 'Rostige Machete.', specials: '', skills: {}, attacks: [] },
     { id: 5, name: 'Ghul', setting: 'Endzeit', species: 'Untot', hp: 22,
+      combat_role: 'Bestie', environment: 'Ruinen', occurrence: 'Horde', tags: ',untot,laut,',
       difficulty: 'Mittel', description: '', specials: '', skills: {}, attacks: [] },
   ];
 
   const bestiarium = (filter = {}) => vorlagen.filter((v) => {
-    if (filter.setting && filter.setting !== 'Alle' && v.setting !== filter.setting) return false;
-    if (filter.species && filter.species !== 'Alle' && v.species !== filter.species) return false;
-    if (filter.difficulty && filter.difficulty !== 'Alle' && v.difficulty !== filter.difficulty) return false;
+    const gleich = (feld, spalte) =>
+      !filter[feld] || filter[feld] === 'Alle' || v[spalte] === filter[feld];
+    if (!gleich('setting', 'setting')) return false;
+    if (!gleich('species', 'species')) return false;
+    if (!gleich('combatRole', 'combat_role')) return false;
+    if (!gleich('environment', 'environment')) return false;
+    if (!gleich('occurrence', 'occurrence')) return false;
+    if (!gleich('difficulty', 'difficulty')) return false;
+    if (filter.tag && filter.tag !== 'Alle' && !String(v.tags).includes(`,${filter.tag},`)) return false;
     const q = (filter.suche || '').trim().toLowerCase();
-    if (q && !`${v.name} ${v.description}`.toLowerCase().includes(q)) return false;
+    if (q && !`${v.name} ${v.description} ${v.tags}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
-  const facetten = () => ({
-    settings: [...new Set(vorlagen.map((v) => v.setting))].sort()
-      .map((wert) => ({ setting: wert, anzahl: vorlagen.filter((v) => v.setting === wert).length })),
-    species: [...new Set(vorlagen.map((v) => v.species))].sort()
-      .map((wert) => ({ species: wert, anzahl: vorlagen.filter((v) => v.species === wert).length })),
-  });
+  const facette = (spalte) => [...new Set(vorlagen.map((v) => v[spalte]))].sort()
+    .map((wert) => ({ wert, anzahl: vorlagen.filter((v) => v[spalte] === wert).length }));
+
+  const facetten = () => {
+    const tagZaehler = {};
+    for (const v of vorlagen) {
+      for (const tag of String(v.tags).split(',').map((x) => x.trim()).filter(Boolean)) {
+        tagZaehler[tag] = (tagZaehler[tag] || 0) + 1;
+      }
+    }
+    return {
+      settings: facette('setting'),
+      species: facette('species'),
+      combatRoles: facette('combat_role'),
+      environments: facette('environment'),
+      occurrences: facette('occurrence'),
+      tags: Object.entries(tagZaehler).sort().map(([wert, anzahl]) => ({ wert, anzahl })),
+    };
+  };
 
   window.electron = {
     app: { getVersion: () => Promise.resolve('0.1.0') },

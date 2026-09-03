@@ -27,6 +27,7 @@ vi.mock('electron', () => ({
 
 const {
   listTemplates, listSettings, listSpecies, createTemplate, updateTemplate, getBestiaryPath,
+  normalisiereTags, tagsAlsListe,
 } = await import('./bestiary.js');
 
 const wo = () => mocks.letztes.sql.replace(/\s+/g, ' ');
@@ -56,11 +57,25 @@ describe('Bestiarium – Filter', () => {
     expect(mocks.letztes.werte).toEqual(['Fantasy', 'Ork']);
   });
 
-  it('kombiniert alle drei Filter mit der Suche', () => {
-    listTemplates({ setting: 'Endzeit', species: 'Mutant', difficulty: 'Schwer', suche: 'Klaue' });
+  it('lässt alle Merkmale gleichzeitig greifen', () => {
+    listTemplates({
+      setting: 'Endzeit', species: 'Mutant', combatRole: 'Anführer',
+      environment: 'Ödland', occurrence: 'Rudel', tag: 'fliegt',
+      difficulty: 'Schwer', suche: 'Klaue',
+    });
     expect(mocks.letztes.werte).toEqual([
-      'Endzeit', 'Mutant', 'Schwer', '%Klaue%', '%Klaue%', '%Klaue%',
+      'Endzeit', 'Mutant', 'Anführer', 'Ödland', 'Rudel',
+      '%,fliegt,%', 'Schwer',
+      // Die Suche läuft über Name, Beschreibung, Besonderheiten und Tags.
+      '%Klaue%', '%Klaue%', '%Klaue%', '%Klaue%',
     ]);
+  });
+
+  it('sucht ein Schlagwort mit umschliessenden Kommas', () => {
+    // Sonst fände der Filter "fliegt" auch "entfliegt".
+    listTemplates({ tag: 'Fliegt' });
+    expect(mocks.letztes.werte).toEqual(['%,fliegt,%']);
+    expect(wo()).toContain('tags LIKE ?');
   });
 
   it('entschärft Platzhalter in der Suche', () => {
@@ -76,6 +91,11 @@ describe('Bestiarium – Filter', () => {
 
   it('ignoriert eine Suche aus reinem Leerraum', () => {
     listTemplates({ suche: '   ' });
+    expect(wo()).not.toContain('WHERE');
+  });
+
+  it('ignoriert die neuen Merkmale, solange sie auf "Alle" stehen', () => {
+    listTemplates({ combatRole: 'Alle', environment: 'Alle', occurrence: 'Alle', tag: 'Alle' });
     expect(wo()).not.toContain('WHERE');
   });
 
@@ -114,6 +134,26 @@ describe('Bestiarium – Schreiben', () => {
     expect(mocks.letztes.werte[0].hp).toBe(23);
   });
 
+  it('normalisiert Schlagworte in eine durchsuchbare Form', () => {
+    createTemplate({ name: 'Ork', tags: 'Fliegt, UNTOT ,  fliegt , ' });
+    // Kleingeschrieben, doppelte weg, sortiert, in Kommas eingefasst.
+    expect(mocks.letztes.werte[0].tags).toBe(',fliegt,untot,');
+  });
+
+  it('lässt das Tag-Feld leer, wenn nichts drinsteht', () => {
+    createTemplate({ name: 'Ork', tags: '  ,  , ' });
+    expect(mocks.letztes.werte[0].tags).toBe('');
+  });
+
+  it('füllt auch die neuen Merkmale mit Standardwerten', () => {
+    createTemplate({ name: 'Etwas' });
+    const w = mocks.letztes.werte[0];
+    expect(w.combat_role).toBe('Unbestimmt');
+    expect(w.environment).toBe('Überall');
+    expect(w.occurrence).toBe('Einzelgänger');
+    expect(w.tags).toBe('');
+  });
+
   it('legt JSON-Felder als Text ab', () => {
     createTemplate({ name: 'Ork', skills: { Handeln: { Schleichen: 45 } }, attacks: [{ name: 'Bogen' }] });
     expect(mocks.letztes.werte[0].skills).toBe('{"Handeln":{"Schleichen":45}}');
@@ -135,5 +175,53 @@ describe('Bestiarium – Ablage', () => {
     expect(wo()).toContain('GROUP BY setting');
     listSpecies();
     expect(wo()).toContain('GROUP BY species');
+  });
+});
+
+describe('Schlagworte', () => {
+  it('fasst sie in Kommas ein, damit ganze Worte gefunden werden', () => {
+    // ",fliegt," passt nicht auf ",entfliegt," — genau das ist der Zweck.
+    expect(normalisiereTags('fliegt')).toBe(',fliegt,');
+    expect(normalisiereTags('entfliegt')).toBe(',entfliegt,');
+    expect(normalisiereTags('entfliegt').includes(',fliegt,')).toBe(false);
+  });
+
+  it('nimmt auch ein Array entgegen', () => {
+    expect(normalisiereTags(['Untot', 'fliegt'])).toBe(',fliegt,untot,');
+  });
+
+  it('liest die Ablageform wieder als Liste', () => {
+    expect(tagsAlsListe(',fliegt,untot,')).toEqual(['fliegt', 'untot']);
+    expect(tagsAlsListe('')).toEqual([]);
+    expect(tagsAlsListe(null)).toEqual([]);
+  });
+});
+
+describe('Bestiarium – Migration bestehender Dateien', () => {
+  it('legt keinen Index auf nachgerüstete Spalten im Tabellen-Schema an', async () => {
+    // Beide liefen zuerst im selben exec(). Auf einer älteren Datei warf
+    // CREATE INDEX ... (combat_role) mit "no such column", bevor die
+    // Nachrüstung die Spalte überhaupt anlegen konnte — das Bestiarium
+    // liess sich dann gar nicht mehr öffnen.
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/main/database/bestiary.js', 'utf8');
+    // Nur den Template-String selbst betrachten, nicht den Kommentar
+    // darunter — der erklärt ja genau diesen Fehler.
+    const beginn = src.indexOf('const SCHEMA = `');
+    const schema = src.slice(beginn, src.indexOf('`;', beginn));
+    expect(schema).toContain('CREATE TABLE IF NOT EXISTS enemy_templates');
+    expect(schema).not.toContain('CREATE INDEX');
+
+    const nachgeruestet = [...src.matchAll(/^ {2}\['(\w+)',/gm)].map((m) => m[1]);
+    expect(nachgeruestet).toContain('combat_role');
+    expect(nachgeruestet.length).toBeGreaterThan(3);
+  });
+
+  it('rüstet die Spalten vor dem Anlegen der Indizes nach', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/main/database/bestiary.js', 'utf8');
+    const oeffnen = src.slice(src.indexOf('export function getBestiaryDb'), src.indexOf('export function closeBestiary'));
+    expect(oeffnen.indexOf('spaltenNachruesten')).toBeLessThan(oeffnen.indexOf('exec(INDIZES)'));
+    expect(oeffnen.indexOf('exec(SCHEMA)')).toBeLessThan(oeffnen.indexOf('spaltenNachruesten'));
   });
 });
