@@ -5,6 +5,23 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Gegenstands-Katalog und Charakter-Inventar sind verbunden.** Im
+  Katalog steht bei jedem Gegenstand, wer ihn schon trägt, und eine
+  Auswahl händigt ihn einer Spielfigur aus. Umgekehrt schlägt der
+  Charakterbogen beim Eintippen die Gegenstände des Abenteuers vor und
+  markiert Einträge, die es im Katalog gibt. Beide Seiten bleiben, was
+  sie sind — verbunden wird über den Namen, nicht über eine ID: ein
+  Umbau hiesse, ein gewachsenes Format zu migrieren und die
+  KI-Werkzeuge mitzuziehen. Frei eingetippte Einträge bleiben erlaubt,
+  und der Katalog wird beim Aushändigen nicht verändert
+- **Sitzungsprotokoll aus dem Änderungsprotokoll.** Ein Knopf im Log-Tab
+  baut den Entwurf einer neuen Sitzung aus dem, was seit der letzten
+  passiert ist: angelegte NSCs, geänderte Szenen, neue Gegenstände.
+  Nummer und Runde werden fortgeschrieben, Entscheidungen und
+  Cliffhanger bleiben leer — die weiss nur die Spielleitung. Die Grenze
+  läuft über die ID des Changelog-Eintrags der letzten Sitzung, nicht
+  über den Zeitstempel: SQLite löst nur auf Sekunden auf, und alles in
+  derselben Sekunde fiele sonst unter den Tisch
 - **Die KI kann Gegenstände anlegen.** `create_item` füllt den Katalog des
   laufenden Abenteuers — Fundstücke, Beute, Belohnungen. Bisher waren
   Gegenstände die einzige Sorte, die die KI lesen, aber nicht schreiben

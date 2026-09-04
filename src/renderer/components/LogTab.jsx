@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
+import { entwurfAusChangelog } from '../../shared/sessionRecap.js';
+import { showToast } from '../hooks/useToast.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import { useAutoSave } from '../hooks/useAutoSave.js';
 import PrepView from './PrepView.jsx';
@@ -103,6 +105,30 @@ export default function LogTab() {
   useEffect(() => {
     if (selectedNote) setNoteEdit({ ...selectedNote });
   }, [selectedNoteId, notes, selectedNote]);
+
+  /**
+   * Entwurf aus dem Änderungsprotokoll. Der Changelog weiss ohnehin, was
+   * an diesem Abend passiert ist — das musste man bisher nach dem Spielen
+   * aus dem Gedächtnis abtippen.
+   */
+  const handleSessionAusProtokoll = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return;
+    try {
+      const changelog = await api.invoke('changelog:getAll').catch(() => []);
+      const entwurf = entwurfAusChangelog(sessions, changelog);
+      setSelectedSessionId(null);
+      setSessionEdit(entwurf);
+      showToast(
+        entwurf.ausProtokoll > 0
+          ? t('sessionDraftFilled', { n: entwurf.ausProtokoll })
+          : t('sessionDraftEmpty'),
+        entwurf.ausProtokoll > 0 ? 'success' : 'info',
+      );
+    } catch (err) {
+      showToast(t('errorPrefix', { message: err.message }), 'error');
+    }
+  }, [sessions, t]);
 
     const handleNewSession = () => {
     const nextNumber = sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1;
@@ -247,6 +273,7 @@ export default function LogTab() {
           sessionEdit={sessionEdit}
           onSelectSession={setSelectedSessionId}
           onNewSession={handleNewSession}
+          onSessionFromLog={handleSessionAusProtokoll}
           onSaveSession={handleSaveSession}
           onDeleteSession={handleDeleteSession}
           onGenerateRecap={handleGenerateRecap}

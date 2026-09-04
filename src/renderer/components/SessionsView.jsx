@@ -11,6 +11,7 @@ export default function SessionsView({
   sessionEdit,
   onSelectSession,
   onNewSession,
+  onSessionFromLog,
   onSaveSession,
   onDeleteSession,
   onGenerateRecap,
@@ -38,8 +39,18 @@ export default function SessionsView({
       {/* Sessions sidebar */}
       <aside className="log-sidebar">
         <div className="log-sidebar-header">
-          <span>Sessions ({sessions.length})</span>
-          <button type="button" className="log-add-btn" onClick={onNewSession}>+</button>
+          <span>{t('sessionsCount', { n: sessions.length })}</span>
+          <div className="log-sidebar-actions">
+            <button
+              type="button"
+              className="log-add-btn log-add-btn--wide"
+              onClick={onSessionFromLog}
+              title={t('sessionFromLogTitle')}
+            >
+              {t('sessionFromLog')}
+            </button>
+            <button type="button" className="log-add-btn" onClick={onNewSession} title={t('sessionNew')}>+</button>
+          </div>
         </div>
         <div className="log-session-list">
           {[...sessions]

@@ -556,3 +556,10 @@
   border-color: rgba(220, 53, 69, 0.4);
   color: rgba(255, 182, 190, 0.9);
 }
+
+/* Markiert Inventar-Eintraege, die es auch im Katalog gibt. */
+.char-inventory-known {
+  color: rgb(var(--accent-rgb));
+  margin-right: 6px;
+  font-size: 14px;
+}

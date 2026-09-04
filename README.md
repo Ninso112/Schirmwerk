@@ -16,6 +16,8 @@ Quests und Fraktionen. Szenen lassen sich mit Orten und NSCs verknüpfen.
 
 **Sitzungen** — Protokoll mit Zusammenfassung, Entscheidungen und Cliffhanger.
 Ein Vorbereitungs-Tab zieht daraus zusammen, was für den nächsten Abend zählt.
+Nach dem Spielen baut *Aus Protokoll* den Entwurf der nächsten Sitzung aus dem,
+was seit der letzten tatsächlich passiert ist — Nummer und Runde inklusive.
 
 **Karte** — Bild laden, Marker setzen, Marker hängen an Orten aus der Datenbank.
 
@@ -25,9 +27,11 @@ laufende Kampf übersteht einen Neustart; am Ende werden die LP zurückgeschrieb
 
 **Gegenstände** — ein Katalog je Abenteuer: Art, Seltenheit, Wert, Anzahl,
 Beschreibung, Regelwirkung und optional der Fundort. Filterbar nach Art,
-durchsuchbar, und der KI-Assistent kann die Liste lesen. Gemeint ist der Bestand
-des Abenteuers, nicht das Gepäck einzelner Charaktere — deren Inventar bleibt am
-Charakterbogen.
+durchsuchbar, und der KI-Assistent kann die Liste lesen und füllen. Gemeint ist
+der Bestand des Abenteuers, nicht das Gepäck einzelner Charaktere — deren Inventar
+bleibt am Charakterbogen. Beide Seiten sind aber verbunden: der Katalog zeigt, wer
+was schon trägt, und händigt einen Gegenstand per Auswahl aus; der Charakterbogen
+schlägt beim Eintippen die Gegenstände des Abenteuers vor.
 
 **Würfel** — W4 bis W100 und ein Formelfeld (`3W6+5`). W100-Würfe werden nach
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder

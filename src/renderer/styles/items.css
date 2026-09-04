@@ -242,3 +242,10 @@
   .items-layout { grid-template-columns: 1fr; }
   .items-row, .items-row--3 { grid-template-columns: 1fr; }
 }
+
+/* Aushaendigen: eine Auswahl, die sich nach der Aktion selbst
+   zuruecksetzt — sie ist ein Knopf, kein Zustand. */
+.items-give-row { display: flex; gap: 8px; }
+.items-give-row .items-select { flex: 1; }
+
+.items-carriers { margin-top: 6px; }

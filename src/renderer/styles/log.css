@@ -295,3 +295,17 @@
 .log-preview :where(h1, h2, h3) { margin: 0 0 8px; }
 .log-preview :where(p) { margin: 0 0 8px; }
 .log-preview :where(ul, ol) { margin: 0 0 8px; padding-left: 20px; }
+
+/* Zwei Knoepfe im Kopf der Sitzungsliste: "+" fuer leer, "Aus Protokoll"
+   fuer den Entwurf aus dem Changelog. */
+.log-sidebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.log-add-btn--wide {
+  width: auto;
+  padding: 0 8px;
+  font-size: 11px;
+}

@@ -1,0 +1,155 @@
+// Entwurf eines Sitzungsprotokolls aus dem Änderungsprotokoll.
+//
+// Der Changelog weiss ohnehin, was an einem Abend passiert ist: welche
+// NSCs entstanden, welche Szenen ihren Status wechselten, wer Schaden
+// nahm. Bisher musste man das nach dem Spielen aus dem Gedächtnis
+// abtippen. Hier wird daraus ein Vorschlag — ausdrücklich ein Entwurf,
+// den die Spielleitung überschreibt.
+
+/** Anzeigenamen der Entitätstypen aus dem Changelog. */
+const TYP_LABEL = {
+  character: 'Charakter',
+  npc: 'NSC',
+  scene: 'Szene',
+  location: 'Ort',
+  quest: 'Quest',
+  faction: 'Fraktion',
+  item: 'Gegenstand',
+  note: 'Notiz',
+  plotHook: 'Plot-Hook',
+};
+
+const AKTION_LABEL = {
+  create: 'angelegt',
+  update: 'geändert',
+  delete: 'gelöscht',
+};
+
+/**
+ * Die Sitzung selbst ist kein Ereignis des Abends — sie ist der Eintrag,
+ * mit dem er festgehalten wird. Im Protokoll hat sie nichts zu suchen.
+ */
+const NICHT_PROTOKOLLIEREN = new Set(['session']);
+
+function alsObjekt(roh) {
+  if (roh && typeof roh === 'object') return roh;
+  if (typeof roh === 'string' && roh.trim()) {
+    try { return JSON.parse(roh); } catch { return null; }
+  }
+  return null;
+}
+
+/** Bester verfügbarer Name eines Eintrags. */
+function nameVon(eintrag) {
+  const neu = alsObjekt(eintrag?.new_value);
+  const alt = alsObjekt(eintrag?.old_value);
+  return String(neu?.name || neu?.title || alt?.name || alt?.title || '').trim();
+}
+
+/**
+ * Einträge seit einem Zeitpunkt. Ohne Zeitpunkt zählt alles.
+ *
+ * Der Changelog kommt neueste zuerst; hier wird chronologisch gedreht,
+ * damit sich das Protokoll wie ein Abend liest und nicht rückwärts.
+ */
+export function eintraegeSeit(changelog, seit) {
+  const liste = Array.isArray(changelog) ? changelog : [];
+  const grenze = seit ? Date.parse(String(seit).replace(' ', 'T') + 'Z') : NaN;
+  const gefiltert = Number.isFinite(grenze)
+    ? liste.filter((e) => {
+      const t = Date.parse(String(e?.timestamp ?? '').replace(' ', 'T') + 'Z');
+      return Number.isFinite(t) ? t > grenze : true;
+    })
+    : liste;
+  return [...gefiltert].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+}
+
+/**
+ * Fasst Einträge zu lesbaren Zeilen zusammen, gruppiert nach Typ.
+ *
+ * Bewusst grob: eine Zeile je Typ und Aktion mit den Namen dahinter.
+ * Ein Protokoll mit siebzig Einzelzeilen liest niemand.
+ *
+ * @returns {string[]}
+ */
+export function fasseZusammen(eintraege) {
+  const gruppen = new Map();
+  for (const e of Array.isArray(eintraege) ? eintraege : []) {
+    const typ = String(e?.entity_type ?? '').trim();
+    const aktion = String(e?.action ?? '').trim();
+    if (!typ || NICHT_PROTOKOLLIEREN.has(typ) || !AKTION_LABEL[aktion]) continue;
+    const name = nameVon(e);
+    if (!name) continue;
+
+    const schluessel = `${typ}|${aktion}`;
+    if (!gruppen.has(schluessel)) gruppen.set(schluessel, new Set());
+    gruppen.get(schluessel).add(name);
+  }
+
+  const zeilen = [];
+  for (const [schluessel, namen] of gruppen) {
+    const [typ, aktion] = schluessel.split('|');
+    const label = TYP_LABEL[typ] || typ;
+    const mehrzahl = namen.size > 1 ? `${label}e` : label;
+    zeilen.push(`${mehrzahl} ${AKTION_LABEL[aktion]}: ${[...namen].join(', ')}`);
+  }
+  return zeilen;
+}
+
+/**
+ * Findet die Grenze, ab der ein Abend "neu" ist.
+ *
+ * Bevorzugt die ID des Changelog-Eintrags, mit dem die letzte Sitzung
+ * angelegt wurde: Zeitstempel lösen in SQLite nur auf Sekunden auf, und
+ * alles, was in derselben Sekunde wie die Sitzung passiert, fiele bei
+ * einem Vergleich über die Zeit unter den Tisch. IDs sind eindeutig.
+ *
+ * @returns {{id: number}|{seit: string|null}}
+ */
+export function protokollGrenze(changelog) {
+  const liste = Array.isArray(changelog) ? changelog : [];
+  const sitzungen = liste.filter(
+    (e) => e?.entity_type === 'session' && e?.action === 'create' && Number.isFinite(e?.id),
+  );
+  if (sitzungen.length > 0) {
+    return { id: Math.max(...sitzungen.map((e) => e.id)) };
+  }
+  // Kein Eintrag mehr da (der Changelog ist gedeckelt): über die Zeit.
+  return { seit: null };
+}
+
+/**
+ * Baut den Entwurf einer neuen Sitzung.
+ *
+ * @param {object[]} sessions Bisherige Sitzungen
+ * @param {object[]} changelog Änderungsprotokoll (neueste zuerst)
+ * @param {string} [heute] ISO-Datum, sonst der heutige Tag
+ */
+export function entwurfAusChangelog(sessions, changelog, heute) {
+  const liste = Array.isArray(sessions) ? sessions : [];
+  const letzte = liste.reduce(
+    (a, b) => ((b?.session_number ?? 0) > (a?.session_number ?? 0) ? b : a),
+    null,
+  );
+
+  // Nur, was seit der letzten Sitzung passiert ist. Ohne diese Grenze
+  // stünde bei der zweiten Sitzung noch einmal alles aus der ersten drin.
+  const grenze = protokollGrenze(changelog);
+  const relevant = typeof grenze.id === 'number'
+    ? eintraegeSeit(changelog).filter((e) => (e?.id ?? 0) > grenze.id)
+    : eintraegeSeit(changelog, letzte?.created_at);
+  const zeilen = fasseZusammen(relevant);
+
+  return {
+    session_number: (letzte?.session_number ?? 0) + 1,
+    date: heute || new Date().toISOString().slice(0, 10),
+    players_present: Array.isArray(letzte?.players_present) ? [...letzte.players_present] : [],
+    summary: zeilen.join('\n'),
+    decisions: '',
+    cliffhanger: '',
+    linked_scene_ids: [],
+    // Kein Treffer heisst nicht "nichts passiert", sondern nur: aus dem
+    // Protokoll liess sich nichts ableiten. Die Oberfläche sagt das.
+    ausProtokoll: zeilen.length,
+  };
+}

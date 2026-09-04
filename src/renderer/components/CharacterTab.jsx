@@ -4,6 +4,7 @@ import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
+import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
 import '../styles/characters.css';
 
 function emptySkills() {
@@ -275,14 +276,21 @@ function SkillCategory({ category, skills, onChange }) {
 
 // ---- Inventory Section ----
 
-function InventorySection({ inventory, onChange }) {
+/**
+ * Inventar einer Spielfigur. Bleibt eine Liste von Namen — die Verbindung
+ * zum Katalog des Abenteuers läuft über den Namen, nicht über eine ID.
+ * Der Katalog dient hier als Vorschlagsliste, damit ein ausgehändigter
+ * Gegenstand nicht zweimal getippt werden muss; frei eingetippte Einträge
+ * bleiben ausdrücklich erlaubt.
+ */
+function InventorySection({ inventory, onChange, katalog }) {
   const t = useT();
   const [newItem, setNewItem] = useState('');
 
   function handleAdd() {
-    const trimmed = newItem.trim();
-    if (!trimmed) return;
-    onChange([...inventory, trimmed]);
+    const naechstes = inventarErgaenzen(inventory, newItem);
+    if (naechstes.length === (inventory?.length ?? 0)) return;
+    onChange(naechstes);
     setNewItem('');
   }
 
@@ -292,23 +300,45 @@ function InventorySection({ inventory, onChange }) {
 
   return (
     <div>
-      {inventory.map((item, idx) => (
+      {inventory.map((item, idx) => {
+        const ausKatalog = findeImKatalog(item, katalog);
+        return (
         <div className="char-inventory-row" key={idx}>
-          <span>{item}</span>
-          <button className="char-remove-btn" onClick={() => handleRemove(idx)} title="Entfernen">
+          {/* Punkt markiert, dass es den Gegenstand im Katalog des
+              Abenteuers gibt — mit Art und Seltenheit im Tooltip. */}
+          <span>
+            {ausKatalog && (
+              <span
+                className="char-inventory-known"
+                title={t('itemInCatalogue', {
+                  category: ausKatalog.category, rarity: ausKatalog.rarity,
+                })}
+                aria-hidden="true"
+              >
+                &bull;
+              </span>
+            )}
+            {item}
+          </span>
+          <button className="char-remove-btn" onClick={() => handleRemove(idx)} title={t('remove')}>
             ×
           </button>
         </div>
-      ))}
+        );
+      })}
       <div className="char-add-row">
         <input
           type="text"
           className="char-add-input"
+          list="char-katalog-liste"
           placeholder={t('placeholderItem')}
           value={newItem}
           onChange={(e) => setNewItem(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
         />
+        <datalist id="char-katalog-liste">
+          {(katalog || []).map((i) => <option key={i.id} value={i.name} />)}
+        </datalist>
         <button className="char-btn char-btn--small" onClick={handleAdd}>{t('charAddItem')}</button>
       </div>
     </div>
@@ -322,6 +352,18 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
   const isNew = !character.id;
   const [form, setForm] = useState(() => parseCharacter(character));
   const [saving, setSaving] = useState(false);
+
+  // Gegenstands-Katalog des Abenteuers als Vorschlagsliste fürs Inventar.
+  const [katalog, setKatalog] = useState([]);
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke) return undefined;
+    let veraltet = false;
+    api.invoke('items:getAll')
+      .then((liste) => { if (!veraltet) setKatalog(Array.isArray(liste) ? liste : []); })
+      .catch(() => {});
+    return () => { veraltet = true; };
+  }, []);
 
   function setField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -486,6 +528,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         <InventorySection
           inventory={form.inventory}
           onChange={(inv) => setField('inventory', inv)}
+          katalog={katalog}
         />
       </div>
 

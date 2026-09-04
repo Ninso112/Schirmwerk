@@ -5,6 +5,8 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { zeigeSpielern } from '../utils/handout.js';
+import { showToast } from '../hooks/useToast.js';
+import { inventarErgaenzen, traegerNachGegenstand, vergleichsName } from '../../shared/inventory.js';
 import { ITEM_CATEGORIES, ITEM_RARITIES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import '../styles/items.css';
@@ -41,6 +43,7 @@ export default function ItemsTab() {
 
   const [items, setItems] = useState([]);
   const [locations, setLocations] = useState([]);
+  const [characters, setCharacters] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -50,12 +53,15 @@ export default function ItemsTab() {
   const load = useCallback(async () => {
     if (!ipc?.invoke) return;
     try {
-      const [list, locs] = await Promise.all([
+      const [list, locs, figuren] = await Promise.all([
         ipc.invoke('items:getAll').catch(() => []),
         ipc.invoke('locations:getAll').catch(() => []),
+        // Für "An Charakter geben" und die Anzeige, wer was schon trägt.
+        ipc.invoke('characters:getAll').catch(() => []),
       ]);
       setItems(list || []);
       setLocations(locs || []);
+      setCharacters(figuren || []);
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
@@ -125,6 +131,30 @@ export default function ItemsTab() {
   }, [items, search, filterCategory]);
 
   const locationName = (id) => locations.find((l) => l.id === id)?.name || '';
+
+  // Wer trägt was? Beantwortet im Katalog die Frage, ohne jeden
+  // Charakterbogen einzeln aufzuschlagen.
+  const traeger = useMemo(() => traegerNachGegenstand(characters), [characters]);
+  const traegerVon = (name) => traeger.get(vergleichsName(name)) ?? [];
+
+  /**
+   * Gegenstand aushändigen. Der Katalog bleibt unverändert — er listet,
+   * was es im Abenteuer gibt, nicht wer es gerade in der Tasche hat.
+   */
+  const handleGeben = useCallback(async (figurId) => {
+    const figur = characters.find((c) => String(c.id) === String(figurId));
+    if (!figur || !draft?.name || !ipc?.invoke) return;
+    try {
+      await ipc.invoke('characters:update', {
+        id: figur.id,
+        data: { inventory: inventarErgaenzen(figur.inventory, draft.name) },
+      });
+      showToast(t('itemGiven', { item: draft.name, name: figur.name }), 'success');
+      await load();
+    } catch (err) {
+      showToast(t('errorPrefix', { message: err.message }), 'error');
+    }
+  }, [characters, draft, ipc, load, t]);
 
   return (
     <section className="tab-page items-tab">
@@ -309,6 +339,34 @@ export default function ItemsTab() {
                   placeholder={t('itemNotesPlaceholder')}
                 />
               </div>
+
+              {draft.id && characters.length > 0 && (
+                <div className="items-field">
+                  <label className="items-label" htmlFor="item-give">{t('itemGiveLabel')}</label>
+                  <div className="items-give-row">
+                    <select
+                      id="item-give"
+                      className="items-select"
+                      value=""
+                      onChange={(e) => { if (e.target.value) void handleGeben(e.target.value); }}
+                    >
+                      <option value="">{t('itemGivePick')}</option>
+                      {characters.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {traegerVon(draft.name).length > 0 && (
+                    <div className="settings-help items-carriers">
+                      {t('itemCarriers', {
+                        list: traegerVon(draft.name)
+                          .map((e) => (e.anzahl > 1 ? `${e.name} (${e.anzahl}x)` : e.name))
+                          .join(', '),
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="items-actions">
                 {draft.id && (

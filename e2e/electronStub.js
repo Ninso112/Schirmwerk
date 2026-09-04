@@ -25,7 +25,10 @@ export function installElectronStub() {
     'app:getVersion': '0.1.0',
     'characters:getAll': [
       { id: 1, name: 'Alrik Sonnenschild', profession: 'Detektiv', hp_current: 8, hp_max: 12,
-        skills: { Wissen: { Recherche: 75 } }, inventory: [] },
+        skills: { Wissen: { Recherche: 75 } },
+        inventory: ['Laterne des Hafenmeisters', 'Zwei Kupfermünzen'] },
+      { id: 9, name: 'Bela Wagemut', profession: 'Söldnerin', hp_current: 14, hp_max: 14,
+        skills: {}, inventory: [] },
     ],
     'npcs:getAll': [
       { id: 2, name: 'Bela Krämer', role: 'Händlerin', category: 'Story-NPC',
@@ -52,12 +55,23 @@ export function installElectronStub() {
         dm_notes: 'GEHEIM-SZENE: Der Hafenmeister ist der Mörder.' },
     ],
     'sessions:getAll': [
-      { id: 6, session_number: 3, date: '2026-08-01', summary: 'Der Brief tauchte auf.',
+      { id: 6, session_number: 3, date: '2026-08-01', created_at: '2026-08-01 22:00:00',
+        players_present: ['Anna', 'Bob'], summary: 'Der Brief tauchte auf.',
         cliffhanger: 'Ein Schuss fällt.' },
     ],
     'quests:getAll': [{ id: 7, title: 'Den Brief entschlüsseln', status: 'Aktiv', priority: 'Kritisch' }],
     'plotHooks:getAll': [{ id: 8, description: 'Wer bezahlt den Grauen?', resolved: 0 }],
     'diceLog:list': [],
+    // Aenderungsprotokoll fuer den Sitzungs-Entwurf. Die letzte Sitzung
+    // liegt am 2026-08-01; nur was danach kam, gehoert in den Entwurf.
+    'changelog:getAll': [
+      { id: 3, entity_type: 'npc', action: 'create', timestamp: '2026-08-20 20:00:00',
+        new_value: '{"name":"Ghul"}' },
+      { id: 2, entity_type: 'scene', action: 'update', timestamp: '2026-08-19 21:00:00',
+        new_value: '{"title":"Der Hafen bei Nacht"}' },
+      { id: 1, entity_type: 'npc', action: 'create', timestamp: '2026-07-01 20:00:00',
+        new_value: '{"name":"Uralter Zeuge"}' },
+    ],
     'campaign:list': ['default', 'Ravenna'],
     'campaign:getActive': 'Ravenna',
     'combat:load': {
@@ -130,6 +144,8 @@ export function installElectronStub() {
 
   // Vom Encounter-Baukasten angelegte Gegner mitzaehlen.
   window.__schirmwerkAngelegt = [];
+  // Aushaendigen an eine Spielfigur.
+  window.__schirmwerkCharUpdates = [];
   // Was zuletzt an die Spieler geschickt wurde.
   window.__schirmwerkHandout = null;
 
@@ -148,6 +164,10 @@ export function installElectronStub() {
         if (kanal === 'chat:abort') {
           window.__schirmwerkAbbrueche.push(arg);
           return Promise.resolve({ ok: true });
+        }
+        if (kanal === 'characters:update') {
+          window.__schirmwerkCharUpdates.push(arg);
+          return Promise.resolve(arg?.id);
         }
         if (kanal === 'npcs:create') {
           window.__schirmwerkAngelegt.push(arg);
