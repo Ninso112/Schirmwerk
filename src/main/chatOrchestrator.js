@@ -108,6 +108,14 @@ export function prepareChatRequest(payload) {
   };
 }
 
+/** Einheitlicher Fehler für einen Abbruch zwischen zwei Schritten. */
+function abbruchFehler() {
+  const err = new Error('Anfrage abgebrochen.');
+  err.name = 'AbortError';
+  err.abgebrochen = true;
+  return err;
+}
+
 /**
  * Sendet an den Renderer, sofern es ihn noch gibt. Ohne diese Prüfung
  * wirft send() auf zerstörten WebContents ("Object has been destroyed"),
@@ -156,11 +164,15 @@ async function executeSingleToolCall(tc, { sender, requestId, requestConfirmatio
  * @param {PreparedChatRequest & { sender: Electron.WebContents, requestConfirmation: Function }} params
  * @returns {Promise<{requestId: string, content: string}>}
  */
-export async function runChatLoop({ requestId, messages, tools, model, temperature, maxTokens, apiKey, apiBackend, ollamaEndpoint, sender, requestConfirmation }) {
-  const callOptions = { stream: false, apiKey, apiBackend, ollamaEndpoint };
+export async function runChatLoop({ requestId, messages, tools, model, temperature, maxTokens, apiKey, apiBackend, ollamaEndpoint, sender, requestConfirmation, signal }) {
+  const callOptions = { stream: false, apiKey, apiBackend, ollamaEndpoint, signal };
   let conversationMessages = [...messages];
 
   for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
+    // Auch zwischen zwei Werkzeug-Runden prüfen: ein Abbruch soll nicht
+    // erst nach dem nächsten vollständigen Modell-Aufruf greifen.
+    if (signal?.aborted) throw abbruchFehler();
+
     const isLastIteration = iteration >= MAX_TOOL_ITERATIONS - 1;
 
     // Non-streaming call, um tool_calls zu detektieren
@@ -176,6 +188,7 @@ export async function runChatLoop({ requestId, messages, tools, model, temperatu
       });
 
       for (const tc of result.tool_calls) {
+        if (signal?.aborted) throw abbruchFehler();
         const toolMessage = await executeSingleToolCall(tc, { sender, requestId, requestConfirmation });
         conversationMessages.push(toolMessage);
       }
@@ -189,6 +202,7 @@ export async function runChatLoop({ requestId, messages, tools, model, temperatu
         apiKey,
         apiBackend,
         ollamaEndpoint,
+        signal,
         onDelta: (delta) => { safeSend(sender, 'chat:streamChunk', { requestId, delta }); },
       },
     );

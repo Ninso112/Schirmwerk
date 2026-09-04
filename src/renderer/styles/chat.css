@@ -321,3 +321,16 @@
   border-color: rgba(var(--accent-soft-rgb), 0.45);
   background: rgba(var(--accent-rgb), 0.16);
 }
+
+/* Abbrechen steht an der Stelle des Senden-Knopfs — deshalb dieselbe
+   Groesse, aber ohne Akzentfarbe: es ist kein Vorwaertsschritt. */
+.chat-send-button--abort {
+  background: none;
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
+
+.chat-send-button--abort:hover {
+  border-color: rgb(var(--accent-rgb));
+  color: var(--color-text);
+}

@@ -5,6 +5,14 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Der Chat lässt sich abbrechen, und er wartet nicht mehr ewig.** Während
+  einer laufenden Antwort tritt ein Abbrechen-Knopf an die Stelle des
+  Senden-Knopfs; bereits gestreamter Text bleibt stehen und wird als
+  abgebrochen markiert. Dazu ein Zeitlimit von 90 Sekunden — als
+  Leerlauf-Limit, das bei jedem Textstück neu startet, damit eine lange
+  Antwort nicht abgeschnitten wird. Vorher wartete die App bei einem
+  stummen Anbieter unbegrenzt und es half nur ein Neustart. Der `signal`
+  lag bereits bis zum `fetch` durch, es fehlten nur Wachhund und Schalter
 - **Encounter-Baukasten.** Im Bestiarium lassen sich Vorlagen mit Anzahl
   zusammenstellen — „1× Anführer, 5× Handlanger" — und auf einen Schlag
   als Gegner anlegen. Mehrere Exemplare derselben Vorlage bekommen eine

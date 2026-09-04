@@ -27,7 +27,7 @@ function formatTimestamp(timestamp) {
 
 export default function ChatPanel({ collapsed, onToggle }) {
   const t = useT();
-  const { messages, loading, error, sendMessage, clearHistory } = useChat();
+  const { messages, loading, error, sendMessage, clearHistory, abort } = useChat();
   const [inputValue, setInputValue] = useState('');
   const [contextInfo, setContextInfo] = useState(null);
   const [changelogOpen, setChangelogOpen] = useState(false);
@@ -247,9 +247,23 @@ export default function ChatPanel({ collapsed, onToggle }) {
                 disabled={loading}
               />
 
-              <button className="chat-send-button" type="submit" disabled={!canSend}>
-                {t('chatSend')}
-              </button>
+              {/* Während einer laufenden Antwort tritt der Abbrechen-Knopf
+                  an die Stelle des Senden-Knopfs: senden geht ohnehin
+                  nicht, und ohne ihn liesse sich eine hängende Anfrage nur
+                  durch einen Neustart loswerden. */}
+              {loading ? (
+                <button
+                  className="chat-send-button chat-send-button--abort"
+                  type="button"
+                  onClick={() => void abort()}
+                >
+                  {t('chatAbort')}
+                </button>
+              ) : (
+                <button className="chat-send-button" type="submit" disabled={!canSend}>
+                  {t('chatSend')}
+                </button>
+              )}
             </div>
 
             {error && <div className="chat-error-banner">{t('errorPrefix', { message: error })}</div>}

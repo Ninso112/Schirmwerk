@@ -97,10 +97,19 @@ nach Namen.
 |---------------------|----------|--------------------------------------|---------------------------|
 | `chat:getContextInfo` | R → M  | `context?`                           | `ContextInfo`             |
 | `chat:sendMessage`  | R → M    | `MessagesInput`                      | `{ requestId, content }`  |
+| `chat:abort`        | R → M    | `requestId`                          | `{ ok }`                  |
 | `chat:history`      | R → M    | —                                    | `ChatMessage[]` (max. 500)|
 | `chat:clearHistory` | R → M    | —                                    | `{ ok }`                  |
 
-Events: `chat:streamChunk` (M → R, payload: `{ requestId, delta?, done?, error? }`)
+Events: `chat:streamChunk` (M → R, payload: `{ requestId, delta?, done?, error?, aborted? }`)
+
+`chat:abort` bricht eine laufende Anfrage ab; der Hauptprozess hält dafür je
+`requestId` einen `AbortController`. Zusätzlich wacht ein Zeitlimit
+(`CHAT_TIMEOUT_MS`, 90 s). Es ist ein **Leerlauf**-Limit: die Uhr wird bei
+jedem Textstück zurückgesetzt, eine lange Antwort darf also beliebig lange
+dauern, solange sie fliesst. Ein Abbruch — ob durch den Nutzer oder das
+Zeitlimit — wird nicht wiederholt; sonst wartete man nach dem Abbrechen noch
+einmal so lange.
 
 ## Tool-Bestätigungen
 

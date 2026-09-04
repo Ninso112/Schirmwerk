@@ -69,7 +69,8 @@ kann die Datenbank lesen und, nach einer Bestätigung im Dialog, auch schreiben:
 NSCs anlegen, LP ändern, Szenen-Status setzen, Sitzungsprotokolle erstellen, im
 Bestiarium suchen und Vorlagen daraus einsetzen. Jeder
 schreibende Aufruf lässt sich einzeln ablehnen. Der Verlauf gehört zur Kampagne
-und ist beim nächsten Start wieder da.
+und ist beim nächsten Start wieder da. Eine laufende Antwort lässt sich jederzeit
+abbrechen; bleibt der Anbieter stumm, bricht sie nach 90 Sekunden von selbst ab.
 
 **Undo** — Alle Änderungen laufen über ein Changelog. `Strg+Z` macht die letzte
 rückgängig, `Strg+Shift+Z` stellt sie wieder her.

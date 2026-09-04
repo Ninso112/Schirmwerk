@@ -83,12 +83,31 @@ export default function useChat(options = {}) {
   }, []);
 
   const activeRequestRef = useRef(null);
+  // Merkt sich, dass der Nutzer selbst abgebrochen hat: die Meldung soll
+  // dann ruhiger ausfallen als bei einem echten Fehler.
+  const selbstAbgebrochenRef = useRef(false);
   const unsubscribeRef = useRef(null);
   const messagesRef = useRef(messages);
 
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  /**
+   * Bricht die laufende Anfrage ab. Der Hauptprozess hält den
+   * AbortController — hier wird nur der Wunsch gemeldet.
+   */
+  const abort = useCallback(async () => {
+    const api = window?.electron?.ipc;
+    const requestId = activeRequestRef.current;
+    if (!api?.invoke || !requestId) return;
+    selbstAbgebrochenRef.current = true;
+    try {
+      await api.invoke('chat:abort', requestId);
+    } catch {
+      // Der Hauptprozess kennt die Anfrage nicht mehr — dann ist sie durch.
+    }
+  }, []);
 
   const cleanupStream = useCallback(() => {
     unsubscribeRef.current?.();
@@ -123,6 +142,7 @@ export default function useChat(options = {}) {
       const requestId = assistantMsg.id;
 
       activeRequestRef.current = requestId;
+      selbstAbgebrochenRef.current = false;
 
       setMessages((prev) => [...prev, userMsg, assistantMsg]);
 
@@ -174,18 +194,30 @@ export default function useChat(options = {}) {
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unbekannter Fehler beim Senden.';
+        const selbst = selbstAbgebrochenRef.current;
         // Erst Stream-Listener abbestellen, dann State updaten.
         // Damit kommen keine verwaisten chat:streamChunk-Events mehr an,
         // die eine bereits entfernte assistantMsg referenzieren.
         cleanupStream();
+        setLoading(false);
+
+        if (selbst) {
+          // Selbst abgebrochen: kein Fehlerbanner. Bereits gestreamter
+          // Text bleibt stehen — er war ja richtig, nur unvollständig.
+          setError('');
+          setMessages((prev) => prev
+            .filter((m) => m.id !== assistantMsg.id || m.content.trim().length > 0)
+            .map((m) => (m.id === assistantMsg.id ? { ...m, content: `${m.content}\n\n*[abgebrochen]*` } : m)));
+          return;
+        }
+
         setError(message);
         setMessages((prev) => [...prev.filter((m) => m.id !== assistantMsg.id), createMessage('error', message)]);
-        setLoading(false);
       }
     },
     [cleanupStream, loading, options.maxTokens, options.model, options.temperature, options.tools],
   );
 
-  return { messages, loading, error, sendMessage, clearHistory };
+  return { messages, loading, error, sendMessage, clearHistory, abort };
 }
 

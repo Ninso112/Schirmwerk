@@ -124,6 +124,10 @@ export function installElectronStub() {
     };
   };
 
+  // Eine Chat-Anfrage, die nie antwortet — der Fall, fuer den es den
+  // Abbrechen-Knopf gibt.
+  window.__schirmwerkAbbrueche = [];
+
   // Vom Encounter-Baukasten angelegte Gegner mitzaehlen.
   window.__schirmwerkAngelegt = [];
   // Was zuletzt an die Spieler geschickt wurde.
@@ -140,6 +144,11 @@ export function installElectronStub() {
       invoke: (kanal, arg) => {
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
         if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
+        if (kanal === 'chat:sendMessage') return new Promise(() => {});
+        if (kanal === 'chat:abort') {
+          window.__schirmwerkAbbrueche.push(arg);
+          return Promise.resolve({ ok: true });
+        }
         if (kanal === 'npcs:create') {
           window.__schirmwerkAngelegt.push(arg);
           return Promise.resolve(1000 + window.__schirmwerkAngelegt.length);

@@ -114,7 +114,63 @@ function isRetryableStatus(status) {
   return status === 429 || (status >= 500 && status <= 599);
 }
 
+/**
+ * Standard-Zeitlimit einer Anfrage in Millisekunden.
+ *
+ * Es ist ein LEERLAUF-Limit, kein Gesamtlimit: die Uhr wird bei jedem
+ * Textstück neu gestartet. Eine lange Antwort darf beliebig lange
+ * dauern, solange sie fliesst — nur Stillstand bricht ab. Ein Gesamt-
+ * limit würde genau die ausführlichen Antworten abschneiden, für die
+ * man das Modell benutzt.
+ */
+export const CHAT_TIMEOUT_MS = 90_000;
+
+/**
+ * Verbindet das Abbruch-Signal des Aufrufers mit einem Wachhund.
+ *
+ * Ohne das wartete die App unbegrenzt, wenn der Anbieter nicht
+ * antwortete — es half nur ein Neustart.
+ */
+function mitZeitlimit(externesSignal, ms) {
+  const controller = new AbortController();
+  let timer = null;
+  let abgelaufen = false;
+
+  const beiExternemAbbruch = () => controller.abort();
+
+  const neuStarten = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { abgelaufen = true; controller.abort(); }, ms);
+  };
+
+  if (externesSignal) {
+    if (externesSignal.aborted) controller.abort();
+    else externesSignal.addEventListener('abort', beiExternemAbbruch, { once: true });
+  }
+  neuStarten();
+
+  return {
+    signal: controller.signal,
+    neuStarten,
+    istAbgelaufen: () => abgelaufen,
+    aufraeumen: () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      externesSignal?.removeEventListener?.('abort', beiExternemAbbruch);
+    },
+  };
+}
+
+/** Erkennt einen Abbruch — egal ob durch den Nutzer oder den Wachhund. */
+export function istAbbruch(err) {
+  return err?.name === 'AbortError' || err?.code === 20 || err?.abgebrochen === true;
+}
+
 function isRetryableError(err) {
+  // Ein Abbruch ist eine Entscheidung, kein Ausfall: weder der Wunsch des
+  // Nutzers noch eine Zeitüberschreitung darf zu einem neuen Versuch
+  // führen. Sonst wartete man nach einem "Abbrechen" noch dreimal so lang.
+  if (istAbbruch(err)) return false;
   // Ein abgebrochener Stream, der schon Text ausgeliefert hat, darf nicht
   // wiederholt werden — der Nutzer sähe den Anfang sonst doppelt.
   if (err?.noRetry) return false;
@@ -350,21 +406,66 @@ export async function sendChatMessage(
   // passiert ist, darf weder ein Retry noch der Non-Streaming-Fallback den
   // Text erneut von vorne liefern.
   let deltaDelivered = false;
+
+  const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : CHAT_TIMEOUT_MS;
+  // Der Wachhund gehört zum einzelnen Versuch, nicht zum ganzen Aufruf:
+  // ein Retry bekommt ein frisches Zeitfenster.
+  let wachhund = null;
+
   const trackedOnDelta = onDelta
-    ? (delta) => { deltaDelivered = true; onDelta(delta); }
+    ? (delta) => {
+      deltaDelivered = true;
+      // Es fliesst — die Uhr auf null.
+      wachhund?.neuStarten();
+      onDelta(delta);
+    }
     : null;
+
+  /**
+   * Übersetzt einen Abbruch in eine Meldung, mit der der Nutzer etwas
+   * anfangen kann. Ein nacktes "AbortError" sagt niemandem, ob er selbst
+   * abgebrochen hat oder der Anbieter nicht antwortete.
+   */
+  const alsAbbruchFehler = (err) => {
+    if (!istAbbruch(err)) return err;
+    const abgelaufen = wachhund?.istAbgelaufen();
+    const fehler = new Error(abgelaufen
+      ? `Keine Antwort seit ${Math.round(timeoutMs / 1000)} Sekunden — Anfrage abgebrochen.`
+      : 'Anfrage abgebrochen.');
+    fehler.name = 'AbortError';
+    fehler.abgebrochen = true;
+    fehler.zeitueberschreitung = Boolean(abgelaufen);
+    return fehler;
+  };
+
+  const mitWachhund = async (arbeit) => {
+    wachhund = mitZeitlimit(options.signal, timeoutMs);
+    try {
+      return await arbeit(wachhund.signal);
+    } finally {
+      wachhund.aufraeumen();
+    }
+  };
 
   const executor = async () => {
     if (tryStreaming && trackedOnDelta) {
       try {
-        return await sendStreaming({ apiKey, body, onDelta: trackedOnDelta, signal: options.signal, apiBackend, ollamaEndpoint });
+        return await mitWachhund((signal) => sendStreaming({
+          apiKey, body, onDelta: trackedOnDelta, signal, apiBackend, ollamaEndpoint,
+        }));
       } catch (err) {
         if (deltaDelivered && err && typeof err === 'object') err.noRetry = true;
-        throw err;
+        throw alsAbbruchFehler(err);
       }
     }
 
-    return await sendNonStreaming({ apiKey, body, signal: options.signal, apiBackend, ollamaEndpoint });
+    try {
+      return await mitWachhund((signal) => sendNonStreaming({
+        apiKey, body, signal, apiBackend, ollamaEndpoint,
+      }));
+    } catch (err) {
+      throw alsAbbruchFehler(err);
+    }
   };
 
   try {
@@ -372,7 +473,15 @@ export async function sendChatMessage(
   } catch (err) {
     if (tryStreaming && onDelta && !deltaDelivered && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
       return await sendWithRetry(
-        async () => await sendNonStreaming({ apiKey, body, signal: options.signal, apiBackend, ollamaEndpoint }),
+        async () => {
+          try {
+            return await mitWachhund((signal) => sendNonStreaming({
+              apiKey, body, signal, apiBackend, ollamaEndpoint,
+            }));
+          } catch (e) {
+            throw alsAbbruchFehler(e);
+          }
+        },
         { maxRetries, baseDelayMs },
       );
     }

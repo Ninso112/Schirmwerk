@@ -550,8 +550,20 @@ function registerIpcHandlers() {
     return { ok: true };
   });
 
+  // Laufende Anfragen, damit der Renderer sie abbrechen kann.
+  const laufendeAnfragen = new Map();
+
+  ipcMain.handle('chat:abort', (_e, requestId) => {
+    const controller = laufendeAnfragen.get(requestId);
+    if (!controller) return { ok: false };
+    controller.abort();
+    return { ok: true };
+  });
+
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
     const prepared = prepareChatRequest(payload);
+    const controller = new AbortController();
+    laufendeAnfragen.set(prepared.requestId, controller);
 
     // Verlauf hier schreiben, nicht im Renderer: so landet er auch dann in
     // der Datenbank, wenn das Fenster während der Antwort geschlossen wird.
@@ -566,6 +578,7 @@ function registerIpcHandlers() {
         ...prepared,
         sender: event.sender,
         requestConfirmation,
+        signal: controller.signal,
       });
       try { appendChatMessage('assistant', ergebnis?.content); }
       catch (err) { swallowError(err, 'chat:persistAssistant'); }
@@ -573,9 +586,18 @@ function registerIpcHandlers() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!event.sender.isDestroyed()) {
-        event.sender.send('chat:streamChunk', { requestId: prepared.requestId, error: message, done: true });
+        event.sender.send('chat:streamChunk', {
+          requestId: prepared.requestId,
+          error: message,
+          // Ein Abbruch ist kein Ausfall — der Renderer soll ihn ruhiger
+          // darstellen als einen echten Fehler.
+          aborted: Boolean(err?.abgebrochen),
+          done: true,
+        });
       }
       throw err;
+    } finally {
+      laufendeAnfragen.delete(prepared.requestId);
     }
   });
 }
