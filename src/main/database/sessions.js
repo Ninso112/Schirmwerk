@@ -1,6 +1,9 @@
 import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
-const SESSION_JSON_FIELDS = ['players_present', 'linked_scene_ids', 'chat_history'];
+// chat_history wurde hier serialisiert, obwohl nie etwas hineingeschrieben
+// wird — der KI-Verlauf liegt in chat_messages. Jedes Lesen und Schreiben
+// einer Sitzung parste damit ein leeres Array für nichts.
+const SESSION_JSON_FIELDS = ['players_present', 'linked_scene_ids'];
 
 export function getAllSessions() {
   // Ohne ORDER BY liefert SQLite die Zeilen in undefinierter Reihenfolge.

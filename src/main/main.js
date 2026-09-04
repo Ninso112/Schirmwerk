@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { sendChatMessage, getOllamaModels } from './api.js';
 import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
-import { getContextInfo, initSystemPrompt } from './systemPrompt.js';
+import { initSystemPrompt } from './systemPrompt.js';
 import {
   initDatabase,
   closeDatabase,
@@ -36,7 +36,6 @@ import {
   listTemplates,
   listFacets,
   getBestiaryPath,
-  getTemplate,
   createTemplate,
   updateTemplate,
   deleteTemplate,
@@ -247,10 +246,6 @@ function registerIpcHandlers() {
     return await getOllamaModels(ep);
   });
 
-  ipcMain.handle('chat:getContextInfo', (_event, context) => {
-    return getContextInfo(context || {});
-  });
-
   // Datei-Dialoge
   ipcMain.handle('dialog:openFile', async (_e, options = {}) => {
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -376,10 +371,6 @@ function registerIpcHandlers() {
   ipcMain.handle('backups:list', async (_e, name) => {
     try { return await listBackups(name); } catch (err) { swallowError(err, 'backups:list'); return []; }
   });
-  ipcMain.handle('backups:prune', async (_e, name, keep) => {
-    try { return { ok: true, removed: await pruneBackups(name, keep) }; }
-    catch (err) { return { ok: false, error: err.message }; }
-  });
   ipcMain.handle('backups:restore', async (_e, { name, path: backupPath }) => {
     try {
       // Die Datenbank muss zu sein, bevor die Datei ersetzt wird: unter WAL
@@ -420,7 +411,6 @@ function registerIpcHandlers() {
   // eine feste Liste — eigene Settings, Gattungen und Schlagworte sollen
   // möglich sein, ohne dass jemand Code anfasst.
   ipcMain.handle('bestiary:facets', () => listFacets());
-  ipcMain.handle('bestiary:get', (_e, id) => getTemplate(id));
   ipcMain.handle('bestiary:create', (_e, daten) => createTemplate(daten));
   ipcMain.handle('bestiary:update', (_e, { id, data }) => updateTemplate(id, data));
   ipcMain.handle('bestiary:delete', (_e, id) => deleteTemplate(id));

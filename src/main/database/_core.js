@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS locations (
   atmosphere TEXT DEFAULT '',
   type TEXT DEFAULT 'Ort',
   parent_location_id INTEGER,
+  -- Ungenutzt. Der Pfad zum Kartenbild liegt in campaign_meta unter
+  -- 'mapImagePath' — er gilt für die Kampagne, nicht je Ort.
   map_image_path TEXT DEFAULT '',
   marker_x REAL,
   marker_y REAL,
@@ -114,6 +116,10 @@ CREATE TABLE IF NOT EXISTS sessions (
   decisions TEXT DEFAULT '',
   cliffhanger TEXT DEFAULT '',
   linked_scene_ids TEXT DEFAULT '[]',
+  -- Ungenutzt. Der KI-Verlauf liegt in chat_messages, weil er zur
+  -- Kampagne gehört und nicht zu einer einzelnen Sitzung. Die Spalte
+  -- bleibt stehen: sie kostet nichts, und eine Migration auf
+  -- bestehenden Kampagnendaten wäre für nichts ein Risiko.
   chat_history TEXT DEFAULT '[]',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))

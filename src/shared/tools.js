@@ -259,12 +259,13 @@ export const TOOLS = [
     type: 'function',
     function: {
       name: 'remove_from_inventory',
-      description: 'Entfernt einen Gegenstand aus dem Inventar eines Charakters.',
+      description: 'Entfernt EIN Exemplar eines Gegenstands aus dem Inventar eines Charakters. '
+        + 'Bei mehreren gleichen bleibt der Rest liegen.',
       parameters: {
         type: 'object',
         properties: {
           character: { type: 'string', description: 'Name des Charakters' },
-          item: { type: 'string', description: 'Name des Gegenstands (oder Teilstring)' },
+          item: { type: 'string', description: 'Name des Gegenstands; ein exakter Treffer geht einem Teilstring vor' },
         },
         required: ['character', 'item'],
       },

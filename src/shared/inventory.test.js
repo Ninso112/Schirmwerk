@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  vergleichsName, findeImKatalog, inventarErgaenzen, traegerNachGegenstand,
+  vergleichsName, findeImKatalog, inventarErgaenzen, inventarEntfernen, traegerNachGegenstand,
 } from './inventory.js';
 
 const katalog = [
@@ -91,5 +91,53 @@ describe('traegerNachGegenstand', () => {
     expect(traegerNachGegenstand([{ name: 'X' }]).size).toBe(0);
     expect(traegerNachGegenstand([{ name: 'X', inventory: 'kaputt' }]).size).toBe(0);
     expect(traegerNachGegenstand(null).size).toBe(0);
+  });
+});
+
+describe('inventarEntfernen', () => {
+  it('nimmt genau ein Exemplar weg', () => {
+    // Der eigentliche Fehler: vorher fielen alle drei auf einmal weg.
+    const { inventar, entfernt } = inventarEntfernen(['Dolch', 'Dolch', 'Dolch'], 'Dolch');
+    expect(inventar).toEqual(['Dolch', 'Dolch']);
+    expect(entfernt).toBe('Dolch');
+  });
+
+  it('bevorzugt den exakten Treffer vor dem Teiltreffer', () => {
+    // "Dolch" meint den Dolch, nicht den Dolch des Verräters — auch
+    // wenn der Teilstring auf beide passt.
+    const { inventar, entfernt } = inventarEntfernen(
+      ['Dolch des Verräters', 'Dolch'], 'Dolch',
+    );
+    expect(entfernt).toBe('Dolch');
+    expect(inventar).toEqual(['Dolch des Verräters']);
+  });
+
+  it('fällt auf den Teiltreffer zurück, wenn es keinen exakten gibt', () => {
+    const { inventar, entfernt } = inventarEntfernen(['Dolch des Verräters', 'Seil'], 'verräter');
+    expect(entfernt).toBe('Dolch des Verräters');
+    expect(inventar).toEqual(['Seil']);
+  });
+
+  it('nimmt beim Teiltreffer nur den ersten', () => {
+    const { inventar } = inventarEntfernen(
+      ['Roter Trank', 'Blauer Trank', 'Grüner Trank'], 'trank',
+    );
+    expect(inventar).toEqual(['Blauer Trank', 'Grüner Trank']);
+  });
+
+  it('ignoriert Schreibweise und Leerzeichen', () => {
+    expect(inventarEntfernen(['Laterne des Hafenmeisters'], '  laterne   DES hafenmeisters ').entfernt)
+      .toBe('Laterne des Hafenmeisters');
+  });
+
+  it('meldet, wenn nichts passt', () => {
+    const { inventar, entfernt } = inventarEntfernen(['Seil'], 'Schwert');
+    expect(entfernt).toBeNull();
+    expect(inventar).toEqual(['Seil']);
+  });
+
+  it('verkraftet Unfug', () => {
+    expect(inventarEntfernen(null, 'Seil')).toEqual({ inventar: [], entfernt: null });
+    expect(inventarEntfernen(['Seil'], '  ')).toEqual({ inventar: ['Seil'], entfernt: null });
   });
 });

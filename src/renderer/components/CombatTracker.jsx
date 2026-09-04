@@ -6,7 +6,12 @@ import { computeInitiativeBonus } from '../utils/combat.js';
 import '../styles/combat.css';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
-const STATUS_ICONS = { Vergiftet: '☠️', Betäubt: '💫', Blutend: '🩸', Verlangsamt: '🐢', Geblendet: '👁️' };
+// Typografische Zeichen statt Emoji — wie im Rest der Oberflaeche.
+// Sie skalieren mit der Schrift und sehen auf jedem System gleich aus.
+const STATUS_ICONS = {
+  Vergiftet: '†', Betäubt: '∗', Blutend: '•', Verlangsamt: '≡', Geblendet: '◌',
+};
+const BUFF_STANDARD_ICON = '◆';
 const STATUS_DESCRIPTIONS = {
   Vergiftet: 'Erleidet zu Beginn jedes Zuges 1W4 Schaden (Stacks erhöhen den Schaden).',
   Betäubt: 'Kann eine Aktion nicht ausführen, wenn nicht bestätigt (SG Würfelwurf).',
@@ -61,7 +66,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const [showBuffEditor, setShowBuffEditor] = useState(false);
   const [newBuffName, setNewBuffName] = useState('');
   const [newBuffDesc, setNewBuffDesc] = useState('');
-  const [newBuffIcon, setNewBuffIcon] = useState('⚡');
+  const [newBuffIcon, setNewBuffIcon] = useState(BUFF_STANDARD_ICON);
 
   useEffect(() => {
     try {
@@ -70,16 +75,16 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   }, [customBuffs]);
 
   const allBuffs = [...STATUS_EFFECTS, ...customBuffs.map((b) => b.name)];
-  const allIcons = { ...STATUS_ICONS, ...Object.fromEntries(customBuffs.map((b) => [b.name, b.icon || '⚡'])) };
+  const allIcons = { ...STATUS_ICONS, ...Object.fromEntries(customBuffs.map((b) => [b.name, b.icon || BUFF_STANDARD_ICON])) };
   const allDescriptions = { ...STATUS_DESCRIPTIONS, ...Object.fromEntries(customBuffs.map((b) => [b.name, b.description || ''])) };
 
   const addCustomBuff = useCallback(() => {
     const name = newBuffName.trim();
     if (!name) return;
-    setCustomBuffs((prev) => [...prev, { name, description: newBuffDesc.trim(), icon: newBuffIcon.trim() || '⚡' }]);
+    setCustomBuffs((prev) => [...prev, { name, description: newBuffDesc.trim(), icon: newBuffIcon.trim() || BUFF_STANDARD_ICON }]);
     setNewBuffName('');
     setNewBuffDesc('');
-    setNewBuffIcon('⚡');
+    setNewBuffIcon(BUFF_STANDARD_ICON);
     setShowBuffEditor(false);
   }, [newBuffName, newBuffDesc, newBuffIcon]);
 
@@ -320,7 +325,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                     className={`combat-selector-item ${participants.find(p => p.id === npc.id && !p.isPlayer) ? 'is-selected' : ''}`}
                     onClick={() => participants.find(p => p.id === npc.id && !p.isPlayer) ? removeParticipant(`false-${npc.id}`) : addParticipant(npc, false)}
                   >
-                    ⚔️ {npc.name} (LP {npc.hp_current}/{npc.hp_max})
+                    {npc.name} (LP {npc.hp_current}/{npc.hp_max})
                   </button>
                 ))}
                 {npcs.length === 0 && <div className="combat-empty">{t('combatNoNpcs')}</div>}
@@ -374,8 +379,8 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                       <div className="combat-participant-header">
                         <div className="combat-participant-name">
                           {isActive && <span className="combat-active-arrow">▶ </span>}
-                          {p.isPlayer ? '👤' : '⚔️'} {p.name}
-                          {p.hp_current <= 0 && <span className="combat-dead-badge"> ☠️ KO</span>}
+                          {p.name}
+                          {p.hp_current <= 0 && <span className="combat-dead-badge">{t('combatKO')}</span>}
                         </div>
                         <div className="combat-participant-init">Ini: {p.initiative}</div>
                       </div>
@@ -418,7 +423,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                               onClick={() => toggleStatus(key, effect)}
                               title={title}
                             >
-                              {allIcons[effect] || '⚡'}
+                              {allIcons[effect] || BUFF_STANDARD_ICON}
                               {stackNum > 1 && <span className="combat-status-stack">{stackNum}</span>}
                             </button>
                           );

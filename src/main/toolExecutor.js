@@ -12,6 +12,7 @@ import {
 } from './database.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
+import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
 
 // Felder, die das LLM per update_npc ändern darf. Bewusst ohne id,
@@ -279,7 +280,10 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'add_to_inventory': {
         const char = findCharacterByName(toolArgs.character);
         if (!char) return `Charakter "${toolArgs.character}" nicht gefunden.`;
-        const inventory = [...(char.inventory || []), toolArgs.item];
+        const inventory = inventarErgaenzen(char.inventory, toolArgs.item);
+        if (inventory.length === (char.inventory?.length ?? 0)) {
+          return toolError('add_to_inventory', 'INVALID_ARGS', 'Kein Gegenstand angegeben.');
+        }
         updateCharacter(char.id, { inventory });
         return `"${toolArgs.item}" zu ${char.name}s Inventar hinzugefügt.`;
       }
@@ -287,11 +291,15 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'remove_from_inventory': {
         const char = findCharacterByName(toolArgs.character);
         if (!char) return `Charakter "${toolArgs.character}" nicht gefunden.`;
-        const before = char.inventory || [];
-        const after = before.filter(i => !i.toLowerCase().includes(toolArgs.item.toLowerCase()));
-        if (before.length === after.length) return `"${toolArgs.item}" nicht in ${char.name}s Inventar gefunden.`;
+        // Genau ein Exemplar. Vorher filterte ein Teilstring über die
+        // ganze Liste: "Dolch" löschte alle drei Dolche mitsamt dem
+        // "Dolch des Verräters".
+        const { inventar: after, entfernt } = inventarEntfernen(char.inventory, toolArgs.item);
+        if (!entfernt) return `"${toolArgs.item}" nicht in ${char.name}s Inventar gefunden.`;
         updateCharacter(char.id, { inventory: after });
-        return `"${toolArgs.item}" aus ${char.name}s Inventar entfernt.`;
+        // Den tatsächlich entfernten Eintrag nennen, nicht den Suchbegriff:
+        // bei einem Teiltreffer sind das zwei verschiedene Dinge.
+        return `"${entfernt}" aus ${char.name}s Inventar entfernt.`;
       }
 
       case 'create_npc': {

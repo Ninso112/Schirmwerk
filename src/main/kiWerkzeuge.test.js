@@ -4,17 +4,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Attrappe der Datenbank. Geprüft
 // wird, was das LLM tatsächlich auslöst — nicht, ob SQLite funktioniert.
 const mocks = vi.hoisted(() => ({
-  vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [], letzterFilter: null,
+  vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [],
+  figuren: [], charUpdates: [], letzterFilter: null,
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
 
 vi.mock('./database.js', () => ({
-  getDb: () => { throw new Error('nicht benötigt'); },
+  // findCharacterByName greift direkt auf die DB zu, nicht über
+  // getAllCharacters — die Attrappe muss diese eine Abfrage bedienen.
+  getDb: () => ({
+    prepare: () => ({
+      get: (name) => {
+        const figur = mocks.figuren.find(
+          (f) => String(f.name).toLowerCase() === String(name).toLowerCase(),
+        );
+        return figur ? { ...figur, inventory: JSON.stringify(figur.inventory ?? []) } : undefined;
+      },
+    }),
+  }),
   appendDiceLog: () => {},
-  getAllCharacters: () => [],
+  getAllCharacters: () => mocks.figuren,
   createCharacter: () => 1,
-  updateCharacter: () => {},
+  updateCharacter: (id, data) => { mocks.charUpdates.push({ id, data }); },
   getAllNpcs: () => [],
   createNpc: (daten) => { mocks.angelegteNpcs.push(daten); return mocks.angelegteNpcs.length; },
   updateNpc: () => {},
@@ -188,5 +200,56 @@ describe('create_item', () => {
     expect(WRITE_TOOLS.has('create_item')).toBe(true);
     expect(getToolHumanDescription('create_item', { name: 'Laterne', quantity: 3 }))
       .toContain('3x');
+  });
+});
+
+describe('remove_from_inventory', () => {
+  beforeEach(() => {
+    mocks.figuren = [{ id: 1, name: 'Alrik', inventory: ['Dolch', 'Dolch', 'Dolch des Verräters', 'Seil'] }];
+    mocks.charUpdates = [];
+  });
+
+  it('entfernt genau ein Exemplar', () => {
+    // Vorher filterte ein Teilstring über die ganze Liste: aus diesem
+    // Inventar verschwanden beide Dolche UND der Dolch des Verräters.
+    executeTool('remove_from_inventory', { character: 'Alrik', item: 'Dolch' });
+    expect(mocks.charUpdates[0].data.inventory)
+      .toEqual(['Dolch', 'Dolch des Verräters', 'Seil']);
+  });
+
+  it('nennt den tatsächlich entfernten Eintrag', () => {
+    const text = executeTool('remove_from_inventory', { character: 'Alrik', item: 'verräter' });
+    expect(text).toContain('Dolch des Verräters');
+    expect(mocks.charUpdates[0].data.inventory).toEqual(['Dolch', 'Dolch', 'Seil']);
+  });
+
+  it('meldet, wenn nichts passt, und ändert nichts', () => {
+    const text = executeTool('remove_from_inventory', { character: 'Alrik', item: 'Schwert' });
+    expect(text).toMatch(/nicht in/);
+    expect(mocks.charUpdates).toHaveLength(0);
+  });
+
+  it('meldet einen unbekannten Charakter', () => {
+    expect(executeTool('remove_from_inventory', { character: 'Niemand', item: 'Dolch' }))
+      .toMatch(/nicht gefunden/);
+  });
+});
+
+describe('add_to_inventory', () => {
+  beforeEach(() => {
+    mocks.figuren = [{ id: 1, name: 'Alrik', inventory: ['Seil'] }];
+    mocks.charUpdates = [];
+  });
+
+  it('hängt hinten an', () => {
+    executeTool('add_to_inventory', { character: 'Alrik', item: 'Laterne' });
+    expect(mocks.charUpdates[0].data.inventory).toEqual(['Seil', 'Laterne']);
+  });
+
+  it('weist einen leeren Gegenstand ab', () => {
+    // Sonst entstünde eine unsichtbare Zeile im Charakterbogen.
+    expect(executeTool('add_to_inventory', { character: 'Alrik', item: '  ' }))
+      .toMatch(/INVALID_ARGS/);
+    expect(mocks.charUpdates).toHaveLength(0);
   });
 });

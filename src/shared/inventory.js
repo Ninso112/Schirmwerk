@@ -46,6 +46,37 @@ export function inventarErgaenzen(inventar, name) {
 }
 
 /**
+ * Entfernt EIN Exemplar aus einem Inventar.
+ *
+ * Vorher filterte das Werkzeug per Teilstring über die ganze Liste:
+ * "Dolch" löschte alle drei Dolche und zusätzlich den "Dolch des
+ * Verräters". Jetzt gilt die Reihenfolge exakt vor Teiltreffer, und es
+ * fällt genau ein Eintrag weg.
+ *
+ * @param {unknown} inventar
+ * @param {string} name
+ * @returns {{inventar: string[], entfernt: string|null}}
+ */
+export function inventarEntfernen(inventar, name) {
+  const liste = Array.isArray(inventar) ? inventar.filter((e) => typeof e === 'string') : [];
+  const gesucht = vergleichsName(name);
+  if (!gesucht) return { inventar: liste, entfernt: null };
+
+  // Erst der exakte Treffer: wer "Dolch" sagt, meint den Dolch und nicht
+  // den "Dolch des Verräters", auch wenn beide passen würden.
+  let index = liste.findIndex((e) => vergleichsName(e) === gesucht);
+  if (index === -1) {
+    index = liste.findIndex((e) => vergleichsName(e).includes(gesucht));
+  }
+  if (index === -1) return { inventar: liste, entfernt: null };
+
+  return {
+    inventar: [...liste.slice(0, index), ...liste.slice(index + 1)],
+    entfernt: liste[index],
+  };
+}
+
+/**
  * Zählt, wie oft jeder Katalog-Gegenstand insgesamt in den Inventaren
  * der Gruppe steckt. Beantwortet im Katalog die Frage "wer hat das
  * eigentlich?", ohne jeden Bogen einzeln aufzuschlagen.
