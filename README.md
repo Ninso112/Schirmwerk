@@ -41,7 +41,8 @@ Wurf landet im Log.
 Es wird beim Auswählen auf Porträtgröße verkleinert und liegt danach *in* der
 Kampagne, nicht als Verweis auf eine Datei irgendwo: kopierst du die Kampagne,
 kommen die Bilder mit. Setzt du eine Vorlage aus dem Bestiarium als Gegner ein,
-erbt er ihr Porträt.
+erbt er ihr Porträt. Unter *Einstellungen → Darstellung* lässt sich einschalten,
+dass die Spieleransicht die Bilder der Kämpfenden mitzeigt — standardmäßig aus.
 
 **Bestiarium** — Gegner-Vorlagen, die für alle Abenteuer gelten. Sechs Merkmale
 ordnen eine Vorlage ein: Setting (Fantasy, Endzeit, …), Gattung (Mensch, Ork,

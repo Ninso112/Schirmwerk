@@ -32,6 +32,10 @@ const DEFAULT_SETTINGS = {
     palette: 'standard',
     fontSize: 13,
     backupIntervalMinutes: 30,  // 0 = Auto-Backup deaktiviert
+    // Porträts im Spieler-Fenster. Bewusst standardmässig aus: was die
+    // Gruppe zu sehen bekommt, soll eine bewusste Entscheidung sein und
+    // nicht daraus folgen, dass jemand ein Bild hinterlegt hat.
+    playerPortraits: false,
     hotkeys: {
       tabPrefix: 'Digit',  // Ctrl+1..N für Tab-Wechsel
       search: 'KeyF',     // Ctrl+F für Volltextsuche
@@ -92,6 +96,7 @@ function normalizeSettings(raw) {
     palette: typeof ui.palette === 'string' ? ui.palette : next.ui.palette,
     fontSize: normalizeNumber(ui.fontSize, next.ui.fontSize, { min: 11, max: 18 }),
     backupIntervalMinutes: normalizeNumber(ui.backupIntervalMinutes, next.ui.backupIntervalMinutes, { min: 0, max: 1440 }),
+    playerPortraits: typeof ui.playerPortraits === 'boolean' ? ui.playerPortraits : next.ui.playerPortraits,
     hotkeys: { ...next.ui.hotkeys, ...rawHotkeys },
   };
 
@@ -292,7 +297,19 @@ export async function saveSettings(next) {
   // Alles außerhalb von api.* unverändert übernehmen
   const systemPrompt = typeof input.systemPrompt === 'string' ? input.systemPrompt : (cachedSettings.systemPrompt || '');
   const useCustomPrompt = input.useCustomPrompt !== undefined ? Boolean(input.useCustomPrompt) : (cachedSettings.useCustomPrompt || false);
-  const ui = input.ui && typeof input.ui === 'object' ? input.ui : (cachedSettings.ui || { theme: 'system', fontSize: 13 });
+  // ui wird ZUSAMMENGEFÜHRT, nicht ersetzt. Vorher übernahm ein Aufruf
+  // mit nur einem Teilfeld das ganze Objekt: wer { ui: { theme } } sendete,
+  // löschte damit hotkeys, backupIntervalMinutes und playerPortraits.
+  // Der Einstellungs-Dialog schickt zwar immer alles, aber darauf darf
+  // sich die Funktion nicht verlassen — genau daran ist mir beim Testen
+  // eine echte Konfiguration kaputtgegangen.
+  const bisherigesUi = cachedSettings.ui || {};
+  const eingehendesUi = input.ui && typeof input.ui === 'object' ? input.ui : {};
+  const ui = {
+    ...bisherigesUi,
+    ...eingehendesUi,
+    hotkeys: { ...(bisherigesUi.hotkeys || {}), ...(eingehendesUi.hotkeys || {}) },
+  };
 
   cachedApiKey = apiKey;
   cachedSettings = {

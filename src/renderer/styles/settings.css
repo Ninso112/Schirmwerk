@@ -428,3 +428,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Kontrollkaestchen mit Beschriftung in einer Zeile. */
+.settings-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+}

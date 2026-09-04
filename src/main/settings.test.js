@@ -116,3 +116,58 @@ describe('settings – zuletzt geöffnete Kampagne', () => {
     expect(getPublicSettings().lastCampaign).toBe('default');
   });
 });
+
+describe('settings – ui wird zusammengeführt, nicht ersetzt', () => {
+  beforeEach(async () => {
+    await fs.rm(tmpRoot, { recursive: true, force: true });
+    await fs.mkdir(tmpRoot, { recursive: true });
+    await loadSettings();
+  });
+
+  it('behält nicht mitgeschickte UI-Felder', async () => {
+    // Ein Aufruf mit nur einem Teilfeld übernahm vorher das ganze
+    // Objekt und löschte damit alles andere. Beim Testen einer neuen
+    // Funktion hat mir das eine echte Konfiguration zerlegt.
+    await saveSettings({
+      ui: { theme: 'light', palette: 'gruvbox', fontSize: 15,
+        backupIntervalMinutes: 5, playerPortraits: true,
+        hotkeys: { search: 'KeyG', combat: 'KeyJ' } },
+    });
+
+    await saveSettings({ ui: { theme: 'dark' } });
+
+    const { ui } = getPublicSettings();
+    expect(ui.theme).toBe('dark');
+    expect(ui.palette).toBe('gruvbox');
+    expect(ui.fontSize).toBe(15);
+    expect(ui.backupIntervalMinutes).toBe(5);
+    expect(ui.playerPortraits).toBe(true);
+    expect(ui.hotkeys.search).toBe('KeyG');
+  });
+
+  it('führt auch die Hotkeys einzeln zusammen', async () => {
+    await saveSettings({ ui: { hotkeys: { search: 'KeyG', combat: 'KeyJ' } } });
+    await saveSettings({ ui: { hotkeys: { search: 'KeyH' } } });
+
+    const { hotkeys } = getPublicSettings().ui;
+    expect(hotkeys.search).toBe('KeyH');
+    expect(hotkeys.combat).toBe('KeyJ');
+    // Nie gesetzte bleiben auf dem Standard.
+    expect(hotkeys.undo).toBe('KeyZ');
+  });
+
+  it('lässt ui unangetastet, wenn gar keines mitkommt', async () => {
+    await saveSettings({ ui: { palette: 'nord', playerPortraits: true } });
+    await saveSettings({ api: { model: 'anthropic/claude-sonnet-4-6' } });
+
+    expect(getPublicSettings().ui.palette).toBe('nord');
+    expect(getPublicSettings().ui.playerPortraits).toBe(true);
+  });
+
+  it('überlebt einen Neustart', async () => {
+    await saveSettings({ ui: { palette: 'dracula', playerPortraits: true } });
+    await loadSettings();
+    expect(getPublicSettings().ui.palette).toBe('dracula');
+    expect(getPublicSettings().ui.playerPortraits).toBe(true);
+  });
+});

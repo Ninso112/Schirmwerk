@@ -467,6 +467,19 @@ function registerIpcHandlers() {
   });
 
   // Aus einer Vorlage entsteht ein Gegner — das Bild soll mitkommen.
+  // Mehrere auf einmal: die Spieleransicht fragt im Sekundentakt und
+  // hätte sonst je Kampfteilnehmer einen eigenen Aufruf.
+  ipcMain.handle('portrait:getMany', (_e, eintraege) => {
+    const ergebnis = {};
+    for (const { type, id } of Array.isArray(eintraege) ? eintraege : []) {
+      try {
+        const bild = getPortrait(type, id);
+        if (bild) ergebnis[`${type}:${id}`] = bild;
+      } catch (err) { swallowError(err, 'portrait:getMany'); }
+    }
+    return ergebnis;
+  });
+
   ipcMain.handle('portrait:copy', (_e, { fromType, fromId, toType, toId }) => {
     try { return copyPortrait(fromType, fromId, toType, toId); }
     catch (err) { swallowError(err, 'portrait:copy'); return { ok: false }; }

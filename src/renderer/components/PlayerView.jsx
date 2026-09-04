@@ -10,7 +10,7 @@
 // vergessener Aufruf würde hier still zu einem veralteten Bild führen.
 // Drei kleine Abfragen gegen eine lokale SQLite-Datei sind billig.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
@@ -39,6 +39,11 @@ export default function PlayerView() {
   const [kartenBild, setKartenBild] = useState(null);
   const [kampagne, setKampagne] = useState('');
   const [handout, setHandout] = useState(null);
+  // Porträts sind optional (Einstellungen → Darstellung). Sie werden je
+  // Teilnehmer nur einmal geholt und gemerkt — die Ansicht fragt im
+  // Sekundentakt ab, ein Bild je Runde wäre Unfug.
+  const [zeigePortraits, setZeigePortraits] = useState(false);
+  const [portraits, setPortraits] = useState({});
 
   const laden = useCallback(async () => {
     const api = window?.electron?.ipc;
@@ -80,11 +85,44 @@ export default function PlayerView() {
       if (veraltet) return;
       document.documentElement.setAttribute('data-palette', res?.ui?.palette || 'standard');
       document.documentElement.setAttribute('data-theme', resolveTheme(res?.ui?.theme, systemTheme));
+      setZeigePortraits(Boolean(res?.ui?.playerPortraits));
     }).catch(() => {});
     return () => { veraltet = true; };
   }, [systemTheme]);
 
-  const teilnehmer = Array.isArray(kampf?.participants) ? kampf.participants : [];
+  // useMemo, damit der Nachlade-Effekt unten nicht bei jedem Render neu
+  // läuft: die Liste wird alle zwei Sekunden frisch aus der DB gebaut.
+  const teilnehmer = useMemo(
+    () => (Array.isArray(kampf?.participants) ? kampf.participants : []),
+    [kampf],
+  );
+
+  // Fehlende Bilder nachladen — nur die fehlenden, und nur einmal.
+  useEffect(() => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke || !zeigePortraits || teilnehmer.length === 0) return undefined;
+
+    const fehlend = teilnehmer
+      .map((p) => ({ type: p.isPlayer ? 'character' : 'npc', id: p.id }))
+      .filter((e) => portraits[`${e.type}:${e.id}`] === undefined);
+    if (fehlend.length === 0) return undefined;
+
+    let veraltet = false;
+    api.invoke('portrait:getMany', fehlend)
+      .then((gefunden) => {
+        if (veraltet) return;
+        // Auch die Nicht-Treffer merken (als null), sonst fragt die
+        // Ansicht alle zwei Sekunden erneut nach Bildern, die es nicht gibt.
+        const naechste = {};
+        for (const e of fehlend) {
+          const schluessel = `${e.type}:${e.id}`;
+          naechste[schluessel] = gefunden?.[schluessel] ?? null;
+        }
+        setPortraits((bisher) => ({ ...bisher, ...naechste }));
+      })
+      .catch(() => {});
+    return () => { veraltet = true; };
+  }, [zeigePortraits, teilnehmer, portraits]);
 
   return (
     <div className="player-root">
@@ -158,6 +196,17 @@ export default function PlayerView() {
                       key={`${p.isPlayer}-${p.id}`}
                       className={`player-combat-row ${amZug ? 'is-active' : ''}`}
                     >
+                      {zeigePortraits && (
+                        portraits[`${p.isPlayer ? 'character' : 'npc'}:${p.id}`] ? (
+                          <img
+                            className="player-combat-portrait"
+                            src={portraits[`${p.isPlayer ? 'character' : 'npc'}:${p.id}`]}
+                            alt=""
+                          />
+                        ) : (
+                          <span className="player-combat-portrait player-combat-portrait--leer" aria-hidden="true" />
+                        )
+                      )}
                       <span className="player-combat-name">{p.name}</span>
                       {/* Spielerfiguren mit Zahl, Gegner nur als Balken:
                           die genauen LP eines Gegners bleiben verdeckt. */}

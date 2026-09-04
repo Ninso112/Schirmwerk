@@ -21,7 +21,12 @@ export function installElectronStub() {
   };
 
   const daten = {
-    'settings:get': { api: {}, ui: { theme: 'dark', palette: 'standard', fontSize: 13 } },
+    'settings:get': {
+      api: {},
+      // playerPortraits steuert die Bilder im Spieler-Fenster. Die Tests
+      // schalten es je Fall selbst um.
+      ui: { theme: 'dark', palette: 'standard', fontSize: 13, playerPortraits: false },
+    },
     'app:getVersion': '0.1.0',
     'characters:getAll': [
       { id: 1, name: 'Alrik Sonnenschild', profession: 'Detektiv', hp_current: 8, hp_max: 12,
@@ -163,6 +168,14 @@ export function installElectronStub() {
       invoke: (kanal, arg) => {
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
         if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
+        if (kanal === 'portrait:getMany') {
+          const treffer = {};
+          for (const e of arg || []) {
+            const bild = window.__schirmwerkPortraits[`${e.type}:${e.id}`];
+            if (bild) treffer[`${e.type}:${e.id}`] = bild;
+          }
+          return Promise.resolve(treffer);
+        }
         if (kanal === 'portrait:get') {
           return Promise.resolve(window.__schirmwerkPortraits[`${arg.type}:${arg.id}`] ?? null);
         }

@@ -277,12 +277,21 @@ und wählt zwischen PNG und JPEG das kleinere Ergebnis. Quelldateien über
 |--------------------|----------|------------------------------------------|---------------------------------|
 | `portrait:get`     | R → M    | `{ type, id }`                           | `string \| null` (Data-URL)     |
 | `portrait:choose`  | R → M    | `{ type, id }`                           | `{ ok, dataUrl, bytes }` / `{ ok: false, canceled\|error }` |
+| `portrait:getMany` | R → M    | `[{ type, id }, …]`                      | `{ "typ:id": dataUrl, … }`      |
 | `portrait:copy`    | R → M    | `{ fromType, fromId, toType, toId }`     | `{ ok }`                        |
 | `portrait:delete`  | R → M    | `{ type, id }`                           | `{ ok }`                        |
 
 `type` wird gegen `PORTRAIT_TYPEN` geprüft, die Data-URL beim Schreiben **und**
 beim Lesen gegen `istBildDataUrl` — der Wert landet direkt in einem `img src`,
 und die Datenbank könnte von Hand bearbeitet worden sein.
+
+`portrait:getMany` gibt es für die Spieleransicht: sie fragt im
+Zwei-Sekunden-Takt ab und hätte sonst je Kampfteilnehmer einen eigenen
+Aufruf. Sie merkt sich auch die Nicht-Treffer, damit nicht dauernd nach
+Bildern gefragt wird, die es nicht gibt.
+
+Ob die Spieleransicht Porträts überhaupt zeigt, entscheidet
+`ui.playerPortraits` in den Einstellungen — standardmässig aus.
 
 `portrait:copy` läuft, wenn aus einer Vorlage ein Gegner wird: einzeln über
 „Einsetzen", gruppenweise über den Encounter-Baukasten und über das

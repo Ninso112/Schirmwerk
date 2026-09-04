@@ -4,7 +4,24 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (sechster Durchgang)
+- **`saveSettings` ersetzte den ganzen `ui`-Block, statt ihn
+  zusammenzuführen.** Ein Aufruf mit nur einem Teilfeld löschte damit
+  alles andere — Hotkeys, Backup-Intervall, Palette. Der
+  Einstellungs-Dialog schickt zwar immer das komplette Objekt, aber
+  darauf darf die Funktion sich nicht verlassen: beim Prüfen der
+  Porträt-Option ist mir daran eine echte Konfiguration zerlegt worden.
+  Jetzt wird gemerged, Hotkeys einzeln
+
 ### Neu
+- **Porträts in der Spieleransicht**, abschaltbar unter
+  *Einstellungen → Darstellung*. Standardmässig **aus**: was die Gruppe
+  zu sehen bekommt, soll eine Entscheidung sein und nicht daraus folgen,
+  dass jemand ein Bild hinterlegt hat. Teilnehmende ohne Bild bekommen
+  einen Platzhalter, damit die Namen in einer Flucht bleiben. Die
+  Ansicht holt fehlende Bilder gesammelt über `portrait:getMany` und
+  merkt sich auch die Nicht-Treffer — sonst fragte sie im
+  Zwei-Sekunden-Takt nach Bildern, die es nicht gibt
 - **Porträtbilder** für Charaktere, NSCs und Bestiarium-Vorlagen. Das Bild
   wird beim Auswählen mit Electrons `nativeImage` auf 320 px Höhe gebracht
   — ohne zusätzliche Abhängigkeit — und als PNG oder JPEG abgelegt, je

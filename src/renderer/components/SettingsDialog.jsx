@@ -65,6 +65,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   const [palette, setPalette] = useState('standard');
   const [fontSize, setFontSize] = useState(13);
   const [backupInterval, setBackupInterval] = useState(30);
+  const [playerPortraits, setPlayerPortraits] = useState(false);
   const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
 
   const [status, setStatus] = useState('');
@@ -111,6 +112,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         setPalette(res.ui.palette || 'standard');
         setFontSize(res.ui.fontSize || 13);
         setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
+        setPlayerPortraits(Boolean(res.ui.playerPortraits));
         if (res.ui.hotkeys) setHotkeys((prev) => ({ ...prev, ...res.ui.hotkeys }));
       }
     } catch (err) {
@@ -179,7 +181,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         },
         systemPrompt: customSystemPrompt,
         useCustomPrompt,
-        ui: { theme, palette, fontSize, hotkeys, backupIntervalMinutes: backupInterval },
+        ui: { theme, palette, fontSize, hotkeys, backupIntervalMinutes: backupInterval, playerPortraits },
       };
 
       const res = await ipc.invoke('settings:set', payload);
@@ -195,7 +197,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
     } finally {
       setSaving(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, apiBackend, ollamaEndpoint, t]);
+  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, playerPortraits, apiBackend, ollamaEndpoint, t]);
 
   const handleReset = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -221,6 +223,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         setPalette(res.ui.palette || 'standard');
         setFontSize(res.ui.fontSize || 13);
         setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
+        setPlayerPortraits(Boolean(res.ui.playerPortraits));
         if (res.ui.hotkeys) setHotkeys((prev) => ({ ...prev, ...res.ui.hotkeys }));
       }
       if (res?.systemPrompt !== undefined) {
@@ -593,6 +596,18 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                       <span className="settings-theme-preview">{t('themeSystem')}</span>
                     </label>
                   </div>
+                </div>
+
+                <div className="settings-field">
+                  <label className="settings-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={playerPortraits}
+                      onChange={(e) => setPlayerPortraits(e.target.checked)}
+                    />
+                    {t('settingsPlayerPortraits')}
+                  </label>
+                  <div className="settings-help">{t('settingsPlayerPortraitsHelp')}</div>
                 </div>
 
                 <div className="settings-field">
