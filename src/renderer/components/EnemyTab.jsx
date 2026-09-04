@@ -649,17 +649,17 @@ export default function EnemyTab() {
           : formData.attacks,
       };
 
+      // createNpc/updateNpc laden über useNpcs bereits neu — ein reload()
+      // hier liess die Liste bei jedem Speichern zweimal durchlaufen.
       if (isNew) {
         const id = await createNpc(payload);
-        await reload();
         setIsNew(false);
         setSelectedNpc((prev) => (prev ? prev : { ...formData, id }));
       } else {
         await updateNpc(selectedNpc.id, payload);
-        await reload();
       }
     },
-    [isNew, selectedNpc, createNpc, updateNpc, reload]
+    [isNew, selectedNpc, createNpc, updateNpc]
   );
 
   const handleDelete = useCallback(async () => {

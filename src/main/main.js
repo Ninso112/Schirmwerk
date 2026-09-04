@@ -590,12 +590,14 @@ function createMainWindow() {
   const hasIcon = fs.existsSync(iconPath);
 
   mainWindow = new BrowserWindow({
+    // Größe als Wunsch, Position bewusst nicht: unter einem kachelnden
+    // Compositor werden x/y ohnehin ignoriert, und unter einem
+    // schwebenden zwingen sie das Fenster in eine feste Ecke, statt es
+    // dort zu lassen, wo der Fenstermanager es hinlegen würde.
     width: 1024,
     height: 700,
     minWidth: 800,
     minHeight: 500,
-    x: 100,
-    y: 100,
     title: 'Schirmwerk',
     ...(hasIcon ? { icon: iconPath } : {}),
     show: true,

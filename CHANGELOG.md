@@ -4,6 +4,28 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (fünfter Durchgang)
+- **Die gepackte App zeigte ein leeres Fenster.** Vite erzeugt
+  Asset-Pfade standardmässig absolut (`/assets/…`); die gepackte App lädt
+  ihre `index.html` aber per `loadFile()` über `file://`, wo das auf das
+  Wurzelverzeichnis der Platte zeigt. Das Fenster öffnete sich, blieb
+  aber leer. Im Dev-Server fiel es nicht auf, weil der von `/`
+  ausliefert. Neu: `base: './'` — und ein Test, der sowohl die
+  Konfiguration als auch das gebaute `index.html` prüft
+- Der Gegner-Tab lud nach jedem Speichern zweimal komplett neu: `useNpcs`
+  lädt in `createNpc`/`updateNpc` bereits nach, die Komponente rief
+  danach noch einmal `reload()`
+- Die Fensterposition `x/y` ist entfernt. Unter einem kachelnden
+  Compositor wurde sie ohnehin ignoriert, unter einem schwebenden zwang
+  sie das Fenster in eine feste Ecke, statt es dem Fenstermanager zu
+  überlassen. Die Größenangabe bleibt
+
+### Geändert
+- Bibliotheken liegen jetzt in eigenen Bündeln. Für die Ladezeit einer
+  lokalen App ändert das nichts, aber die Build-Ausgabe wird ehrlich: aus
+  „616 kB" werden 257 kB eigener Code, 185 kB React und 171 kB
+  Markdown-Stack
+
 ### Neu
 - **Gegenstands-Katalog und Charakter-Inventar sind verbunden.** Im
   Katalog steht bei jedem Gegenstand, wer ihn schon trägt, und eine
