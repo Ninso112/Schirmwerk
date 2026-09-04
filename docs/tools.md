@@ -80,6 +80,18 @@ Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
   - `character: string`
   - `item: string`
 
+### create_item
+
+Legt einen Gegenstand im Katalog des laufenden Abenteuers an — Fundstücke,
+Beute, Belohnungen. Pflicht ist `name`; dazu `category`, `rarity`,
+`description`, `effect`, `value`, `quantity`. Art und Seltenheit werden
+gegen `ITEM_CATEGORIES` bzw. `ITEM_RARITIES` geprüft und fallen bei einem
+erfundenen Wert auf `Ausrüstung` / `Gewöhnlich` zurück: ein freier Wert
+wäre über die Filter der Oberfläche nie wieder auffindbar.
+
+Gemeint ist der Bestand des Abenteuers, nicht das Gepäck einer einzelnen
+Spielfigur — dafür ist `add_to_inventory` da.
+
 ### create_enemy_template
 
 Legt eine Vorlage im Bestiarium an — sie gilt für **alle** Abenteuer, nicht

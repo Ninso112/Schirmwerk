@@ -7,12 +7,12 @@ import {
   getAllSessions, createSession,
   createNote,
   updateLocation,
-  getAllItems,
+  getAllItems, createItem,
   listTemplates, createTemplate,
 } from './database.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
-import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES } from '../shared/constants.js';
+import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
 
 // Felder, die das LLM per update_npc ändern darf. Bewusst ohne id,
 // created_at, updated_at und location_id (letzteres gehört zu
@@ -100,6 +100,34 @@ export function executeTool(toolName, toolArgs = {}) {
           const wirkung = i.effect ? ` — ${i.effect}` : '';
           return `${i.name}${menge} [${i.category}, ${i.rarity}]${wirkung}`;
         }).join('\n');
+      }
+
+      case 'create_item': {
+        const name = String(toolArgs.name || '').trim();
+        if (!name) return toolError('create_item', 'INVALID_ARGS', 'Der Gegenstand braucht einen Namen.');
+
+        // Art und Seltenheit landen als Text in der Datenbank und werden
+        // in der Oberfläche gefiltert. Ein erfundener Wert wäre dort nie
+        // wieder auffindbar — deshalb auf die bekannten zurückfallen.
+        const category = ITEM_CATEGORIES.includes(toolArgs.category)
+          ? toolArgs.category : 'Ausrüstung';
+        const rarity = ITEM_RARITIES.includes(toolArgs.rarity)
+          ? toolArgs.rarity : 'Gewöhnlich';
+        const quantity = Math.max(1, Math.min(999, Math.round(Number(toolArgs.quantity) || 1)));
+
+        const id = createItem({
+          name,
+          category,
+          rarity,
+          description: String(toolArgs.description || ''),
+          effect: String(toolArgs.effect || ''),
+          value: String(toolArgs.value || ''),
+          quantity,
+          location_id: null,
+          notes: '',
+        });
+        return `Gegenstand "${name}" angelegt (ID: ${id}, ${category}, ${rarity}`
+          + `${quantity > 1 ? `, ${quantity}x` : ''}).`;
       }
 
       case 'read_bestiary': {

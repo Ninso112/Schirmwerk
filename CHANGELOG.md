@@ -5,6 +5,13 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Die KI kann Gegenstände anlegen.** `create_item` füllt den Katalog des
+  laufenden Abenteuers — Fundstücke, Beute, Belohnungen. Bisher waren
+  Gegenstände die einzige Sorte, die die KI lesen, aber nicht schreiben
+  konnte. Art und Seltenheit werden gegen die bekannten Werte geprüft und
+  fallen sonst auf `Ausrüstung`/`Gewöhnlich` zurück: ein erfundener Wert
+  wäre über die Filter der Oberfläche nie wieder auffindbar. Wie alle
+  schreibenden Werkzeuge bestätigungspflichtig
 - **Der Chat lässt sich abbrechen, und er wartet nicht mehr ewig.** Während
   einer laufenden Antwort tritt ein Abbrechen-Knopf an die Stelle des
   Senden-Knopfs; bereits gestreamter Text bleibt stehen und wird als

@@ -1,4 +1,4 @@
-import { TEMPLATE_DIFFICULTIES } from './constants.js';
+import { TEMPLATE_DIFFICULTIES, ITEM_CATEGORIES, ITEM_RARITIES } from './constants.js';
 
 // src/shared/tools.js
 
@@ -71,6 +71,28 @@ export const TOOLS = [
       name: 'read_all_items',
       description: 'Gibt alle Gegenstände des Abenteuers zurück (Art, Seltenheit, Wirkung).',
       parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_item',
+      description: 'Legt einen Gegenstand im Katalog des laufenden Abenteuers an — Fundstücke, '
+        + 'Beute, Belohnungen. Gemeint ist der Bestand des Abenteuers, nicht das Gepäck '
+        + 'einer einzelnen Spielfigur; dafür ist add_to_inventory zuständig.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          category: { type: 'string', enum: [...ITEM_CATEGORIES] },
+          rarity: { type: 'string', enum: [...ITEM_RARITIES] },
+          description: { type: 'string', description: 'Wie der Gegenstand aussieht' },
+          effect: { type: 'string', description: 'Regelwirkung, falls es eine gibt' },
+          value: { type: 'string', description: 'Wert als Text, z.B. "40 Goldstücke"' },
+          quantity: { type: 'number', description: 'Anzahl (Standard 1)' },
+        },
+        required: ['name'],
+      },
     },
   },
   {
@@ -471,6 +493,7 @@ export const TOOLS = [
 
 // Set der Schreib-Tools die Bestätigung brauchen
 export const WRITE_TOOLS = new Set([
+  'create_item',
   'create_enemy_template',
   'spawn_from_template',
   'create_character',
@@ -506,6 +529,10 @@ export function getToolHumanDescription(name, args) {
       return `"${args.item}" aus Inventar von "${args.character}" entfernen`;
     case 'create_npc':
       return `NPC "${args.name}" erstellen`;
+    case 'create_item': {
+      const menge = Math.max(1, Math.round(Number(args.quantity) || 1));
+      return `Gegenstand "${args.name}"${menge > 1 ? ` (${menge}x)` : ''} im Katalog anlegen`;
+    }
     case 'create_enemy_template':
       return `Vorlage "${args.name}" ins Bestiarium aufnehmen (gilt für alle Abenteuer)`;
     case 'spawn_from_template': {

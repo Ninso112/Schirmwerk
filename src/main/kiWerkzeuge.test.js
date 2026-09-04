@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Die Bestiarium-Werkzeuge gegen eine Attrappe der Datenbank. Geprüft
+// Die neueren KI-Werkzeuge (Bestiarium und Gegenstände) gegen eine
+// Attrappe der Datenbank. Geprüft
 // wird, was das LLM tatsächlich auslöst — nicht, ob SQLite funktioniert.
-const mocks = vi.hoisted(() => ({ vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], letzterFilter: null }));
+const mocks = vi.hoisted(() => ({
+  vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [], letzterFilter: null,
+}));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
 
@@ -21,6 +24,7 @@ vi.mock('./database.js', () => ({
   createNote: () => 1,
   updateLocation: () => {},
   getAllItems: () => [],
+  createItem: (daten) => { mocks.angelegteItems.push(daten); return mocks.angelegteItems.length; },
   listTemplates: (filter) => {
     mocks.letzterFilter = filter;
     if (!filter?.suche) return mocks.vorlagen;
@@ -43,6 +47,7 @@ beforeEach(() => {
   mocks.vorlagen = [ork];
   mocks.angelegteNpcs = [];
   mocks.angelegteVorlagen = [];
+  mocks.angelegteItems = [];
   mocks.letzterFilter = null;
 });
 
@@ -135,5 +140,53 @@ describe('Bestätigungspflicht', () => {
       .toContain('Ghul');
     expect(getToolHumanDescription('spawn_from_template', { template_name: 'Ork', count: 4 }))
       .toContain('4x');
+  });
+});
+
+describe('create_item', () => {
+  it('verlangt einen Namen', () => {
+    expect(executeTool('create_item', { name: '  ' })).toMatch(/INVALID_ARGS/);
+    expect(mocks.angelegteItems).toHaveLength(0);
+  });
+
+  it('legt einen Gegenstand mit allen Angaben an', () => {
+    executeTool('create_item', {
+      name: 'Laterne des Hafenmeisters', category: 'Ausrüstung', rarity: 'Selten',
+      description: 'Messing, verrußt.', effect: 'Brennt auch bei Regen.',
+      value: '40 Goldstücke', quantity: 2,
+    });
+    expect(mocks.angelegteItems[0]).toMatchObject({
+      name: 'Laterne des Hafenmeisters', category: 'Ausrüstung', rarity: 'Selten',
+      description: 'Messing, verrußt.', effect: 'Brennt auch bei Regen.',
+      value: '40 Goldstücke', quantity: 2,
+    });
+  });
+
+  it('fällt bei erfundener Art und Seltenheit auf die bekannten zurück', () => {
+    // Ein freier Wert wäre über die Filter der Oberfläche nie wieder
+    // auffindbar — der Gegenstand verschwände praktisch.
+    executeTool('create_item', { name: 'Ding', category: 'Zauberstab', rarity: 'Legendär' });
+    expect(mocks.angelegteItems[0].category).toBe('Ausrüstung');
+    expect(mocks.angelegteItems[0].rarity).toBe('Gewöhnlich');
+  });
+
+  it('rettet eine unsinnige Anzahl', () => {
+    executeTool('create_item', { name: 'A', quantity: -3 });
+    expect(mocks.angelegteItems[0].quantity).toBe(1);
+    executeTool('create_item', { name: 'B', quantity: 99999 });
+    expect(mocks.angelegteItems[1].quantity).toBe(999);
+  });
+
+  it('legt keinen Fundort an', () => {
+    // Der bräuchte eine Orts-ID, die das Modell nicht kennt.
+    executeTool('create_item', { name: 'A' });
+    expect(mocks.angelegteItems[0].location_id).toBeNull();
+  });
+
+  it('ist bestätigungspflichtig', async () => {
+    const { WRITE_TOOLS, getToolHumanDescription } = await import('../shared/tools.js');
+    expect(WRITE_TOOLS.has('create_item')).toBe(true);
+    expect(getToolHumanDescription('create_item', { name: 'Laterne', quantity: 3 }))
+      .toContain('3x');
   });
 });
