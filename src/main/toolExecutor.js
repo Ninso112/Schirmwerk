@@ -9,6 +9,7 @@ import {
   updateLocation,
   getAllItems, createItem,
   listTemplates, createTemplate,
+  copyPortrait,
 } from './database.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
@@ -172,7 +173,13 @@ export function executeTool(toolName, toolArgs = {}) {
         // nicht fünfzig Datensätze in die Kampagne schreiben.
         const anzahl = Math.max(1, Math.min(20, Math.round(Number(toolArgs.count) || 1)));
         const gegner = buildEncounter([{ template: treffer, anzahl }]);
-        for (const g of gegner) createNpc(g);
+        for (const g of gegner) {
+          const id = createNpc(g);
+          // Das Porträt der Vorlage übernehmen, sonst steht der frisch
+          // eingesetzte Gegner ohne Bild da.
+          try { copyPortrait('template', treffer.id, 'npc', id); }
+          catch (err) { swallowError(err, 'spawn:portrait'); }
+        }
         return `${gegner.length}x "${treffer.name}" ins Abenteuer eingesetzt: `
           + gegner.map((g) => g.name).join(', ');
       }

@@ -35,6 +35,16 @@ CREATE TABLE IF NOT EXISTS enemy_templates (
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+-- Porträts der Vorlagen. Wie in der Kampagnen-Datenbank eine eigene
+-- Tabelle, damit die Bestiarium-Liste sie nicht mitschleppt.
+CREATE TABLE IF NOT EXISTS portraits (
+  entity_type TEXT NOT NULL,
+  entity_id INTEGER NOT NULL,
+  data_url TEXT NOT NULL,
+  updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (entity_type, entity_id)
+);
 `;
 
 // Indizes getrennt vom Tabellen-Schema: sie greifen auf Spalten zu, die

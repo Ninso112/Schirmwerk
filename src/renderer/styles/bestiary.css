@@ -236,3 +236,7 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Portraet links neben den Grunddaten der Vorlage. */
+.bestiary-kopf { display: flex; gap: 16px; align-items: flex-start; }
+.bestiary-kopf-felder { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }

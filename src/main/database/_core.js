@@ -216,6 +216,16 @@ CREATE TABLE IF NOT EXISTS campaign_meta (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Porträtbilder als Data-URL. Eigene Tabelle, damit die Listen sie nicht
+-- bei jedem Laden mitschleppen — siehe database/portraits.js.
+CREATE TABLE IF NOT EXISTS portraits (
+  entity_type TEXT NOT NULL,
+  entity_id INTEGER NOT NULL,
+  data_url TEXT NOT NULL,
+  updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (entity_type, entity_id)
+);
+
 CREATE TABLE IF NOT EXISTS combat_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   state TEXT NOT NULL,

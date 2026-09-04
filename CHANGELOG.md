@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu
+- **Porträtbilder** für Charaktere, NSCs und Bestiarium-Vorlagen. Das Bild
+  wird beim Auswählen mit Electrons `nativeImage` auf 320 px Höhe gebracht
+  — ohne zusätzliche Abhängigkeit — und als PNG oder JPEG abgelegt, je
+  nachdem was kleiner ausfällt. Eine Vorlage vererbt ihr Porträt an den
+  Gegner, der aus ihr entsteht; das gilt für „Einsetzen", den
+  Encounter-Baukasten und `spawn_from_template`.
+
+  Die Bilder liegen **in der Datenbank**, nicht als Dateipfad: die App
+  verspricht, dass eine Kampagne genau eine Datei ist. Mit Pfaden wären
+  die Porträts nach einem Export weg. Damit die Listen davon nichts
+  merken, liegen sie in einer eigenen Tabelle, die nur beim Öffnen eines
+  Bogens gelesen wird — gemessen: eine Charakterliste mit hinterlegtem
+  Porträt bleibt bei 251 Zeichen und enthält kein Base64.
+
+  Der Typ wird gegen eine Whitelist geprüft, die Data-URL beim Schreiben
+  und beim Lesen: der Wert landet direkt in einem `img src`.
+
 ### Behoben (fünfter Durchgang)
 - **Die gepackte App zeigte ein leeres Fenster.** Vite erzeugt
   Asset-Pfade standardmässig absolut (`/assets/…`); die gepackte App lädt

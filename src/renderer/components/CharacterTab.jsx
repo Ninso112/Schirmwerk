@@ -2,6 +2,7 @@ import { memo, useState, useCallback, useEffect, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import PortraitPicker from './PortraitPicker.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
@@ -127,8 +128,8 @@ function CharacterOverview({ characters, onSelect, onNew }) {
       <header className="tab-page-header">
         <div className="char-header-row">
           <h1 className="tab-page-title">{t('tabCharacters')}</h1>
-          <button className="char-btn char-btn--primary" onClick={onNew}>
-            + Neuer Charakter
+          <button className="char-btn char-btn--primary char-btn--new" onClick={onNew}>
+            {t('charNewButton')}
           </button>
         </div>
       </header>
@@ -444,6 +445,8 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('npcSectionBasics')}</div>
+        <div className="char-sheet-basics">
+          <PortraitPicker type="character" id={form.id} name={form.name} />
         <div className="char-sheet-fields">
           <div className="char-field">
             <label className="char-label">{t('factionName')}</label>
@@ -487,6 +490,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
               rows={4}
             />
           </div>
+        </div>
         </div>
       </div>
 

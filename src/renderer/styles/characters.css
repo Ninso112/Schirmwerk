@@ -563,3 +563,11 @@
   margin-right: 6px;
   font-size: 14px;
 }
+
+/* Porträt links neben den Grunddaten. */
+.char-sheet-basics { display: flex; gap: 16px; align-items: flex-start; }
+.char-sheet-basics .char-sheet-fields { flex: 1; min-width: 0; }
+
+@media (max-width: 700px) {
+  .char-sheet-basics { flex-direction: column; }
+}

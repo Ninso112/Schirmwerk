@@ -141,6 +141,9 @@ export function installElectronStub() {
   // Eine Chat-Anfrage, die nie antwortet — der Fall, fuer den es den
   // Abbrechen-Knopf gibt.
   window.__schirmwerkAbbrueche = [];
+  // Ein winziges gueltiges PNG als Portraet — nur Alrik hat eines.
+  const TESTBILD = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  window.__schirmwerkPortraits = { 'character:1': TESTBILD };
 
   // Vom Encounter-Baukasten angelegte Gegner mitzaehlen.
   window.__schirmwerkAngelegt = [];
@@ -160,6 +163,14 @@ export function installElectronStub() {
       invoke: (kanal, arg) => {
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
         if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
+        if (kanal === 'portrait:get') {
+          return Promise.resolve(window.__schirmwerkPortraits[`${arg.type}:${arg.id}`] ?? null);
+        }
+        if (kanal === 'portrait:delete') {
+          delete window.__schirmwerkPortraits[`${arg.type}:${arg.id}`];
+          return Promise.resolve({ ok: true });
+        }
+        if (kanal === 'portrait:copy') return Promise.resolve({ ok: true });
         if (kanal === 'chat:sendMessage') return new Promise(() => {});
         if (kanal === 'chat:abort') {
           window.__schirmwerkAbbrueche.push(arg);

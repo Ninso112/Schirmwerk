@@ -8,6 +8,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import PortraitPicker from './PortraitPicker.jsx';
 import { showToast } from '../hooks/useToast.js';
 import {
   TEMPLATE_DIFFICULTIES, SETTING_SUGGESTIONS, SPECIES_SUGGESTIONS,
@@ -215,7 +216,11 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
   const handleEinsetzen = useCallback(async (vorlage) => {
     if (!ipc?.invoke) return;
     try {
-      await ipc.invoke('npcs:create', templateToNpc(vorlage));
+      const npcId = await ipc.invoke('npcs:create', templateToNpc(vorlage));
+      // Das Porträt der Vorlage übernehmen, sonst steht der Gegner ohne da.
+      await ipc.invoke('portrait:copy', {
+        fromType: 'template', fromId: vorlage.id, toType: 'npc', toId: npcId,
+      }).catch(() => {});
       showToast(t('bestiaryInserted', { name: vorlage.name }), 'success');
       onInserted?.();
     } catch (err) {
@@ -247,8 +252,15 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
 
     try {
       const ids = [];
-      for (const gegner of buildEncounter(auswahl)) {
-        ids.push(await ipc.invoke('npcs:create', gegner));
+      // Je Gegner merken, aus welcher Vorlage er stammt — für das Bild.
+      for (const eintrag of auswahl) {
+        for (const gegner of buildEncounter([eintrag])) {
+          const id = await ipc.invoke('npcs:create', gegner);
+          ids.push(id);
+          await ipc.invoke('portrait:copy', {
+            fromType: 'template', fromId: eintrag.template.id, toType: 'npc', toId: id,
+          }).catch(() => {});
+        }
       }
       setKorb({});
       onInserted?.();
@@ -427,6 +439,9 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
               <div className="settings-help">{t('bestiaryPick')}</div>
             ) : (
               <div className="settings-form">
+                <div className="bestiary-kopf">
+                  <PortraitPicker type="template" id={entwurf.id ?? null} name={entwurf.name} />
+                  <div className="bestiary-kopf-felder">
                 <div className="settings-field">
                   <label className="settings-label" htmlFor="tpl-name">{t('nameRequiredLabel')}</label>
                   <input
@@ -440,6 +455,8 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
                 <div className="settings-row">
                   {vorschlagsFeld('setting', t('bestiarySetting'), settingOptionen)}
                   {vorschlagsFeld('species', t('bestiarySpecies'), gattungOptionen)}
+                </div>
+                  </div>
                 </div>
 
                 <div className="settings-row">

@@ -254,3 +254,37 @@ nicht beim Aufräumen.
 läuft als LIKE über Name, Beschreibung, Besonderheiten und Schlagworte;
 `%` und `_` werden escapt, damit sie wörtlich gelten.
 
+## Porträtbilder
+
+Bilder für Charaktere, NSCs und Bestiarium-Vorlagen. Sie liegen als
+Data-URL in einer eigenen Tabelle `portraits` — in der Kampagnen-Datenbank
+für `character` und `npc`, im Bestiarium für `template`.
+
+**Warum in der Datenbank und nicht als Dateipfad:** die App verspricht, dass
+eine Kampagne genau eine Datei ist. Mit Pfaden wären die Porträts nach einem
+Export weg, und man sähe leere Rahmen ohne zu wissen warum.
+
+**Warum eine eigene Tabelle:** die Listenansichten laden alle Datensätze auf
+einmal. Läge das Bild als Spalte in `characters`, ginge bei jedem Öffnen
+eines Tabs ein Base64-Blob je Zeile durch die IPC-Brücke. So wird ein Bild
+nur gelesen, wenn ein Bogen aufgeschlagen wird.
+
+Beim Import verkleinert `nativeImage` das Bild auf `PORTRAIT_HOEHE` (320 px)
+und wählt zwischen PNG und JPEG das kleinere Ergebnis. Quelldateien über
+20 MB werden abgewiesen.
+
+| Channel            | Richtung | Payload                                  | Rückgabe                        |
+|--------------------|----------|------------------------------------------|---------------------------------|
+| `portrait:get`     | R → M    | `{ type, id }`                           | `string \| null` (Data-URL)     |
+| `portrait:choose`  | R → M    | `{ type, id }`                           | `{ ok, dataUrl, bytes }` / `{ ok: false, canceled\|error }` |
+| `portrait:copy`    | R → M    | `{ fromType, fromId, toType, toId }`     | `{ ok }`                        |
+| `portrait:delete`  | R → M    | `{ type, id }`                           | `{ ok }`                        |
+
+`type` wird gegen `PORTRAIT_TYPEN` geprüft, die Data-URL beim Schreiben **und**
+beim Lesen gegen `istBildDataUrl` — der Wert landet direkt in einem `img src`,
+und die Datenbank könnte von Hand bearbeitet worden sein.
+
+`portrait:copy` läuft, wenn aus einer Vorlage ein Gegner wird: einzeln über
+„Einsetzen", gruppenweise über den Encounter-Baukasten und über das
+KI-Werkzeug `spawn_from_template`.
+

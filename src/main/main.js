@@ -33,6 +33,10 @@ import {
   listChatMessages,
   appendChatMessage,
   clearChatMessages,
+  getPortrait,
+  setPortrait,
+  deletePortrait,
+  copyPortrait,
   listTemplates,
   listFacets,
   getBestiaryPath,
@@ -437,6 +441,40 @@ function registerIpcHandlers() {
     } catch (err) {
       return { ok: false, error: err.message };
     }
+  });
+
+  // --- Porträtbilder ---
+  ipcMain.handle('portrait:get', (_e, { type, id }) => {
+    try { return getPortrait(type, id); }
+    catch (err) { swallowError(err, 'portrait:get'); return null; }
+  });
+
+  ipcMain.handle('portrait:choose', async (_e, { type, id }) => {
+    const auswahl = await dialog.showOpenDialog(mainWindow, {
+      title: 'Porträt wählen',
+      filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+      properties: ['openFile'],
+    });
+    if (auswahl.canceled || auswahl.filePaths.length === 0) return { ok: false, canceled: true };
+    try {
+      const { importierePortrait } = await import('./portraitImport.js');
+      const bild = await importierePortrait(auswahl.filePaths[0]);
+      setPortrait(type, id, bild.dataUrl);
+      return { ok: true, dataUrl: bild.dataUrl, bytes: bild.bytes };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  // Aus einer Vorlage entsteht ein Gegner — das Bild soll mitkommen.
+  ipcMain.handle('portrait:copy', (_e, { fromType, fromId, toType, toId }) => {
+    try { return copyPortrait(fromType, fromId, toType, toId); }
+    catch (err) { swallowError(err, 'portrait:copy'); return { ok: false }; }
+  });
+
+  ipcMain.handle('portrait:delete', (_e, { type, id }) => {
+    try { return deletePortrait(type, id); }
+    catch (err) { return { ok: false, error: err.message }; }
   });
 
   // --- KI-Chat-Verlauf ---

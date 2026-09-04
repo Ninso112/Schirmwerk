@@ -58,6 +58,7 @@ export {
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
 export { getMeta, setMeta } from './meta.js';
 export { listChatMessages, appendChatMessage, clearChatMessages } from './chat.js';
+export { getPortrait, setPortrait, deletePortrait, copyPortrait } from './portraits.js';
 export {
   listTemplates, listSettings, listSpecies, listFacets, getTemplate,
   normalisiereTags, tagsAlsListe,

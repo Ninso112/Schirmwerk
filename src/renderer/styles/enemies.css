@@ -707,3 +707,11 @@
   border-color: rgb(var(--accent-rgb));
   color: var(--color-text);
 }
+
+/* Porträt links neben den Grunddaten. */
+.npc-sheet-basics { display: flex; gap: 16px; align-items: flex-start; }
+.npc-sheet-basics-felder { flex: 1; min-width: 0; }
+
+@media (max-width: 700px) {
+  .npc-sheet-basics { flex-direction: column; }
+}

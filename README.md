@@ -37,6 +37,12 @@ schlägt beim Eintippen die Gegenstände des Abenteuers vor.
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
 Wurf landet im Log.
 
+**Porträts** — Charaktere, NSCs und Bestiarium-Vorlagen können ein Bild bekommen.
+Es wird beim Auswählen auf Porträtgröße verkleinert und liegt danach *in* der
+Kampagne, nicht als Verweis auf eine Datei irgendwo: kopierst du die Kampagne,
+kommen die Bilder mit. Setzt du eine Vorlage aus dem Bestiarium als Gegner ein,
+erbt er ihr Porträt.
+
 **Bestiarium** — Gegner-Vorlagen, die für alle Abenteuer gelten. Sechs Merkmale
 ordnen eine Vorlage ein: Setting (Fantasy, Endzeit, …), Gattung (Mensch, Ork,
 Untot, …), Kampfrolle (Anführer, Handlanger, Schütze, …), Umgebung (Wald, Stadt,

@@ -3,6 +3,7 @@ import { useT } from '../hooks/useT.js';
 import { useNpcs } from '../hooks/useDatabase.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import BestiaryDialog from './BestiaryDialog.jsx';
+import PortraitPicker from './PortraitPicker.jsx';
 import { showToast } from '../hooks/useToast.js';
 import { npcToTemplate } from '../../shared/bestiary.js';
 import { NPC_CATEGORY, NPC_CATEGORIES, NPC_DISPOSITION, NPC_DISPOSITIONS } from '../../shared/constants.js';
@@ -234,6 +235,9 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
         <div className="npc-sheet-section">
           <div className="npc-sheet-section-title">{t('npcSectionBasics')}</div>
 
+          <div className="npc-sheet-basics">
+          <PortraitPicker type="npc" id={form.id} name={form.name} />
+          <div className="npc-sheet-basics-felder">
           <div className="npc-form-row--2col">
             <div className="npc-field">
               <label className="npc-field-label">{t('nameRequiredLabel')}</label>
@@ -311,6 +315,8 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               placeholder={t('placeholderNPMotivation')}
               rows={2}
             />
+          </div>
+          </div>
           </div>
         </div>
 
