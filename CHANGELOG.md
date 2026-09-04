@@ -69,6 +69,11 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Stands
 
 ### Geändert
+- **Sync-Pakete entfernt.** `sync:export`/`sync:import` gab es seit langem,
+  aber keinen einzigen Aufruf im Renderer — sie waren über die Oberfläche
+  nie erreichbar. Inhaltlich überschnitten sie sich mit dem
+  Kampagnen-Export, den es gibt und der funktioniert. Toter Code, der
+  aussah, als könnte er etwas
 - Die alte Tabelle `enemy_templates` lag pro Kampagne und wurde seit dem
   ersten Datenbank-Commit von keiner Zeile Code berührt. Ein Bestiarium
   gehört über die Kampagnen — die Vorlagen liegen jetzt in einer eigenen

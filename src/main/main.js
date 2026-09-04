@@ -140,9 +140,9 @@ function createAppMenu() {
 
 /**
  * Öffnet eine Kampagne: DB umschalten, Auswahl persistieren, Renderer
- * informieren. Die fünf Aufrufstellen (wechseln, anlegen, importieren,
- * Sync-Import, löschen) liefen vorher jeweils eigenständig — dabei fehlte
- * überall das Merken der Auswahl.
+ * informieren. Die Aufrufstellen (wechseln, anlegen, importieren, löschen)
+ * liefen vorher jeweils eigenständig — dabei fehlte überall das Merken
+ * der Auswahl.
  */
 async function activateCampaign(name) {
   closeDatabase();
@@ -504,23 +504,6 @@ function registerIpcHandlers() {
     if (result.canceled || !result.filePath) return { ok: false, canceled: true };
     await exportCampaign(campaignName, result.filePath);
     return { ok: true, path: result.filePath };
-  });
-
-  // Sync-Pakete (base64-codierte DB + Metadaten in JSON)
-  ipcMain.handle('sync:export', async (_e, name) => {
-    try {
-      const { exportSyncPackage } = await import('./filemanager.js');
-      const res = await exportSyncPackage(name);
-      return { ok: true, path: res.path, size: res.size };
-    } catch (err) { return { ok: false, error: err.message }; }
-  });
-  ipcMain.handle('sync:import', async (_e, srcPath, newName) => {
-    try {
-      const { importSyncPackage } = await import('./filemanager.js');
-      const name = await importSyncPackage(srcPath, newName);
-      await activateCampaign(name);
-      return { ok: true, name };
-    } catch (err) { return { ok: false, error: err.message }; }
   });
 
   ipcMain.handle('campaign:import', async () => {

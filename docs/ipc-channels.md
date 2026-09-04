@@ -164,13 +164,6 @@ exportiert werden sollen. Der Schlüssel wird gegen eine Whitelist geprüft
 aktuellen Stands an, ersetzt die Datei und öffnet die Kampagne neu. Der
 Pfad muss im Backup-Ordner liegen; alles andere wird abgewiesen.
 
-## Sync-Pakete
-
-| Channel        | Richtung | Payload              | Rückgabe                    |
-|----------------|----------|----------------------|-----------------------------|
-| `sync:export`  | R → M    | `campaignName`       | `{ ok, path, size }`        |
-| `sync:import`  | R → M    | `srcPath, newName?`  | `{ ok, name }`              |
-
 ## Dialog
 
 | Channel           | Richtung | Payload           | Rückgabe       |
