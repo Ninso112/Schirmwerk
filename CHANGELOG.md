@@ -4,6 +4,33 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Aufgeräumt (achter Durchgang)
+- **`uiStrings.js` von 1814 auf 151 Zeilen.** Zu drei Vierteln bestand die
+  Datei aus den beiden Wörterbüchern; die eigentliche Logik ging darin
+  unter. Die Sprachen liegen jetzt in `shared/locales/de.js` und `en.js`,
+  `uiStrings.js` behält nur noch Locale-Verwaltung, `t()` und `enumKey()`.
+  Nachgewiesen verlustfrei: 770 Schlüssel je Sprache, keiner fehlt, keiner
+  kam dazu, keiner hat sich geändert, Reihenfolge identisch.
+
+  Zwei Tests lasen die Wörterbücher per Regex aus dem *Quelltext* und
+  fielen dadurch um. Sie importieren die Sprachdateien jetzt direkt — das
+  hing vorher an der Einrückung. Neu dazu: ein Test, der beide Dateien
+  deckungsgleich hält, denn getrennte Dateien kann man auseinanderlaufen
+  lassen.
+- **Zwei `settings:get`-Abfragen in `App.jsx` zu einer zusammengelegt.**
+  Beide Effekte holten dasselbe Objekt, einer Palette und Thema, der
+  andere die Hotkeys.
+- **Die beiden ungenutzten Datenbank-Spalten bleiben stehen** — sie sind
+  jetzt aber im Schema erklärt statt kommentarlos herumzuliegen.
+  `npcs.portrait_path` ist überholt, seit die Porträts als Data-URL in
+  ihrer eigenen Tabelle liegen; ältere Kampagnen können dort aber noch
+  echte Pfade halten, und ein `DROP COLUMN` wäre unwiederbringlich.
+  `locations.parent_location_id` ist die Grundlage für verschachtelte
+  Orte und in `ALLOWED_WHERE_COLUMNS` schon als Filter zugelassen — wer
+  das Feature baut, braucht keine Migration. Der einzige tote
+  Schreibzugriff (`portrait_path: ''` als Formularvorgabe in `EnemyTab`)
+  ist entfallen.
+
 ### Neu (achter Durchgang)
 - **Das Bestiarium ist über Strg+F auffindbar.** Die Volltextsuche kannte
   nur die Kampagnen-Datenbank; die Vorlagen liegen aber in `bestiarium.db`

@@ -27,7 +27,6 @@ const EMPTY_NPC = {
   skills: {},
   attacks: [],
   specials: '',
-  portrait_path: '',
   location_id: null,
   notes: '',
 };

@@ -104,10 +104,10 @@ describe('Vollständigkeit der Übersetzungen', () => {
     // Identische Werte sind erlaubt, solange sie sprachneutral sind
     // ("Dashboard", "API", "Status"). Verräterisch ist deutscher Text,
     // der unverändert in der englischen Fassung steht.
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync('src/shared/uiStrings.js', 'utf8');
-    const deBlock = src.slice(src.indexOf('  de: {'), src.indexOf('  en: {'));
-    const deKeys = [...deBlock.matchAll(/^\s{4}([a-zA-Z][a-zA-Z0-9_]*):/gm)].map((m) => m[1]);
+    // Direkt aus dem Wörterbuch statt per Regex über den Quelltext: das
+    // hing vorher an der Einrückung und fiel um, als die Sprachen in
+    // eigene Dateien zogen.
+    const deKeys = Object.keys((await import('./locales/de.js')).default);
     expect(deKeys.length).toBeGreaterThan(100);
 
     const deutsch = /[äöüßÄÖÜ]|\b(der|die|das|und|nicht|kein|keine|noch|zum|für|wähle|neue[rs]?|wirklich|löschen|speichern)\b/i;
@@ -123,15 +123,25 @@ describe('Vollständigkeit der Übersetzungen', () => {
     // in einem Wort ("diceRollButton" -> "Dicerollbutton"). Der ganze
     // Würfel-Tab zeigte auf Englisch solche Wortklumpen. Der Test oben
     // greift dort nicht: der Wert ist ja nicht deutsch.
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync('src/shared/uiStrings.js', 'utf8');
-    const enBlock = src.slice(src.indexOf('  en: {'));
-    const enKeys = [...enBlock.matchAll(/^\s{4}([a-zA-Z][a-zA-Z0-9_]*):/gm)].map((m) => m[1]);
+    const enKeys = Object.keys((await import('./locales/en.js')).default);
     expect(enKeys.length).toBeGreaterThan(100);
+
 
     // Nur mehrteilige camelCase-Keys prüfen: bei "save" ist "Save" korrekt.
     const klumpen = enKeys.filter((k) => /[a-z][A-Z]/.test(k)
       && t(k, undefined, 'en') === k.charAt(0).toUpperCase() + k.slice(1).toLowerCase());
     expect(klumpen, `Key-Name statt Übersetzung: ${klumpen.join(', ')}`).toEqual([]);
+  });
+
+  it('hält beide Sprachdateien deckungsgleich', async () => {
+    // Seit die Sprachen in eigenen Dateien liegen, kann man einen Key in
+    // der einen ergänzen und in der anderen vergessen. Vorher standen sie
+    // untereinander in derselben Datei, wo das eher auffiel.
+    const de = Object.keys((await import('./locales/de.js')).default);
+    const en = Object.keys((await import('./locales/en.js')).default);
+    const nurDe = de.filter((k) => !en.includes(k));
+    const nurEn = en.filter((k) => !de.includes(k));
+    expect(nurDe, `fehlt in en.js: ${nurDe.join(', ')}`).toEqual([]);
+    expect(nurEn, `fehlt in de.js: ${nurEn.join(', ')}`).toEqual([]);
   });
 });

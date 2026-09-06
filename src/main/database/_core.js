@@ -59,6 +59,11 @@ CREATE TABLE IF NOT EXISTS npcs (
   skills TEXT DEFAULT '{}',
   attacks TEXT DEFAULT '[]',
   specials TEXT DEFAULT '',
+  -- Ungenutzt, seit die Portraets in der Tabelle portraits liegen (als
+  -- Data-URL, nicht als Pfad -- ein verschobenes Bild soll den Eintrag
+  -- nicht ins Leere zeigen lassen). Bleibt stehen, statt per DROP COLUMN
+  -- zu verschwinden: aeltere Kampagnen koennen hier noch echte Pfade
+  -- halten, und geloescht waeren sie unwiederbringlich weg.
   portrait_path TEXT DEFAULT '',
   location_id INTEGER,
   notes TEXT DEFAULT '',
@@ -95,6 +100,11 @@ CREATE TABLE IF NOT EXISTS locations (
   description TEXT DEFAULT '',
   atmosphere TEXT DEFAULT '',
   type TEXT DEFAULT 'Ort',
+  -- Noch ohne Oberflaeche: gedacht fuer verschachtelte Orte (Taverne in
+  -- einem Stadtviertel in einer Stadt). In ALLOWED_WHERE_COLUMNS weiter
+  -- unten ist die Spalte als Filter schon zugelassen, man kann also
+  -- bereits nach Kindern eines Ortes fragen. Wer das Feature baut,
+  -- braucht hier keine Migration.
   parent_location_id INTEGER,
   -- Ungenutzt. Der Pfad zum Kartenbild liegt in campaign_meta unter
   -- 'mapImagePath' — er gilt für die Kampagne, nicht je Ort.

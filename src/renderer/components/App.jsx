@@ -90,15 +90,6 @@ export default function App() {
   const systemTheme = useSystemTheme();
 
   // Theme beim Start aus den Settings laden
-  useEffect(() => {
-    const api = window?.electron?.ipc;
-    if (!api?.invoke) return;
-    api.invoke('settings:get').then((res) => {
-      if (typeof res?.ui?.palette === 'string') setPalette(res.ui.palette);
-      const gespeichert = res?.ui?.theme;
-      if (gespeichert === 'dark' || gespeichert === 'light' || gespeichert === 'system') setThemeSetting(gespeichert);
-    }).catch(() => {});
-  }, []);
 
   // Welche Kampagne tatsächlich offen ist, weiß nur der Hauptprozess.
   // Ohne diese Abfrage steht im Kopfbereich bis zum ersten Wechsel
@@ -199,10 +190,18 @@ export default function App() {
   const undoStackRef = useRef([]);
   const redoStackRef = useRef([]);
 
+  // Eine Abfrage für alles, was aus den Einstellungen gebraucht wird.
+  // Vorher holten zwei getrennte Effekte dasselbe Objekt — einer Palette
+  // und Thema, dieser hier die Hotkeys. Steht bewusst hier unten und
+  // nicht oben bei den anderen Effekten: setHotkeys wird erst ein paar
+  // Zeilen darüber angelegt.
   useEffect(() => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     api.invoke('settings:get').then((res) => {
+      if (typeof res?.ui?.palette === 'string') setPalette(res.ui.palette);
+      const gespeichert = res?.ui?.theme;
+      if (gespeichert === 'dark' || gespeichert === 'light' || gespeichert === 'system') setThemeSetting(gespeichert);
       const hk = res?.ui?.hotkeys;
       if (hk) setHotkeys((prev) => ({ ...prev, ...hk }));
     }).catch(() => {});
