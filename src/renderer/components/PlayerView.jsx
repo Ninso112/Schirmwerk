@@ -5,10 +5,13 @@
 // sind spielleitungsseitig und tauchen hier nirgends auf. Gegner-LP werden
 // als grober Balken statt als Zahl gezeigt.
 //
-// Aktualisierung per Abfrage im Sekundentakt statt per Broadcast: die
-// Schreibpfade liegen über zwei Dutzend IPC-Handler verteilt, ein
-// vergessener Aufruf würde hier still zu einem veralteten Bild führen.
-// Drei kleine Abfragen gegen eine lokale SQLite-Datei sind billig.
+// Aktualisiert wird auf Zuruf: der Hauptprozess schickt
+// 'spieler:aktualisieren', sobald ein schreibender IPC-Kanal durchgelaufen
+// ist. Das geschieht dort zentral beim Registrieren der Handler, nicht
+// von Hand je Schreibpfad — vergessen kann man es also nicht.
+//
+// Die Abfrage im Takt bleibt trotzdem, nur viel langsamer, als Netz für
+// Änderungen an der Datenbank, die an der IPC-Schicht vorbeigehen.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
@@ -17,7 +20,8 @@ import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { leseHandout } from '../utils/handout.js';
 import '../styles/player.css';
 
-const ABFRAGE_INTERVALL_MS = 2000;
+// Nur noch Sicherheitsnetz: der Normalfall ist die Benachrichtigung.
+const ABFRAGE_INTERVALL_MS = 15000;
 
 /** Grobe LP-Stufe statt exakter Zahl — die Gruppe soll schätzen, nicht rechnen. */
 function hpStufe(aktuell, max) {
@@ -68,30 +72,43 @@ export default function PlayerView() {
     setHandout(leseHandout(blatt));
   }, []);
 
-  useEffect(() => {
-    let gestoppt = false;
-    const tick = () => { if (!gestoppt) void laden(); };
-    tick();
-    const timer = setInterval(tick, ABFRAGE_INTERVALL_MS);
-    return () => { gestoppt = true; clearInterval(timer); };
-  }, [laden]);
-
-  // Farbschema der Spielleitung übernehmen, damit beide Fenster gleich aussehen.
-  useEffect(() => {
+  // Farbschema der Spielleitung übernehmen, damit beide Fenster gleich
+  // aussehen. Muss nachladbar sein, nicht nur einmal beim Öffnen: sonst
+  // bleibt ein laufendes Spielerfenster auf dem Schema von vorhin stehen,
+  // wenn die Spielleitung mitten in der Sitzung umstellt.
+  const ladeDarstellung = useCallback(async () => {
     const api = window?.electron?.ipc;
-    if (!api?.invoke) return undefined;
-    let veraltet = false;
-    api.invoke('settings:get').then((res) => {
-      if (veraltet) return;
-      document.documentElement.setAttribute('data-palette', res?.ui?.palette || 'standard');
-      document.documentElement.setAttribute('data-theme', resolveTheme(res?.ui?.theme, systemTheme));
-      setZeigePortraits(Boolean(res?.ui?.playerPortraits));
-    }).catch(() => {});
-    return () => { veraltet = true; };
+    if (!api?.invoke) return;
+    const res = await api.invoke('settings:get').catch(() => null);
+    if (!res) return;
+    document.documentElement.setAttribute('data-palette', res?.ui?.palette || 'standard');
+    document.documentElement.setAttribute('data-theme', resolveTheme(res?.ui?.theme, systemTheme));
+    setZeigePortraits(Boolean(res?.ui?.playerPortraits));
   }, [systemTheme]);
 
+  useEffect(() => {
+    let gestoppt = false;
+    const tick = () => {
+      if (gestoppt) return;
+      void laden();
+      void ladeDarstellung();
+    };
+    tick();
+
+    // Auf Zuruf sofort, im Takt nur als Netz.
+    const api = window?.electron?.ipc;
+    const abbestellen = api?.on?.('spieler:aktualisieren', tick);
+    const timer = setInterval(tick, ABFRAGE_INTERVALL_MS);
+
+    return () => {
+      gestoppt = true;
+      clearInterval(timer);
+      if (typeof abbestellen === 'function') abbestellen();
+    };
+  }, [laden, ladeDarstellung]);
+
   // useMemo, damit der Nachlade-Effekt unten nicht bei jedem Render neu
-  // läuft: die Liste wird alle zwei Sekunden frisch aus der DB gebaut.
+  // läuft: die Liste wird bei jeder Aktualisierung frisch aus der DB gebaut.
   const teilnehmer = useMemo(
     () => (Array.isArray(kampf?.participants) ? kampf.participants : []),
     [kampf],

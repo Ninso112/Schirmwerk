@@ -4,6 +4,42 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (achter Durchgang)
+- **Ein offenes Spielerfenster bekam einen Wechsel von Farbschema oder
+  Palette nie mit.** Die Ansicht las die Darstellung genau einmal beim
+  Öffnen, und der Hauptprozess schickte ihr überhaupt nichts zu. Wer
+  mitten in der Sitzung umstellte, musste das Fenster schliessen und neu
+  öffnen. Die Darstellung wird jetzt bei jeder Aktualisierung mitgelesen.
+
+### Geändert (achter Durchgang)
+- **Spieleransicht wird angestossen, statt zu fragen.** Sie holte ihren
+  Stand alle zwei Sekunden über fünf IPC-Kanäle — rund 150 SQLite-Abfragen
+  pro Minute im Leerlauf, und Änderungen erschienen mit bis zu zwei
+  Sekunden Verzug. Jetzt schickt der Hauptprozess `spieler:aktualisieren`,
+  sobald ein schreibender Kanal durchgelaufen ist; der Takt bleibt als Netz
+  bei 15 Sekunden.
+
+  Der bisherige Kommentar begründete das Abfragen damit, dass die
+  Schreibpfade über zwei Dutzend Handler verteilt sind und ein vergessener
+  Broadcast still zu einem veralteten Bild führen würde. Der Einwand ist
+  berechtigt, deshalb wird nichts von Hand verdrahtet: `registerIpcHandlers()`
+  legt sich einmalig um `ipcMain.handle` und benachrichtigt nach **jedem**
+  Handler, dessen Kanal nicht in `NUR_LESENDE_KANAELE` steht — und setzt
+  `ipcMain.handle` danach wieder auf das Original zurück.
+
+  Dass die Liste die *lesenden* Kanäle führt und nicht die schreibenden,
+  ist der eigentliche Entwurf: ein neuer Kanal, den niemand einträgt,
+  erzeugt ein überflüssiges Neuladen statt ein veraltetes Bild vor der
+  Gruppe. Der Fehler fällt damit auf die harmlose Seite.
+
+  Im echten Electron nachgeprüft: ein Schreibzugriff im Hauptfenster
+  erzeugt genau eine Benachrichtigung und das Handout erscheint drüben,
+  zwei Lesezugriffe erzeugen keine.
+- Der Doku-Test prüfte bisher nur die `invoke`-Kanäle. Broadcasts vom
+  Haupt- zum Renderer-Prozess konnten deshalb undokumentiert bleiben —
+  `spieler:aktualisieren` ist genau so zuerst durchgerutscht. Jetzt sind
+  beide Richtungen abgedeckt.
+
 ### Geändert (siebter Durchgang)
 - **Electron von 28.3.3 auf 44.2.0 angehoben.** Electron 28 hat sein
   Support-Ende seit rund zwei Jahren hinter sich; das darin steckende

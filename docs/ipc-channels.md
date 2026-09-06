@@ -178,6 +178,7 @@ Pfad muss im Backup-Ordner liegen; alles andere wird abgewiesen.
 | `campaign:new`        | —                        | Menü: Neue Kampagne                    |
 | `campaign:open`       | —                        | Menü: Kampagne öffnen                  |
 | `campaign:switched`   | `name: string`           | DB wurde auf andere Kampagne umgestellt |
+| `spieler:aktualisieren` | `grund: string` (Kanalname) | Spielerfenster soll seinen Stand neu holen |
 
 ## Sicherheits-Hinweise
 
@@ -191,8 +192,16 @@ Pfad muss im Backup-Ordner liegen; alles andere wird abgewiesen.
 
 Zweites Fenster für Beamer oder zweiten Monitor. Es lädt dasselbe Bundle
 mit dem Hash `#spieler`; der Renderer schaltet daraufhin auf `PlayerView`
-um. Die Ansicht fragt ihre Daten im Zwei-Sekunden-Takt über die normalen
-Lese-Kanäle ab, es gibt also keinen eigenen Push-Weg.
+um. Die Ansicht holt ihre Daten über die normalen Lese-Kanäle — angestossen
+durch `spieler:aktualisieren`, zusätzlich alle 15 Sekunden als Netz.
+
+Der Anstoss entsteht **zentral**: `registerIpcHandlers()` legt sich einmalig
+um `ipcMain.handle` und benachrichtigt das Spielerfenster nach jedem
+Handler, dessen Kanal nicht in `NUR_LESENDE_KANAELE` steht. Die Liste führt
+also die *lesenden* Kanäle, nicht die schreibenden — ein neuer Kanal, den
+niemand einträgt, löst dadurch ein überflüssiges Neuladen aus statt ein
+veraltetes Bild stehenzulassen. Nach der Registrierung wird `ipcMain.handle`
+wieder auf das Original zurückgesetzt.
 
 | Channel          | Richtung | Payload | Rückgabe                     |
 |------------------|----------|---------|------------------------------|
@@ -201,7 +210,8 @@ Lese-Kanäle ab, es gibt also keinen eigenen Push-Weg.
 
 Events: `player:state` (M → R, payload: `boolean`) — meldet dem
 Spielleitungs-Fenster, wenn das Spieler-Fenster über seinen eigenen
-Schliessknopf verschwindet.
+Schliessknopf verschwindet. Und `spieler:aktualisieren` (M → R) in die
+Gegenrichtung, siehe oben.
 
 ## Bestiarium
 

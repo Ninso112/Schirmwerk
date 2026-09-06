@@ -159,9 +159,59 @@ async function activateCampaign(name) {
   return name;
 }
 
+// Kanäle, die nur lesen. Alles andere gilt als schreibend und stösst das
+// Spielerfenster an.
+//
+// Die Richtung ist Absicht: wer einen Kanal hinzufügt und ihn hier nicht
+// einträgt, erzeugt ein überflüssiges Neuladen — harmlos. Andersherum
+// (Liste der schreibenden Kanäle) würde ein vergessener Eintrag der
+// Gruppe still ein veraltetes Bild zeigen. Deshalb der Umweg über die
+// Negativliste.
+const NUR_LESENDE_KANAELE = new Set([
+  'app:getVersion',
+  'settings:get', 'settings:testConnection', 'settings:getOllamaModels',
+  'characters:getAll', 'characters:getById',
+  'npcs:getAll', 'npcs:getById',
+  'story:getAll', 'story:getById',
+  'plotHooks:getAll',
+  'locations:getAll', 'locations:getById',
+  'sessions:getAll', 'sessions:getById',
+  'notes:getAll', 'notes:getById',
+  'quests:getAll', 'quests:getById',
+  'factions:getAll', 'factions:getById',
+  'items:getAll', 'items:getById',
+  'combat:load',
+  'meta:get',
+  'diceLog:list',
+  'changelog:getAll',
+  'campaign:list', 'campaign:getActive',
+  'chat:history',
+  'bestiary:list', 'bestiary:facets', 'bestiary:backups',
+  'portrait:get', 'portrait:getMany',
+  'player:isOpen',
+  'search:global',
+  'backups:list',
+  'dialog:openFile',
+  'tool:confirmResponse',
+  'chat:abort',
+]);
+
 function registerIpcHandlers() {
   // Pending-Bestätigungen (requestId → resolve-Funktion)
   const pendingConfirms = new Map();
+
+  // Jeder Handler läuft durch diesen Wrapper. Der eine Ort, an dem sich
+  // das Spielerfenster nicht "vergessen" lässt — die 99 Registrierungen
+  // unten bleiben unverändert und müssen nichts davon wissen.
+  const rohesHandle = ipcMain.handle.bind(ipcMain);
+  ipcMain.handle = (kanal, behandler) =>
+    rohesHandle(kanal, async (event, ...args) => {
+      const ergebnis = await behandler(event, ...args);
+      // Erst nach erfolgreichem Durchlauf: eine geworfene Ausnahme hat
+      // nichts geändert, wovon das Spielerfenster wissen müsste.
+      if (!NUR_LESENDE_KANAELE.has(kanal)) benachrichtigeSpielerfenster(kanal);
+      return ergebnis;
+    });
 
   ipcMain.handle('tool:confirmResponse', (_e, { requestId, approved }) => {
     const entry = pendingConfirms.get(requestId);
@@ -624,6 +674,11 @@ function registerIpcHandlers() {
       laufendeAnfragen.delete(prepared.requestId);
     }
   });
+
+  // Globalen Zustand nicht dauerhaft verbiegen: ab hier ist ipcMain.handle
+  // wieder das Original. Ein zweiter Aufruf dieser Funktion würde sonst
+  // jeden Handler doppelt einpacken.
+  ipcMain.handle = rohesHandle;
 }
 
 function createMainWindow() {
@@ -723,6 +778,19 @@ function createMainWindow() {
     const isVisible = mainWindow.isVisible();
     console.log(`[Schirmwerk] Electron-Fenster: visible=${isVisible}, bounds=${JSON.stringify(bounds)}`);
   }, 1500);
+}
+
+/**
+ * Stösst das Spielerfenster an, sich neu zu laden. Tut nichts, wenn keins
+ * offen ist — der Normalfall, solange ohne Beamer gespielt wird.
+ *
+ * Bewusst ohne Nutzlast: das Fenster holt sich seinen Stand selbst. Würde
+ * hier der geänderte Datensatz mitgeschickt, müsste jeder Aufrufer wissen,
+ * was die Spieleransicht daraus zu machen hat.
+ */
+function benachrichtigeSpielerfenster(grund) {
+  if (!playerWindow || playerWindow.isDestroyed()) return;
+  playerWindow.webContents.send('spieler:aktualisieren', grund);
 }
 
 /**

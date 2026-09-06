@@ -39,6 +39,18 @@ describe('docs/ipc-channels.md', () => {
     });
     expect(fehlend, `undokumentiert: ${fehlend.join(', ')}`).toEqual([]);
   });
+
+  it('beschreibt auch die Kanäle vom Haupt- zum Renderer-Prozess', () => {
+    // Geprüft wurden bisher nur die invoke-Kanäle. Ein neuer Broadcast
+    // konnte deshalb undokumentiert bleiben, ohne dass ein Test anschlug —
+    // genau so ist spieler:aktualisieren zuerst durchgerutscht.
+    const doc = readFileSync('docs/ipc-channels.md', 'utf8');
+    const gesendet = [...main.matchAll(/send\('([a-zA-Z:]+)'/g)].map((m) => m[1]);
+    const eindeutig = [...new Set(gesendet)];
+    expect(eindeutig.length).toBeGreaterThan(4);
+    const fehlend = eindeutig.filter((k) => !doc.includes(`\`${k}\``));
+    expect(fehlend, `undokumentiert: ${fehlend.join(', ')}`).toEqual([]);
+  });
 });
 
 describe('docs/architecture.md', () => {
