@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -13,6 +13,12 @@ vi.mock('electron', () => ({
 
 const { loadSettings, saveSettings, resetSettings, getSettings, getPublicSettings,
   setLastCampaign, getLastCampaign } = await import('./settings.js');
+
+// tmpRoot enthaelt PID und Zeitstempel: ohne dieses Aufraeumen blieb nach
+// jedem Testlauf ein weiteres Verzeichnis in /tmp zurueck.
+afterAll(async () => {
+  await fs.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+});
 
 describe('settings – API-Key-Lebenszyklus', () => {
   beforeEach(async () => {

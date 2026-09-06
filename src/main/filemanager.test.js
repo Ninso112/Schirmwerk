@@ -19,6 +19,13 @@ vi.mock('electron', () => ({
 const { sanitizeName, ensureWithin, createCampaign,
   createBackup, listBackups, restoreBackup } = await import('./filemanager.js');
 
+// TEST_ROOT traegt Date.now() im Namen, es entstand also bei JEDEM Lauf
+// ein neues Verzeichnis. Das afterAll weiter unten raeumte nur die eine
+// Testkampagne weg, nicht die Wurzel und nicht den backups-Ordner.
+afterAll(async () => {
+  await fs.rm(TEST_ROOT, { recursive: true, force: true }).catch(() => {});
+});
+
 describe('Kampagnen anlegen', () => {
   const campaignName = 'TestKampagne';
 

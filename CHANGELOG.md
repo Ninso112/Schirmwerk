@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Aufgeräumt (neunter Durchgang)
+- **Drei Testdateien liessen bei jedem Lauf ein Verzeichnis in `/tmp`
+  liegen.** Die Pfade enthalten `Date.now()` bzw. die Prozess-ID, es
+  entstand also jedes Mal ein *neues* statt eines wiederverwendeten —
+  nach einigen Dutzend Läufen lagen über dreissig davon herum.
+  `filemanager.test.js` hatte zwar ein `afterAll`, das räumte aber nur
+  die Testkampagne weg, nicht die Wurzel und nicht den `backups`-Ordner.
+  Betroffen waren ausserdem `settings.test.js` und `bestiary.test.js`.
+  Nach drei Unit-Läufen und einem e2e-Lauf bleibt jetzt nichts zurück.
+
 ### Geändert (neunter Durchgang)
 - **`npcs.portrait_path` und `locations.parent_location_id` sind aus dem
   Schema entfernt** — mit Sicherung davor. Beim ersten Start nach dem

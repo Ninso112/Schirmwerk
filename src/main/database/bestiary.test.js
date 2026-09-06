@@ -1,6 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import path from 'node:path';
 import os from 'node:os';
+import { rmSync } from 'node:fs';
+
+const TEST_ROOT = path.join(os.tmpdir(), 'schirmwerk-bestiary-test');
 
 const mocks = vi.hoisted(() => ({ letztes: null, rows: [] }));
 
@@ -22,8 +25,15 @@ vi.mock('better-sqlite3', () => ({
 }));
 
 vi.mock('electron', () => ({
-  app: { getPath: () => path.join(os.tmpdir(), 'schirmwerk-bestiary-test') },
+  app: { getPath: () => TEST_ROOT },
 }));
+
+// getBestiaryDb() legt das Verzeichnis mit einem echten mkdirSync an —
+// auch wenn better-sqlite3 hier gemockt ist. Ohne das Aufraeumen blieb
+// es nach dem Testlauf liegen.
+afterAll(() => {
+  rmSync(TEST_ROOT, { recursive: true, force: true });
+});
 
 const {
   listTemplates, listSettings, listSpecies, createTemplate, updateTemplate, getBestiaryPath,
