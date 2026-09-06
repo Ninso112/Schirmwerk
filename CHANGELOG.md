@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (achter Durchgang)
+- **Das Bestiarium ist über Strg+F auffindbar.** Die Volltextsuche kannte
+  nur die Kampagnen-Datenbank; die Vorlagen liegen aber in `bestiarium.db`
+  mit eigener Verbindung. Man fand also jeden NSC, aber keine einzige
+  Vorlage. Gesucht wird jetzt über Name, Beschreibung, Besonderheiten,
+  Art und Schlagworte; Treffer erscheinen als *Bestiarium* und führen
+  beim Anklicken in den Gegner-Reiter.
+
+  Per `LIKE` statt FTS5, wie schon bei `plot_hooks`, `sessions` und
+  `factions`: ein eigener Index samt Triggern lohnt für eine Handvoll
+  Vorlagen nicht.
+
+  Dabei nachgezogen: `globalSearch` brach bisher komplett ab, sobald keine
+  Kampagne offen war. Das Bestiarium gilt kampagnenübergreifend und wird
+  jetzt unabhängig davon durchsucht.
+
 ### Behoben (achter Durchgang)
 - **Ein offenes Spielerfenster bekam einen Wechsel von Farbschema oder
   Palette nie mit.** Die Ansicht las die Darstellung genau einmal beim

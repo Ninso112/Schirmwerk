@@ -3,6 +3,13 @@
 // Fallback auf LIKE. Beide Pfade liefern das gleiche Result-Format.
 
 import { getDb } from './_core.js';
+import { getBestiaryDb } from './bestiary.js';
+
+// Das Bestiarium liegt in einer eigenen Datei mit eigener Verbindung
+// (siehe bestiary.js), deshalb kommt es unten in einem zweiten Durchgang
+// dran und nicht in SEARCHABLE_COLUMNS. Ohne diesen Durchgang fand die
+// Suche jeden NSC, aber keine einzige Vorlage.
+const BESTIARIUM_SPALTEN = ['name', 'description', 'specials', 'species', 'tags'];
 
 const SEARCHABLE_COLUMNS = {
   characters: ['name', 'profession', 'background', 'notes'],
@@ -40,6 +47,7 @@ const SEARCH_LABEL = {
   quests: 'Quest',
   factions: 'Fraktion',
   items: 'Gegenstand',
+  enemy_templates: 'Bestiarium',
 };
 
 function escapeFtsQuery(q) {
@@ -53,13 +61,58 @@ function escapeFtsQuery(q) {
 export function globalSearch(query) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
-  let database;
+  const results = [];
+
+  let database = null;
   try {
     database = getDb();
   } catch {
-    return [];
+    // Keine Kampagne offen. Das Bestiarium unten ist trotzdem
+    // durchsuchbar — es gilt kampagnenübergreifend.
+    database = null;
   }
-  const results = [];
+  if (database) durchsucheKampagne(database, q, results);
+  durchsucheBestiarium(q, results);
+
+  results.sort((a, b) => b.score - a.score);
+  return results.slice(0, 50);
+}
+
+/**
+ * Vorlagen aus dem globalen Bestiarium. Per LIKE statt FTS — wie schon
+ * bei plot_hooks, sessions und factions: ein eigener FTS-Index samt
+ * Triggern lohnt für eine Handvoll Vorlagen nicht.
+ */
+function durchsucheBestiarium(q, results) {
+  let db;
+  try {
+    db = getBestiaryDb();
+  } catch {
+    // Bestiarium nicht verfügbar — die Kampagnen-Treffer oben bleiben.
+    return;
+  }
+  try {
+    const like = `%${q}%`;
+    const where = BESTIARIUM_SPALTEN.map((c) => `${c} LIKE ?`).join(' OR ');
+    const rows = db
+      .prepare(`SELECT id, ${BESTIARIUM_SPALTEN.join(', ')} FROM enemy_templates WHERE ${where} LIMIT 20`)
+      .all(...BESTIARIUM_SPALTEN.map(() => like));
+    for (const row of rows) {
+      results.push({
+        type: 'enemy_templates',
+        typeLabel: SEARCH_LABEL.enemy_templates,
+        id: row.id,
+        title: String(row.name || '').slice(0, 80),
+        snippet: findSnippet(row, BESTIARIUM_SPALTEN, q),
+        score: computeOccurrences(row, BESTIARIUM_SPALTEN, q),
+      });
+    }
+  } catch {
+    // Tabelle fehlt (sehr alte Datei) — kein Grund, die Suche abzubrechen.
+  }
+}
+
+function durchsucheKampagne(database, q, results) {
 
   // FTS5-Pfad (schneller, mit Ranking)
   for (const [table, ftsTable] of Object.entries(FTS_TABLE_MAP)) {
@@ -126,9 +179,6 @@ export function globalSearch(query) {
       // Tabelle nicht vorhanden
     }
   }
-
-  results.sort((a, b) => b.score - a.score);
-  return results.slice(0, 50);
 }
 
 function computeOccurrences(row, columns, q) {

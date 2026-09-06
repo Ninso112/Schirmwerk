@@ -124,6 +124,16 @@ einmal so lange.
 |------------------|----------|-------------|-------------------------|
 | `search:global`  | R → M    | `query`     | `SearchResult[]` (max. 50) |
 
+Durchsucht **zwei** Datenbanken und führt die Treffer in einer Liste
+zusammen: die Kampagnen-Datenbank (FTS5 wo vorhanden, sonst `LIKE`) und
+das globale Bestiarium in `bestiarium.db` (`LIKE`, eigene Verbindung).
+Vorlagen erscheinen als `type: 'enemy_templates'` mit dem Label
+*Bestiarium*; `TYPE_TABS` in `SearchModal.jsx` schickt einen Klick darauf
+in den Gegner-Reiter.
+
+Das Bestiarium wird auch dann durchsucht, wenn **keine** Kampagne offen
+ist — es gilt kampagnenübergreifend und hängt nicht an `getDb()`.
+
 ## Combat
 
 | Channel          | Richtung | Payload     | Rückgabe            |

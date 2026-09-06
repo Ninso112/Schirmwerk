@@ -3,11 +3,18 @@ import { describe, it, expect, vi } from 'vitest';
 import path from 'node:path';
 import os from 'node:os';
 
-// Wir testen die SEARCH_LABEL-Map, die Teil des public API von
-// globalSearch ist. Den Datenbank-getriebenen Teil testen wir in
-// einem Integration-Test mit Playwright (TODO: noch zu erstellen).
+// Hier geht es um das Verhalten ohne Datenbank und um die Abdeckung der
+// Tabellen. Der datenbankgetriebene Teil steht in bestiariumSuche.test.js,
+// gegen eine echte SQLite-Datei.
 vi.mock('electron', () => ({
   app: { getPath: () => path.join(os.tmpdir(), 'schirmwerk-test-' + Date.now()) },
+}));
+
+// Ohne diesen Mock legte jeder Testlauf eine echte bestiarium.db in einem
+// neuen /tmp-Verzeichnis an: getBestiaryDb() erzeugt die Datei, und der
+// Pfad oben enthaelt Date.now(). Hier soll gar keine Datenbank entstehen.
+vi.mock('./bestiary.js', () => ({
+  getBestiaryDb: () => { throw new Error('im Test nicht verfügbar'); },
 }));
 
 const { globalSearch } = await import('./search.js');

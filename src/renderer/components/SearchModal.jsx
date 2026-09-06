@@ -14,6 +14,9 @@ const TYPE_TABS = {
   quests: 'story',
   factions: 'story',
   items: 'items',
+  // Vorlagen aus dem globalen Bestiarium. Sie liegen nicht in der
+  // Kampagnen-Datenbank, werden aber im Gegner-Tab verwaltet.
+  enemy_templates: 'enemies',
 };
 
 export default function SearchModal({ open, onClose, onNavigate }) {
