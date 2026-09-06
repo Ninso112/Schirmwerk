@@ -38,7 +38,7 @@
   },
   "homepage": "https://github.com/Ninso112/Schirmwerk#readme",
   "dependencies": {
-    "better-sqlite3": "^11.10.0",
+    "better-sqlite3": "^13.0.3",
     "pdf-parse": "1.1.1",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
@@ -47,7 +47,6 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
-    "@electron/rebuild": "^4.0.3",
     "@eslint/js": "^9.39.3",
     "@playwright/test": "^1.62.1",
     "@swc/core": "^1.16.1",
@@ -55,8 +54,8 @@
     "@vitest/coverage-v8": "^4.1.11",
     "concurrently": "^10.0.5",
     "cross-env": "^10.1.0",
-    "electron": "^28.3.3",
-    "electron-builder": "^25.0.0",
+    "electron": "^44.2.0",
+    "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
     "eslint": "^9.0.0",
     "eslint-plugin-react": "^7.37.5",
@@ -78,12 +77,14 @@
       "src/shared/**/*",
       "dist/renderer/**/*",
       "package.json",
+      "Regelwerk.pdf",
       "!**/*.test.js",
       "!**/*.test.jsx"
     ],
     "asarUnpack": [
       "**/node_modules/better-sqlite3/**"
     ],
+    "npmRebuild": false,
     "linux": {
       "target": [
         "AppImage",

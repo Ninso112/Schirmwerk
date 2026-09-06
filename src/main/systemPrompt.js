@@ -25,11 +25,13 @@ async function extractRulesFromPdf() {
 
   try {
     // pdf-parse ist auf 1.1.1 gepinnt und darf NICHT auf 2.x angehoben
-    // werden: v2 nutzt intern ein pdfjs, das process.getBuiltinModule
-    // (Node >= 22) und die DOM-APIs DOMMatrix/Path2D/ImageData braucht.
-    // Electron 28 liefert Node 18 ohne diese APIs, das Parsing schlägt
-    // dann mit 'DOMMatrix is not defined' fehl. v1.1.1 ist reines JS.
-    // Es ist CommonJS, deshalb createRequire statt import.
+    // werden: v2 nutzt intern ein pdfjs, das die DOM-APIs DOMMatrix,
+    // Path2D und ImageData braucht. Die gibt es nur im Renderer — im
+    // Hauptprozess sind sie auch unter Electron 44 undefined (nachgemessen),
+    // das Parsing schlägt dort mit 'DOMMatrix is not defined' fehl.
+    // (Die frühere zweite Sperre, das fehlende process.getBuiltinModule,
+    // ist mit Node 24 weggefallen — die DOM-APIs bleiben der Grund.)
+    // v1.1.1 ist reines JS und CommonJS, deshalb createRequire statt import.
     const require = createRequire(import.meta.url);
     const pdfParse = require('pdf-parse');
     const dataBuffer = readFileSync(PDF_PATH);

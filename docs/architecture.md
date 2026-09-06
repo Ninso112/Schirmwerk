@@ -118,7 +118,7 @@ nicht, damit neue Schemata ohne Eingriff dort auskommen.
 - **contextIsolation: true** in BrowserWindow
 - **nodeIntegration: false**
 - **preload.cjs** als einzige Brücke via `contextBridge.exposeInMainWorld`
-  (Electron 28 lädt Preload-Skripte immer als CommonJS, daher `.cjs`)
+  (Electron lädt Preload-Skripte immer als CommonJS, daher `.cjs`)
 - **CSP** (Content-Security-Policy) via `webRequest.onHeadersReceived`
 - **SQL-Whitelist** in `dbGetAll/dbGetById/Insert/Update/Delete`
 - **rehype-sanitize** für Markdown (`SafeMarkdown`)

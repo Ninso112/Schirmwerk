@@ -207,10 +207,11 @@ Ausführlicher in [docs/architecture.md](docs/architecture.md), die IPC-Kanäle 
 [docs/ipc-channels.md](docs/ipc-channels.md), die KI-Werkzeuge in
 [docs/tools.md](docs/tools.md).
 
-Zwei Punkte, über die man sonst stolpert: Preload-Skripte lädt Electron 28 immer
+Zwei Punkte, über die man sonst stolpert: Preload-Skripte lädt Electron immer
 als CommonJS, deshalb die Endung `.cjs` trotz `"type": "module"`. Und `pdf-parse`
-ist bewusst auf 1.1.1 festgenagelt — Version 2 setzt Node 22 und DOM-APIs voraus,
-die Electron 28 nicht mitbringt.
+ist bewusst auf 1.1.1 festgenagelt — Version 2 braucht `DOMMatrix`, `Path2D` und
+`ImageData`. Die gibt es nur im Renderer; im Hauptprozess sind sie auch unter
+Electron 44 nicht vorhanden.
 
 ## Mitarbeit
 

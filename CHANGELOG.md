@@ -4,6 +4,40 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Geändert (siebter Durchgang)
+- **Electron von 28.3.3 auf 44.2.0 angehoben.** Electron 28 hat sein
+  Support-Ende seit rund zwei Jahren hinter sich; das darin steckende
+  Chromium bekam keine Sicherheits-Patches mehr. Mitgezogen:
+  `better-sqlite3` 11 → 13 und `electron-builder` 25 → 26.
+- **`npmRebuild: false`** in der Paket-Konfiguration. Ab v13 liefert
+  `better-sqlite3` N-API-Prebuilds, die über Node- *und* Electron-Versionen
+  hinweg ABI-stabil sind — ein Rebuild ist damit überflüssig. Er war sogar
+  aktiv schädlich: das `node-abi` in `electron-builder` kennt nur Electron
+  bis Version 40, der Build brach mit *"Could not detect abi"* ab. Aus
+  demselben Grund ist `@electron/rebuild` als eigene Abhängigkeit
+  entfallen; `electron-builder` bringt es ohnehin mit.
+- **`--no-sandbox` bleibt bewusst drin.** Naheliegend wäre gewesen, die
+  Flags mit der neuen Version fallenzulassen. Nachgemessen am
+  Renderer-Prozess (`/proc/<pid>/status`) meldet der aber `Seccomp: 0` —
+  mit *und* ohne die Flags, weil `chrome-sandbox` nicht setuid-root ist.
+  Ein Entfernen hätte hier nichts gebracht und den Start auf anderen
+  Systemen gefährden können.
+
+### Behoben (siebter Durchgang)
+- **`Regelwerk.pdf` fehlte in der ausgelieferten App.** Die Datei stand
+  nicht in der `files`-Liste, also lag sie nicht im asar — und
+  `PDF_PATH` zeigt genau dorthin. Die App startete normal, aber die KI
+  arbeitete ohne Regelwerk. Zu sehen war das nur an einer Warnzeile im
+  Log, die niemand liest. In der neu gebauten AppImage nachgeprüft:
+  *"Regelwerk geladen: 18000 Zeichen aus 21 Seiten"*.
+- **Veraltete Begründung bei `pdf-parse`.** Der Kommentar nannte zwei
+  Gründe für die Sperre auf 1.1.1, davon ist einer weggefallen:
+  `process.getBuiltinModule` gibt es unter Node 24 sehr wohl. Die
+  DOM-APIs `DOMMatrix`/`Path2D`/`ImageData` fehlen im Hauptprozess aber
+  weiterhin (nachgemessen), die Sperre bleibt also — nur aus dem einen
+  verbliebenen Grund. Eine stehengebliebene Falschbegründung ist der
+  sicherste Weg zu einer späteren Fehlentscheidung.
+
 ### Behoben (sechster Durchgang)
 - **`saveSettings` ersetzte den ganzen `ui`-Block, statt ihn
   zusammenzuführen.** Ein Aufruf mit nur einem Teilfeld löschte damit
