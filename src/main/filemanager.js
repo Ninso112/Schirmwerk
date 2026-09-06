@@ -123,9 +123,17 @@ export async function deleteCampaign(campaignName) {
   return safeName;
 }
 
-function getBackupDir() {
+export function getBackupDir() {
   return path.join(app.getPath('userData'), 'backups');
 }
+
+/**
+ * Kennzeichen im Dateinamen für Sicherungen, die vor einer Schema-
+ * Migration angelegt wurden. Sie sind vom Aufräumen ausgenommen: eine
+ * Migration ist unumkehrbar, ihre Sicherung darf nicht nach zehn
+ * Auto-Backups verschwinden.
+ */
+export const MIGRATIONS_KENNUNG = 'vor-migration';
 
 function timestamp() {
   return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -233,7 +241,11 @@ export async function listBackups(campaignName) {
  * @param {number} keep Anzahl
  */
 export async function pruneBackups(campaignName, keep = 10) {
-  const files = await listBackups(campaignName);
+  const alle = await listBackups(campaignName);
+  // Sicherungen vor einer Migration bleiben immer liegen und zählen auch
+  // nicht gegen das Kontingent — sonst schöben zehn Auto-Backups genau
+  // die Kopie weg, auf die man im Ernstfall zurückwill.
+  const files = alle.filter((f) => !f.name.includes(MIGRATIONS_KENNUNG));
   if (files.length <= keep) return 0;
   const toDelete = files.slice(keep);
   for (const f of toDelete) {

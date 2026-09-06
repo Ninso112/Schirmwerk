@@ -4,6 +4,37 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Geändert (neunter Durchgang)
+- **`npcs.portrait_path` und `locations.parent_location_id` sind aus dem
+  Schema entfernt** — mit Sicherung davor. Beim ersten Start nach dem
+  Update prüft `initDatabase()`, ob die Spalten noch da sind; wenn ja,
+  schreibt es eine Kopie der Kampagne in den Backup-Ordner und lässt dann
+  `ALTER TABLE … DROP COLUMN` laufen.
+
+  Die Sicherung entsteht per `VACUUM INTO` statt als Dateikopie: sie läuft
+  auf der offenen Verbindung, zieht den WAL-Inhalt mit und schreibt eine in
+  sich stimmige Datei. Ein blosses Kopieren der `.db` liesse alles im WAL
+  Stehende zurück.
+
+  **Scheitert die Sicherung, bleiben die Spalten stehen.** Der Fehlerfall
+  ist genau der, in dem man das Netz braucht — dann lieber eine Datei mit
+  zwei toten Spalten als gelöschte Daten ohne Kopie. Der Start bricht
+  deswegen nicht ab; beim nächsten Mal wird es erneut versucht.
+
+  Sicherungen vor Migrationen tragen `vor-migration` im Namen. Sie
+  erscheinen in der Backup-Liste und sind über die Oberfläche
+  zurückspielbar, werden von `pruneBackups` aber nie gelöscht und zählen
+  nicht gegen die letzten zehn.
+
+  An einer echten alten Datei in der echten App geprüft: Spalten weg,
+  NSC- und Ortsdaten unverändert, Volltextsuche und ihre Trigger heil, und
+  in der Sicherung stehen die alten Werte (`portrait_path` und
+  `parent_location_id`) noch drin.
+- `portrait_path` bleibt in `NUR_KAMPAGNE` (`shared/bestiary.js`)
+  eingetragen, obwohl die Spalte weg ist: die Migration darf scheitern,
+  und in dem Fall trüge ein NSC das Feld noch — in einer Bestiariums-
+  Vorlage hat es nichts verloren.
+
 ### Aufgeräumt (achter Durchgang)
 - **`uiStrings.js` von 1814 auf 151 Zeilen.** Zu drei Vierteln bestand die
   Datei aus den beiden Wörterbüchern; die eigentliche Logik ging darin

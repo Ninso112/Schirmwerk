@@ -4,9 +4,24 @@
 
 import Database from 'better-sqlite3';
 import path from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { app } from 'electron';
-import { sanitizeName } from '../filemanager.js';
+import { sanitizeName, getBackupDir, MIGRATIONS_KENNUNG } from '../filemanager.js';
+
+/**
+ * Spalten, die aus dem Schema geflogen sind und aus bestehenden
+ * Kampagnen-Dateien entfernt werden.
+ *
+ * - npcs.portrait_path: überholt, seit Porträts als Data-URL in der
+ *   Tabelle `portraits` liegen. Wurde zuletzt nur noch als Leerstring
+ *   geschrieben und nirgends gelesen.
+ * - locations.parent_location_id: war für verschachtelte Orte gedacht,
+ *   nie an eine Oberfläche angeschlossen.
+ */
+const ENTFERNTE_SPALTEN = [
+  ['npcs', 'portrait_path'],
+  ['locations', 'parent_location_id'],
+];
 
 let db = null;
 let activeCampaign = 'default';
@@ -59,12 +74,6 @@ CREATE TABLE IF NOT EXISTS npcs (
   skills TEXT DEFAULT '{}',
   attacks TEXT DEFAULT '[]',
   specials TEXT DEFAULT '',
-  -- Ungenutzt, seit die Portraets in der Tabelle portraits liegen (als
-  -- Data-URL, nicht als Pfad -- ein verschobenes Bild soll den Eintrag
-  -- nicht ins Leere zeigen lassen). Bleibt stehen, statt per DROP COLUMN
-  -- zu verschwinden: aeltere Kampagnen koennen hier noch echte Pfade
-  -- halten, und geloescht waeren sie unwiederbringlich weg.
-  portrait_path TEXT DEFAULT '',
   location_id INTEGER,
   notes TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now')),
@@ -100,12 +109,6 @@ CREATE TABLE IF NOT EXISTS locations (
   description TEXT DEFAULT '',
   atmosphere TEXT DEFAULT '',
   type TEXT DEFAULT 'Ort',
-  -- Noch ohne Oberflaeche: gedacht fuer verschachtelte Orte (Taverne in
-  -- einem Stadtviertel in einer Stadt). In ALLOWED_WHERE_COLUMNS weiter
-  -- unten ist die Spalte als Filter schon zugelassen, man kann also
-  -- bereits nach Kindern eines Ortes fragen. Wer das Feature baut,
-  -- braucht hier keine Migration.
-  parent_location_id INTEGER,
   -- Ungenutzt. Der Pfad zum Kartenbild liegt in campaign_meta unter
   -- 'mapImagePath' — er gilt für die Kampagne, nicht je Ort.
   map_image_path TEXT DEFAULT '',
@@ -243,6 +246,79 @@ CREATE TABLE IF NOT EXISTS combat_state (
 );
 `;
 
+/** Liegt die Spalte in dieser Datei (noch) vor? */
+function spalteVorhanden(datenbank, tabelle, spalte) {
+  try {
+    return datenbank.prepare(`PRAGMA table_info(${tabelle})`).all()
+      .some((s) => s.name === spalte);
+  } catch {
+    return false; // Tabelle fehlt — dann auch die Spalte nicht.
+  }
+}
+
+/**
+ * Sicherheitskopie vor einer unumkehrbaren Schema-Änderung.
+ *
+ * `VACUUM INTO` statt Dateikopie: es läuft auf der offenen Verbindung,
+ * zieht den WAL-Inhalt mit und schreibt eine in sich stimmige Datei —
+ * ein blosses copyFile der .db liesse alles im WAL Stehende zurück.
+ * Das Ziel muss dabei frei sein, VACUUM INTO überschreibt nicht.
+ */
+function sicherungVorMigration(datenbank, kampagne) {
+  const verzeichnis = getBackupDir();
+  mkdirSync(verzeichnis, { recursive: true });
+  const stempel = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  for (let i = 0; i < 100; i++) {
+    const name = i === 0
+      ? `${kampagne}-${MIGRATIONS_KENNUNG}-${stempel}.db`
+      : `${kampagne}-${MIGRATIONS_KENNUNG}-${stempel}-${i}.db`;
+    const ziel = path.join(verzeichnis, name);
+    if (existsSync(ziel)) continue;
+    datenbank.exec(`VACUUM INTO '${ziel.replace(/'/g, "''")}'`);
+    return ziel;
+  }
+  throw new Error('Kein freier Name für die Migrations-Sicherung gefunden.');
+}
+
+/**
+ * Entfernt die Spalten aus ENTFERNTE_SPALTEN — einmalig und nur, wenn
+ * vorher eine Sicherung geschrieben werden konnte.
+ *
+ * Scheitert die Sicherung, bleibt das Schema unangetastet. Der Start
+ * darf daran nicht hängenbleiben: lieber eine Datei mit zwei toten
+ * Spalten als eine Anwendung, die nicht mehr hochkommt.
+ *
+ * @returns {{sicherung: string, entfernt: string[]}|null}
+ */
+export function entferneAltlastSpalten(datenbank, kampagne) {
+  const faellig = ENTFERNTE_SPALTEN
+    .filter(([tabelle, spalte]) => spalteVorhanden(datenbank, tabelle, spalte));
+  // Der Normalfall nach dem ersten Start: nichts zu tun, keine Sicherung.
+  if (faellig.length === 0) return null;
+
+  let sicherung;
+  try {
+    sicherung = sicherungVorMigration(datenbank, kampagne);
+  } catch (err) {
+    console.warn('[Migration] Sicherung fehlgeschlagen, Spalten bleiben:', err?.message);
+    return null;
+  }
+
+  const entfernt = [];
+  for (const [tabelle, spalte] of faellig) {
+    try {
+      datenbank.exec(`ALTER TABLE ${tabelle} DROP COLUMN ${spalte}`);
+      entfernt.push(`${tabelle}.${spalte}`);
+    } catch (err) {
+      // Einzelne Spalte blockiert (Index, Trigger, View) — die anderen
+      // trotzdem versuchen. Die Sicherung von oben deckt beide ab.
+      console.warn(`[Migration] ${tabelle}.${spalte} nicht entfernbar:`, err?.message);
+    }
+  }
+  console.log(`[Migration] Entfernt: ${entfernt.join(', ') || 'nichts'} — Sicherung: ${sicherung}`);
+  return { sicherung, entfernt };
+}
+
 export function initDatabase(campaignName = 'default') {
   // Der Name landet direkt in einem Pfad und in mkdirSync. Hier zu prüfen
   // statt nur am IPC-Rand, damit kein Aufrufer die Prüfung umgehen kann.
@@ -300,6 +376,11 @@ export function initDatabase(campaignName = 'default') {
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
   }
+
+  // Läuft NACH setupFts(): die Trigger sind in einer bestehenden Datei
+  // ohnehin schon da, DROP COLUMN muss also mit ihnen zurechtkommen.
+  // Hier zu stehen macht das sichtbar, statt es zu umgehen.
+  entferneAltlastSpalten(db, safeName);
 
   activeCampaign = safeName;
   return db;
@@ -430,7 +511,7 @@ const ALLOWED_WHERE_COLUMNS = {
   npcs: new Set(['name', 'role', 'faction', 'category', 'disposition', 'location_id']),
   story_scenes: new Set(['title', 'status', 'act', 'chapter']),
   plot_hooks: new Set(['description']),
-  locations: new Set(['name', 'type', 'parent_location_id']),
+  locations: new Set(['name', 'type']),
   sessions: new Set(['session_number', 'date']),
   notes: new Set(['folder', 'title', 'content']),
   quests: new Set(['title', 'status', 'priority']),

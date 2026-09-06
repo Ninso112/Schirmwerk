@@ -174,6 +174,13 @@ exportiert werden sollen. Der Schlüssel wird gegen eine Whitelist geprüft
 aktuellen Stands an, ersetzt die Datei und öffnet die Kampagne neu. Der
 Pfad muss im Backup-Ordner liegen; alles andere wird abgewiesen.
 
+**Sicherungen vor Migrationen** tragen `vor-migration` im Namen
+(`Ravenna-vor-migration-2026-09-06T20-36-52.db`). `backups:list` liefert
+sie wie jede andere, sie sind also über die Oberfläche zurückspielbar —
+`backups:prune` lässt sie aber liegen und zählt sie nicht gegen das
+Kontingent. Eine Schema-Änderung ist unumkehrbar; ihre Sicherung darf
+nicht nach zehn Auto-Backups verschwinden.
+
 ## Dialog
 
 | Channel           | Richtung | Payload           | Rückgabe       |

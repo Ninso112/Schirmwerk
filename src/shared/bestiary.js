@@ -12,6 +12,11 @@ import { NPC_CATEGORY } from './constants.js';
  * kampagnenübergreifend.
  */
 export const NUR_KAMPAGNE = Object.freeze([
+  // portrait_path ist aus dem Schema entfernt worden. Der Eintrag bleibt
+  // trotzdem: die Migration in _core.js laesst die Spalte stehen, wenn
+  // ihre Sicherung nicht geschrieben werden konnte. In genau dem Fall
+  // truege ein NSC das Feld noch — und es hat in einer Vorlage nichts
+  // verloren.
   'disposition', 'faction', 'motivation', 'location_id', 'portrait_path', 'notes',
 ]);
 
