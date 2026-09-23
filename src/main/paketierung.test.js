@@ -14,6 +14,12 @@ describe('Auslieferungspaket', () => {
     // Stand die Datei nicht in der files-Liste, startete die App zwar, aber
     // die KI arbeitete ohne Regelwerk — sichtbar nur an einer Zeile im Log.
     expect(paket.build.files).toContain('Regelwerk.pdf');
+  });
+
+  // Das Regelwerk steht bewusst nicht im Repo (.gitignore), in der CI
+  // fehlt es also immer — dort liess dieser Teil jeden Lauf scheitern.
+  // Lokal, wo gebaut wird, muss es liegen.
+  it.skipIf(process.env.CI)('findet das Regelwerk im Projektordner', () => {
     expect(existsSync('Regelwerk.pdf')).toBe(true);
   });
 
