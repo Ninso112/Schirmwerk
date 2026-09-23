@@ -135,6 +135,13 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - Die Suche verwirft Antworten auf veraltete Suchbegriffe; eine langsamere
   ältere Antwort überschrieb sonst die aktuellen Treffer.
 
+- **Die Karte zoomt um den Mauszeiger**, nicht mehr um die linke obere
+  Ecke — die Karte lief vorher unter dem Cursor weg. Der Rad-Listener ist
+  jetzt nicht-passiv; unter React war `preventDefault()` wirkungslos und
+  warnte bei jedem Schritt. Texte der Kartenleiste übersetzbar.
+- Der Suchdialog wird nur eingehängt, solange er offen ist, und beginnt
+  damit jedes Mal leer (statt per Effekt zurückgesetzt zu werden).
+
 ### Behoben (zehnter Durchgang)
 - **Jede KI-Antwort wurde zweimal angefordert.** Der Chat-Loop fragte
   erst ohne Stream an, um Tool-Calls zu erkennen, verwarf die fertige

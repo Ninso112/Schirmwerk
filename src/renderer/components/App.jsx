@@ -434,14 +434,14 @@ export default function App() {
       />
       <Toast />
       <ConfirmDialogHost />
-      <SearchModal
+      {searchOpen && <SearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onNavigate={(tab, treffer) => {
           setActiveTab(tab);
           setSprungziel({ type: treffer.type, id: treffer.id });
         }}
-      />
+      />}
     </div>
   );
 }

@@ -656,4 +656,7 @@ export default {
   skillAddShort: '+ Skill',
   attackAdd: '+ Attack',
   exportShort: 'Export',
+  mapPlaceMarker: 'Place marker',
+  mapZoom: 'Zoom: {n}%',
+  mapImageAlt: 'Campaign map',
 };

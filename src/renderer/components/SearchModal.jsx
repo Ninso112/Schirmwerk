@@ -25,18 +25,12 @@ export default function SearchModal({ open, onClose, onNavigate }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const inputRef = useRef(null);
   const debounceRef = useRef(null);
   const anfrageRef = useRef(0);
 
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setResults([]);
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 0);
-    }
-  }, [open]);
+  // App hängt den Dialog nur ein, solange er offen ist — jeder Aufruf
+  // beginnt damit leer. Beim Schliessen die ausstehende Suche verwerfen.
+  useEffect(() => () => clearTimeout(debounceRef.current), []);
 
   // Escape schließt das Modal
   useEffect(() => {
@@ -104,7 +98,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
       <div className="search-modal">
         <div className="search-modal-input-row">
           <input
-            ref={inputRef}
+            autoFocus
             type="text"
             className="search-modal-input"
             placeholder={t('placeholderSearch')}

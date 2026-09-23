@@ -2,7 +2,7 @@
 // Wird von MapTab als Sub-Component eingebunden, der State bleibt
 // im Parent.
 
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { promptDialog } from './ConfirmDialog.jsx';
 import { useT } from '../hooks/useT.js';
 
@@ -25,10 +25,27 @@ export default function MapView({
   const mapContainerRef = useRef(null);
   const mapContentRef = useRef(null);
 
-  const handleWheel = useCallback((e) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setZoom((z) => Math.min(Math.max(z * delta, 0.2), 5));
+  // Zoom um den Mauszeiger: der Punkt unter dem Cursor bleibt stehen.
+  // Vorher wurde um die linke obere Ecke gezoomt, die Karte lief unter
+  // dem Cursor weg. Nativer Listener, weil React onWheel passiv anhängt —
+  // preventDefault() wurde dort ignoriert und warnte bei jedem Schritt.
+  const ansicht = useRef({ zoom, pan });
+  useEffect(() => { ansicht.current = { zoom, pan }; });
+  useEffect(() => {
+    const el = mapContainerRef.current;
+    if (!el) return undefined;
+    const beiRad = (e) => {
+      e.preventDefault();
+      const { zoom: alt, pan: p } = ansicht.current;
+      const neu = Math.min(Math.max(alt * (e.deltaY > 0 ? 0.9 : 1.1), 0.2), 5);
+      const rect = el.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      setZoom(neu);
+      setPan({ x: mx - ((mx - p.x) * neu) / alt, y: my - ((my - p.y) * neu) / alt });
+    };
+    el.addEventListener('wheel', beiRad, { passive: false });
+    return () => el.removeEventListener('wheel', beiRad);
   }, []);
 
   const handleMouseDown = useCallback((e) => {
@@ -83,23 +100,22 @@ export default function MapView({
           className={`map-tool-btn ${placingMarker ? 'is-active' : ''}`}
           onClick={() => setPlacingMarker((p) => !p)}
         >
-          {placingMarker ? 'Abbrechen' : 'Marker setzen'}
+          {placingMarker ? t('cancel') : t('mapPlaceMarker')}
         </button>
         <button
           type="button"
           className="map-tool-btn"
           onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
         >
-          ⊙ Reset
+          ⊙ {t('reset')}
         </button>
-        <span className="map-zoom-label">Zoom: {Math.round(zoom * 100)}%</span>
+        <span className="map-zoom-label">{t('mapZoom', { n: Math.round(zoom * 100) })}</span>
         {placingMarker && <span className="map-hint">{t('mapClickHint')}</span>}
       </div>
 
       <div
         ref={mapContainerRef}
         className={`map-canvas ${isPanning ? 'is-panning' : ''} ${placingMarker ? 'is-placing' : ''}`}
-        onWheel={handleWheel}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -114,7 +130,7 @@ export default function MapView({
           >
             <img
               src={mapImage}
-              alt="Kampagnenkarte"
+              alt={t('mapImageAlt')}
               className="map-image"
               draggable={false}
             />
