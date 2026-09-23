@@ -13,16 +13,6 @@ import { getDb } from './_core.js';
 import { getBestiaryDb } from './bestiary.js';
 import { istPortraitTyp, istBildDataUrl } from '../../shared/portraits.js';
 
-export const PORTRAIT_SCHEMA = `
-CREATE TABLE IF NOT EXISTS portraits (
-  entity_type TEXT NOT NULL,
-  entity_id INTEGER NOT NULL,
-  data_url TEXT NOT NULL,
-  updated_at TEXT DEFAULT (datetime('now')),
-  PRIMARY KEY (entity_type, entity_id)
-);
-`;
-
 /** Vorlagen liegen im Bestiarium, alles andere in der Kampagne. */
 function dbFuer(typ) {
   return typ === 'template' ? getBestiaryDb() : getDb();

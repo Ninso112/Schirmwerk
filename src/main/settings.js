@@ -142,7 +142,8 @@ function decryptWithLocalSecret(secret, payloadB64) {
   return plaintext.toString('utf8');
 }
 
-function encryptApiKey(apiKeyPlaintext) {
+/** safeStorage, sonst AES-GCM mit einem lokal abgelegten Schlüssel. */
+async function encryptApiKey(apiKeyPlaintext) {
   const key = String(apiKeyPlaintext ?? '').trim();
   if (!key) return { apiKeyEncrypted: '', apiKeyEncryption: '' };
 
@@ -151,7 +152,14 @@ function encryptApiKey(apiKeyPlaintext) {
     return { apiKeyEncrypted: buf.toString('base64'), apiKeyEncryption: 'safeStorage' };
   }
 
-  return { apiKeyEncrypted: '', apiKeyEncryption: 'pending-local' };
+  const { payload, enc } = encryptWithLocalSecret(await ensureLocalSecret(), key);
+  return { apiKeyEncrypted: payload, apiKeyEncryption: enc };
+}
+
+async function schreibeConfig() {
+  const configPath = getConfigPath();
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
 }
 
 async function decryptApiKey({ apiKeyEncrypted, apiKeyEncryption }) {
@@ -191,21 +199,7 @@ export async function loadSettings() {
   }
 
   const normalized = normalizeSettings(raw);
-
-  // Falls keine safeStorage-Verschlüsselung verfügbar ist, aber ein Key gesetzt wird,
-  // weichen wir auf lokales AES-GCM aus und persistieren den Key verschlüsselt.
-  if (normalized.api.apiKeyEncrypted && normalized.api.apiKeyEncryption !== 'safeStorage') {
-    if (normalized.api.apiKeyEncryption === 'local-aes-256-gcm') {
-      cachedApiKey = await decryptApiKey(normalized.api);
-    } else if (normalized.api.apiKeyEncryption === 'pending-local') {
-      cachedApiKey = '';
-    } else {
-      cachedApiKey = await decryptApiKey(normalized.api);
-    }
-  } else {
-    cachedApiKey = await decryptApiKey(normalized.api);
-  }
-
+  cachedApiKey = await decryptApiKey(normalized.api);
   cachedSettings = normalized;
   return getPublicSettings();
 }
@@ -249,9 +243,7 @@ export async function setLastCampaign(name) {
   const value = typeof name === 'string' && name.trim() ? name.trim() : 'default';
   if (cachedSettings.lastCampaign === value) return value;
   cachedSettings.lastCampaign = value;
-  const configPath = getConfigPath();
-  await fs.mkdir(path.dirname(configPath), { recursive: true });
-  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
+  await schreibeConfig();
   return value;
 }
 
@@ -278,21 +270,7 @@ export async function saveSettings(next) {
         ? current.api.apiKey
         : String(apiKeyCandidate).trim();
 
-  let apiKeyEncrypted = '';
-  let apiKeyEncryption = '';
-
-  if (apiKey && apiKey.trim()) {
-    const enc = encryptApiKey(apiKey);
-    apiKeyEncrypted = enc.apiKeyEncrypted;
-    apiKeyEncryption = enc.apiKeyEncryption;
-
-    if (apiKeyEncryption === 'pending-local') {
-      const secret = await ensureLocalSecret();
-      const localEnc = encryptWithLocalSecret(secret, apiKey);
-      apiKeyEncrypted = localEnc.payload;
-      apiKeyEncryption = localEnc.enc;
-    }
-  }
+  const { apiKeyEncrypted, apiKeyEncryption } = await encryptApiKey(apiKey);
 
   // Alles außerhalb von api.* unverändert übernehmen
   const systemPrompt = typeof input.systemPrompt === 'string' ? input.systemPrompt : (cachedSettings.systemPrompt || '');
@@ -331,9 +309,7 @@ export async function saveSettings(next) {
     ui,
   };
 
-  const configPath = getConfigPath();
-  await fs.mkdir(path.dirname(configPath), { recursive: true });
-  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
+  await schreibeConfig();
 
   return getPublicSettings();
 }
@@ -367,10 +343,7 @@ export async function resetSettings() {
   cachedSettings = defaults;
   cachedApiKey = currentApiKey;
 
-  // Speichern
-  const configPath = getConfigPath();
-  await fs.mkdir(path.dirname(configPath), { recursive: true });
-  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
+  await schreibeConfig();
 
   return getPublicSettings();
 }

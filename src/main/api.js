@@ -110,6 +110,21 @@ function getRetryAfterMs(response) {
   return null;
 }
 
+/** Baut aus einer Fehlerantwort des Anbieters eine lesbare Meldung. */
+async function antwortFehler(response, art) {
+  const details = await readErrorBody(response);
+  const hint =
+    response.status === 401 || response.status === 403
+      ? ' (API-Key ungültig oder nicht berechtigt)'
+      : response.status === 429
+        ? ' (Rate-Limit)'
+        : '';
+  return new OpenRouterError(
+    `${art} fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
+    { status: response.status, retryAfterMs: getRetryAfterMs(response) },
+  );
+}
+
 function isRetryableStatus(status) {
   return status === 429 || (status >= 500 && status <= 599);
 }
@@ -225,20 +240,7 @@ async function postChatJson({ apiKey, body, extraHeaders = {}, signal, apiBacken
 async function sendNonStreaming({ apiKey, body, signal, apiBackend, ollamaEndpoint }) {
   const response = await postChatJson({ apiKey, body: { ...body, stream: false }, signal, apiBackend, ollamaEndpoint });
 
-  if (!response.ok) {
-    const details = await readErrorBody(response);
-    const retryAfterMs = getRetryAfterMs(response);
-    const hint =
-      response.status === 401 || response.status === 403
-        ? ' (API-Key ungültig oder nicht berechtigt)'
-        : response.status === 429
-          ? ' (Rate-Limit)'
-          : '';
-    throw new OpenRouterError(
-      `API-Request fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
-      { status: response.status, retryAfterMs },
-    );
-  }
+  if (!response.ok) throw await antwortFehler(response, 'API-Request');
 
   const json = await response.json();
   const message = json?.choices?.[0]?.message;
@@ -252,20 +254,7 @@ async function sendNonStreaming({ apiKey, body, signal, apiBackend, ollamaEndpoi
 async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollamaEndpoint }) {
   const response = await postChatJson({ apiKey, body: { ...body, stream: true }, signal, apiBackend, ollamaEndpoint });
 
-  if (!response.ok) {
-    const details = await readErrorBody(response);
-    const retryAfterMs = getRetryAfterMs(response);
-    const hint =
-      response.status === 401 || response.status === 403
-        ? ' (API-Key ungültig oder nicht berechtigt)'
-        : response.status === 429
-          ? ' (Rate-Limit)'
-          : '';
-    throw new OpenRouterError(
-      `API-Stream fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
-      { status: response.status, retryAfterMs },
-    );
-  }
+  if (!response.ok) throw await antwortFehler(response, 'API-Stream');
 
   if (!response.body) {
     throw new OpenRouterError('OpenRouter-Stream: keine Response-Body erhalten.');
@@ -447,18 +436,7 @@ export async function sendChatMessage(
     }
   };
 
-  const executor = async () => {
-    if (tryStreaming && trackedOnDelta) {
-      try {
-        return await mitWachhund((signal) => sendStreaming({
-          apiKey, body, onDelta: trackedOnDelta, signal, apiBackend, ollamaEndpoint,
-        }));
-      } catch (err) {
-        if (deltaDelivered && err && typeof err === 'object') err.noRetry = true;
-        throw alsAbbruchFehler(err);
-      }
-    }
-
+  const ohneStream = async () => {
     try {
       return await mitWachhund((signal) => sendNonStreaming({
         apiKey, body, signal, apiBackend, ollamaEndpoint,
@@ -468,24 +446,24 @@ export async function sendChatMessage(
     }
   };
 
+  const executor = async () => {
+    if (!tryStreaming || !trackedOnDelta) return ohneStream();
+    try {
+      return await mitWachhund((signal) => sendStreaming({
+        apiKey, body, onDelta: trackedOnDelta, signal, apiBackend, ollamaEndpoint,
+      }));
+    } catch (err) {
+      if (deltaDelivered && err && typeof err === 'object') err.noRetry = true;
+      throw alsAbbruchFehler(err);
+    }
+  };
+
   try {
     return await sendWithRetry(executor, { maxRetries, baseDelayMs });
   } catch (err) {
     if (tryStreaming && onDelta && !deltaDelivered && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
-      return await sendWithRetry(
-        async () => {
-          try {
-            return await mitWachhund((signal) => sendNonStreaming({
-              apiKey, body, signal, apiBackend, ollamaEndpoint,
-            }));
-          } catch (e) {
-            throw alsAbbruchFehler(e);
-          }
-        },
-        { maxRetries, baseDelayMs },
-      );
+      return await sendWithRetry(ohneStream, { maxRetries, baseDelayMs });
     }
-
     throw err;
   }
 }

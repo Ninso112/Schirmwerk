@@ -1,4 +1,4 @@
-import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 export function getAllItems(filters = {}) {
   // rarity läuft über einen CASE-Ausdruck (siehe _core.js), DESC heißt also
@@ -10,10 +10,6 @@ export function getAllItems(filters = {}) {
     orderBy2: 'name',
     orderDir2: 'ASC',
   });
-}
-
-export function getItemById(id) {
-  return dbGetById('items', id);
 }
 
 export function createItem(data) {

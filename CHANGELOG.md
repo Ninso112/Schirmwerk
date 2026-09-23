@@ -4,6 +4,41 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (zehnter Durchgang)
+- **Jede KI-Antwort wurde zweimal angefordert.** Der Chat-Loop fragte
+  erst ohne Stream an, um Tool-Calls zu erkennen, verwarf die fertige
+  Antwort und holte sie gestreamt ein zweites Mal — doppelte Kosten und
+  doppelte Wartezeit. Jetzt wird jede Runde gestreamt; der Stream liefert
+  die Tool-Calls ohnehin mit.
+- **Backups und Export sicherten nicht den jüngsten Stand.** Die offene
+  Kampagne (und das Bestiarium) wurden per `copyFile` kopiert; unter WAL
+  fehlte alles seit dem letzten Checkpoint. Beide laufen jetzt über die
+  Backup-API der offenen Verbindung.
+- **Das eingestellte Auto-Backup-Intervall wirkte nie.** Gelesen wurde es
+  aus `getSettings()`, das nur `api.*` liefert — es blieben immer 30
+  Minuten, auch „0 = aus" griff nicht.
+- **KI-Änderungen an Szenen, Plot-Hooks, Orten und NSC-Verknüpfungen waren
+  nicht rückgängig zu machen.** Diese Werkzeuge schrieben per Roh-SQL am
+  Changelog vorbei. Auch das Auflösen eines Plot-Hooks aus der Oberfläche
+  liess sich nicht zurücknehmen (kein Vorher-Zustand gespeichert).
+- **Datensatz und Changelog-Eintrag werden gemeinsam geschrieben** (eine
+  Transaktion) — es gibt keine Änderung mehr ohne Undo-Eintrag.
+- **Das Spielerfenster lud alle 30 Sekunden grundlos neu**: `context:build`
+  fehlte in der Liste der nur lesenden Kanäle.
+- Die Dev-CSP nahm Port 5173 fest an, statt `SCHIRMWERK_VITE_PORT` zu folgen.
+
+### Aufgeräumt (zehnter Durchgang)
+- Ungenutzt und entfernt: die neun `*:getById`-Kanäle samt DB-Funktionen,
+  `app:getVersion`, die Preload-Brücken `app`, `settings`, `send`, `once`,
+  `listSettings`, `listSpecies`, `getTemplate`, `PORTRAIT_SCHEMA`,
+  `getContextInfo`, `exportSession`, `setDb`, der Stub `database.js`,
+  `scripts/dev.js` und das versehentlich eingecheckte `build/config.gypi`.
+- Die FTS-Spalten stehen nur noch in `_core.js` (`FTS_SPALTEN`), die Suche
+  leitet sich davon ab statt eine zweite Liste zu pflegen.
+- Doppelte Fehlerbehandlung in `api.js`, dreifaches Config-Schreiben und
+  eine Entschlüsselungs-Verzweigung ohne Wirkung in `settings.js`, doppelte
+  Parameter-Auflösung für Chat und Verbindungstest zusammengelegt.
+
 ### Aufgeräumt (neunter Durchgang)
 - **Drei Testdateien liessen bei jedem Lauf ein Verzeichnis in `/tmp`
   liegen.** Die Pfade enthalten `Date.now()` bzw. die Prozess-ID, es

@@ -211,12 +211,6 @@ export function listTemplates(filter = {}) {
   return rows.map(ausDb);
 }
 
-/** Tatsächlich vergebene Settings — daraus baut die Oberfläche ihre Filterleiste. */
-export function listSettings() {
-  return getBestiaryDb()
-    .prepare('SELECT setting, COUNT(*) AS anzahl FROM enemy_templates GROUP BY setting ORDER BY setting ASC')
-    .all();
-}
 
 /**
  * Vergebene Werte einer einfachen Spalte, mit Anzahl. Aus diesen Listen
@@ -230,13 +224,6 @@ function facette(spalte) {
   if (!FACETTEN_SPALTEN.has(spalte)) throw new Error(`Keine Facetten-Spalte: ${spalte}`);
   return getBestiaryDb()
     .prepare(`SELECT ${spalte} AS wert, COUNT(*) AS anzahl FROM enemy_templates GROUP BY ${spalte} ORDER BY ${spalte} ASC`)
-    .all();
-}
-
-/** Tatsächlich vergebene Gattungen — Gegenstück zu listSettings(). */
-export function listSpecies() {
-  return getBestiaryDb()
-    .prepare('SELECT species, COUNT(*) AS anzahl FROM enemy_templates GROUP BY species ORDER BY species ASC')
     .all();
 }
 
@@ -265,9 +252,6 @@ export function listFacets() {
   };
 }
 
-export function getTemplate(id) {
-  return ausDb(getBestiaryDb().prepare('SELECT * FROM enemy_templates WHERE id = ?').get(id));
-}
 
 export function createTemplate(daten) {
   const werte = inDb(daten || {});

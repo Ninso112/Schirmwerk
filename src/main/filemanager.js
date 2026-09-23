@@ -81,8 +81,9 @@ export async function createCampaign(name) {
 
 /**
  * Exports the campaign DB file to destPath (a .db or .schirmwerk file).
+ * @param {import('better-sqlite3').Database|null} [offeneDb] siehe kopiereDb
  */
-export async function exportCampaign(campaignName, destPath) {
+export async function exportCampaign(campaignName, destPath, offeneDb = null) {
   const safeName = sanitizeName(campaignName, 'Kampagnenname');
   const src = getDbPath(safeName);
   try {
@@ -90,8 +91,19 @@ export async function exportCampaign(campaignName, destPath) {
   } catch {
     throw new Error(`Kampagnendatei nicht gefunden: ${src}`);
   }
-  await fs.copyFile(src, destPath);
+  await kopiereDb(src, destPath, offeneDb);
   return destPath;
+}
+
+/**
+ * Kopiert eine SQLite-Datei. Ist sie gerade offen, über die Backup-API
+ * der Verbindung: unter WAL steht der jüngste Stand noch in der -wal-Datei,
+ * ein blosses copyFile der .db liesse ihn zurück — die Sicherung wäre
+ * bis zum letzten Checkpoint veraltet, beim Zurückspielen fehlten Daten.
+ */
+async function kopiereDb(src, dest, offeneDb) {
+  if (offeneDb) await offeneDb.backup(dest);
+  else await fs.copyFile(src, dest);
 }
 
 /**
@@ -162,14 +174,15 @@ async function freierBackupPfad(backupDir, basis) {
 }
 
 /**
- * Erstellt ein Backup der aktuell offenen Kampagnen-DB. Nutzt SQLite
- * `VACUUM INTO`, wenn die DB geschlossen ist, sonst einen Datei-Copy.
+ * Erstellt ein Backup einer Kampagnen-DB.
  * @param {string} campaignName
+ * @param {import('better-sqlite3').Database|null} [offeneDb] die offene
+ *   Verbindung, falls die Kampagne gerade geöffnet ist — siehe kopiereDb
  * @returns {Promise<string|null>} Pfad zum erstellten Backup oder null
  */
-export async function createBackup(campaignName) {
+export async function createBackup(campaignName, offeneDb = null) {
   const safeName = sanitizeName(campaignName, 'Kampagnenname');
-  return sichereDatei(getDbPath(safeName), safeName);
+  return sichereDatei(getDbPath(safeName), safeName, offeneDb);
 }
 
 /**
@@ -188,12 +201,12 @@ export const BESTIARY_BACKUP_NAME = 'bestiarium.global';
  * Minuten gesichert, die über Jahre gewachsene Gegnersammlung nie.
  * @param {string} quellPfad Pfad zu bestiarium.db
  */
-export async function createBestiaryBackup(quellPfad) {
-  return sichereDatei(quellPfad, BESTIARY_BACKUP_NAME);
+export async function createBestiaryBackup(quellPfad, offeneDb = null) {
+  return sichereDatei(quellPfad, BESTIARY_BACKUP_NAME, offeneDb);
 }
 
 /** Gemeinsamer Kern: Datei in den Backup-Ordner kopieren. */
-async function sichereDatei(src, basisName) {
+async function sichereDatei(src, basisName, offeneDb) {
   try {
     await fs.access(src);
   } catch (err) {
@@ -203,7 +216,7 @@ async function sichereDatei(src, basisName) {
   const backupDir = getBackupDir();
   await fs.mkdir(backupDir, { recursive: true });
   const dest = await freierBackupPfad(backupDir, `${basisName}-${timestamp()}`);
-  await fs.copyFile(src, dest);
+  await kopiereDb(src, dest, offeneDb);
   return dest;
 }
 

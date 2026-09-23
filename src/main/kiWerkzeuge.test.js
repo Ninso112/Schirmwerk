@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
 
-vi.mock('./database.js', () => ({
+vi.mock('./database/index.js', () => ({
   // findCharacterByName greift direkt auf die DB zu, nicht über
   // getAllCharacters — die Attrappe muss diese eine Abfrage bedienen.
   getDb: () => ({
@@ -24,6 +24,16 @@ vi.mock('./database.js', () => ({
     }),
   }),
   appendDiceLog: () => {},
+  parseJsonFields: (row, felder) => {
+    const ergebnis = { ...row };
+    for (const f of felder) if (typeof ergebnis[f] === 'string') ergebnis[f] = JSON.parse(ergebnis[f]);
+    return ergebnis;
+  },
+  createScene: () => 1,
+  updateScene: () => {},
+  createPlotHook: () => 1,
+  resolvePlotHook: () => {},
+  createLocation: () => 1,
   getAllCharacters: () => mocks.figuren,
   createCharacter: () => 1,
   updateCharacter: (id, data) => { mocks.charUpdates.push({ id, data }); },

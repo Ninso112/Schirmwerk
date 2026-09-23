@@ -1,13 +1,9 @@
-import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
-const NPC_JSON_FIELDS = ['skills', 'attacks', 'linked_npc_ids'];
+const NPC_JSON_FIELDS = ['skills', 'attacks'];
 
 export function getAllNpcs(filters = {}) {
   return dbGetAll('npcs', filters, NPC_JSON_FIELDS);
-}
-
-export function getNpcById(id) {
-  return dbGetById('npcs', id, NPC_JSON_FIELDS);
 }
 
 export function createNpc(data) {

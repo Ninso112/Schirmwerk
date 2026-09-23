@@ -293,15 +293,3 @@ export function buildSystemPrompt(context = {}) {
 
   return buildDefaultPrompt(sections);
 }
-
-// Gibt zurück was die KI aktuell "weiß" (für den Kontext-Indikator im Chat)
-export function getContextInfo(context = {}) {
-  return {
-    rulesLoaded: Boolean(rulesCache),
-    ruleChars: rulesCache?.length ?? 0,
-    characters: context.characters ?? [],
-    npcs: context.npcs ?? [],
-    currentScene: context.currentScene ?? null,
-    hasLocation: context.location != null,
-  };
-}

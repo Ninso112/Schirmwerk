@@ -1,13 +1,9 @@
-import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 const NOTE_JSON_FIELDS = ['tags'];
 
 export function getAllNotes(filters = {}) {
   return dbGetAll('notes', filters, NOTE_JSON_FIELDS, { orderBy: 'updated_at', orderDir: 'DESC' });
-}
-
-export function getNoteById(id) {
-  return dbGetById('notes', id, NOTE_JSON_FIELDS);
 }
 
 export function createNote(data) {

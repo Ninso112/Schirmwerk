@@ -1,4 +1,4 @@
-import { dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 // chat_history wurde hier serialisiert, obwohl nie etwas hineingeschrieben
 // wird — der KI-Verlauf liegt in chat_messages. Jedes Lesen und Schreiben
@@ -14,10 +14,6 @@ export function getAllSessions() {
     orderBy2: 'created_at',
     orderDir2: 'DESC',
   });
-}
-
-export function getSessionById(id) {
-  return dbGetById('sessions', id, SESSION_JSON_FIELDS);
 }
 
 export function createSession(data) {

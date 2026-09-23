@@ -2,7 +2,7 @@
 // Verwendet FTS5 MATCH (mit bm25 Ranking) wenn verfügbar, sonst
 // Fallback auf LIKE. Beide Pfade liefern das gleiche Result-Format.
 
-import { getDb } from './_core.js';
+import { getDb, FTS_SPALTEN } from './_core.js';
 import { getBestiaryDb } from './bestiary.js';
 
 // Das Bestiarium liegt in einer eigenen Datei mit eigener Verbindung
@@ -11,29 +11,12 @@ import { getBestiaryDb } from './bestiary.js';
 // Suche jeden NSC, aber keine einzige Vorlage.
 const BESTIARIUM_SPALTEN = ['name', 'description', 'specials', 'species', 'tags'];
 
+// FTS-Tabellen aus _core.js, dazu die ohne Index (per LIKE durchsucht).
 const SEARCHABLE_COLUMNS = {
-  characters: ['name', 'profession', 'background', 'notes'],
-  npcs: ['name', 'role', 'description', 'motivation', 'faction', 'specials', 'notes'],
-  story_scenes: ['title', 'description', 'dm_notes'],
+  ...FTS_SPALTEN,
   plot_hooks: ['description'],
-  locations: ['name', 'description', 'atmosphere', 'secrets'],
   sessions: ['summary', 'decisions', 'cliffhanger'],
-  notes: ['title', 'content', 'folder'],
-  quests: ['title', 'description', 'reward'],
   factions: ['name', 'description', 'goals', 'secrets'],
-  // Muss zu den Spalten von items_fts in _core.js passen: die FTS-Tabelle
-  // liefert sonst Treffer, deren Fundstelle hier nicht gefunden wird.
-  items: ['name', 'description', 'effect', 'notes'],
-};
-
-const FTS_TABLE_MAP = {
-  characters: 'characters_fts',
-  npcs: 'npcs_fts',
-  story_scenes: 'story_scenes_fts',
-  locations: 'locations_fts',
-  notes: 'notes_fts',
-  quests: 'quests_fts',
-  items: 'items_fts',
 };
 
 const SEARCH_LABEL = {
@@ -115,7 +98,8 @@ function durchsucheBestiarium(q, results) {
 function durchsucheKampagne(database, q, results) {
 
   // FTS5-Pfad (schneller, mit Ranking)
-  for (const [table, ftsTable] of Object.entries(FTS_TABLE_MAP)) {
+  for (const table of Object.keys(FTS_SPALTEN)) {
+    const ftsTable = `${table}_fts`;
     try {
       const stmt = database.prepare(
         `SELECT rowid, rank FROM ${ftsTable} WHERE ${ftsTable} MATCH ? ORDER BY rank LIMIT 20`,
@@ -156,7 +140,7 @@ function durchsucheKampagne(database, q, results) {
   // LIKE-Fallback für Tabellen ohne FTS-Index (plot_hooks, sessions, factions)
   const like = `%${q}%`;
   for (const [table, columns] of Object.entries(SEARCHABLE_COLUMNS)) {
-    if (FTS_TABLE_MAP[table]) continue; // schon via FTS durchsucht
+    if (FTS_SPALTEN[table]) continue; // schon via FTS durchsucht
     try {
       const where = columns.map((c) => `${c} LIKE ?`).join(' OR ');
       const rows = database

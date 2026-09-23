@@ -8,12 +8,6 @@ Alle Handler sind in `src/main/main.js` (`registerIpcHandlers()`)
 registriert. Auf der Renderer-Seite erreichbar via
 `window.electron.ipc.invoke(channel, ...args)`.
 
-## App
-
-| Channel              | Richtung   | Payload            | Rückgabe            |
-|----------------------|------------|--------------------|---------------------|
-| `app:getVersion`     | R → M      | —                  | `string`            |
-
 ## Settings
 
 | Channel                       | Richtung   | Payload                              | Rückgabe                  |
@@ -44,7 +38,6 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | Channel                    | Richtung | Payload                | Rückgabe        |
 |----------------------------|----------|------------------------|-----------------|
 | `characters:getAll`        | R → M    | —                      | `Character[]`   |
-| `characters:getById`       | R → M    | `id: number`           | `Character \| null` |
 | `characters:create`        | R → M    | `CharacterInput`       | `number` (neue ID) |
 | `characters:update`        | R → M    | `{ id, data }`         | `number` (changes) |
 | `characters:delete`        | R → M    | `id: number`           | —               |
@@ -54,7 +47,6 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | Channel          | Richtung | Payload      | Rückgabe      |
 |------------------|----------|--------------|---------------|
 | `npcs:getAll`    | R → M    | `filters?`   | `Npc[]`       |
-| `npcs:getById`   | R → M    | `id`         | `Npc \| null` |
 | `npcs:create`    | R → M    | `NpcInput`   | `number`      |
 | `npcs:update`    | R → M    | `{ id, data }` | `number`    |
 | `npcs:delete`    | R → M    | `id`         | —             |
@@ -64,7 +56,6 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | Channel              | Richtung | Payload        | Rückgabe          |
 |----------------------|----------|----------------|-------------------|
 | `story:getAll`       | R → M    | `filters?`     | `Scene[]`         |
-| `story:getById`      | R → M    | `id`           | `Scene \| null`   |
 | `story:create`       | R → M    | `SceneInput`   | `number`          |
 | `story:update`       | R → M    | `{ id, data }` | `number`          |
 | `story:delete`       | R → M    | `id`           | —                 |
@@ -75,7 +66,7 @@ Events: `campaign:switched` (M → R, payload: `name`)
 
 ## Locations, Sessions, Notes, Quests, Factions, Items
 
-Folgen dem gleichen `<domäne>:{getAll, getById, create, update, delete}`-
+Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
 `quests:`, `factions:` und `items:`.
 
@@ -95,7 +86,6 @@ nach Namen.
 
 | Channel             | Richtung | Payload                              | Rückgabe                  |
 |---------------------|----------|--------------------------------------|---------------------------|
-| `chat:getContextInfo` | R → M  | `context?`                           | `ContextInfo`             |
 | `chat:sendMessage`  | R → M    | `MessagesInput`                      | `{ requestId, content }`  |
 | `chat:abort`        | R → M    | `requestId`                          | `{ ok }`                  |
 | `chat:history`      | R → M    | —                                    | `ChatMessage[]` (max. 500)|
@@ -199,7 +189,7 @@ nicht nach zehn Auto-Backups verschwinden.
 
 ## Sicherheits-Hinweise
 
-- Alle SQL-Operationen gehen durch `database.js` mit Whitelist (kein
+- Alle SQL-Operationen gehen durch `database/_core.js` mit Whitelist (kein
   direkter SQL-String aus User-Input)
 - Markdown-Rendering via `SafeMarkdown` (rehype-sanitize aktiv)
 - Kampagnen-Pfade über `sanitizeName` + `ensureWithin` validiert

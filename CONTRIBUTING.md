@@ -33,7 +33,7 @@ sind aktuell:
 
 - `src/shared/dice.js` (Würfel-Mechanik, HTBAH-Auswertung)
 - `src/main/filemanager.js` (Path-Sanitization, Backups)
-- `src/main/database.js` (SQL-Whitelist, globale Suche)
+- `src/main/database/` (SQL-Whitelist, globale Suche)
 
 ## Coding-Style
 
@@ -43,7 +43,7 @@ sind aktuell:
 - **Magic Strings** (Status, Dispositionen, Skill-Kategorien) in
   `src/shared/constants.js` definieren, nicht im Code verteilen
 - **Würfel-Logik** nur in `src/shared/dice.js`, nicht duplizieren
-- **DB-Zugriffe** über `database.js`-Helfer, nicht direkt SQL
+- **DB-Zugriffe** über die Helfer in `src/main/database/`, nicht direkt SQL
 
 ## Sicherheit
 

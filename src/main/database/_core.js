@@ -38,10 +38,6 @@ export function getDb() {
   return db;
 }
 
-export function setDb(newDb) {
-  db = newDb;
-}
-
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS characters (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -339,14 +335,7 @@ export function initDatabase(campaignName = 'default') {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
 
-  const statements = SCHEMA_SQL
-    .split(';')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-
-  for (const stmt of statements) {
-    db.prepare(stmt).run();
-  }
+  db.exec(SCHEMA_SQL);
 
   // Altlast: enemy_templates lag früher pro Kampagne und wurde nie von
   // Code berührt. Das Bestiarium liegt jetzt global in bestiarium.db.
@@ -387,51 +376,29 @@ export function initDatabase(campaignName = 'default') {
 }
 
 /**
+ * Volltext-indizierte Spalten je Tabelle; die FTS-Tabelle heisst
+ * `<tabelle>_fts`. Einzige Quelle für Index und Suche (search.js) — zwei
+ * getrennt gepflegte Listen liefen sonst auseinander, und die Suche fände
+ * Treffer, deren Fundstelle sie nicht anzeigen kann.
+ */
+export const FTS_SPALTEN = Object.freeze({
+  characters: ['name', 'profession', 'background', 'notes'],
+  npcs: ['name', 'role', 'description', 'motivation', 'faction', 'specials', 'notes'],
+  story_scenes: ['title', 'description', 'dm_notes'],
+  locations: ['name', 'description', 'atmosphere', 'secrets'],
+  notes: ['title', 'content', 'folder'],
+  items: ['name', 'description', 'effect', 'notes'],
+  quests: ['title', 'description', 'reward'],
+});
+
+/**
  * Erstellt die FTS5-Indizes und Trigger. Bestehende Daten werden
  * einmalig indiziert. Bei späteren Änderungen synchronisieren die
  * Trigger automatisch.
  */
 function setupFts() {
-  // FTS5-Tabellen anlegen (falls nicht vorhanden)
-  const ftsTables = [
-    {
-      name: 'characters_fts',
-      table: 'characters',
-      cols: ['name', 'profession', 'background', 'notes'],
-    },
-    {
-      name: 'npcs_fts',
-      table: 'npcs',
-      cols: ['name', 'role', 'description', 'motivation', 'faction', 'specials', 'notes'],
-    },
-    {
-      name: 'story_scenes_fts',
-      table: 'story_scenes',
-      cols: ['title', 'description', 'dm_notes'],
-    },
-    {
-      name: 'locations_fts',
-      table: 'locations',
-      cols: ['name', 'description', 'atmosphere', 'secrets'],
-    },
-    {
-      name: 'notes_fts',
-      table: 'notes',
-      cols: ['title', 'content', 'folder'],
-    },
-    {
-      name: 'items_fts',
-      table: 'items',
-      cols: ['name', 'description', 'effect', 'notes'],
-    },
-    {
-      name: 'quests_fts',
-      table: 'quests',
-      cols: ['title', 'description', 'reward'],
-    },
-  ];
-
-  for (const { name, table, cols } of ftsTables) {
+  for (const [table, cols] of Object.entries(FTS_SPALTEN)) {
+    const name = `${table}_fts`;
     const colList = cols.join(', ');
     // FTS5-Tabelle mit content-mode 'content' anlegen, die Felder
     // sind 'rowid', 'name', 'profession', ...
@@ -612,13 +579,6 @@ export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
   return rows.map((row) => parseJsonFields(row, jsonFields));
 }
 
-export function dbGetById(table, id, jsonFields = []) {
-  assertTable(table);
-  const database = getDb();
-  const row = database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
-  return row ? parseJsonFields(row, jsonFields) : null;
-}
-
 export function dbInsert(table, data, jsonFields = [], entityType = null) {
   assertTable(table);
   const database = getDb();
@@ -633,26 +593,20 @@ export function dbInsert(table, data, jsonFields = [], entityType = null) {
   const placeholders = cols.map(() => '?').join(', ');
   const values = cols.map((c) => prepared[c]);
 
-  const stmt = database.prepare(
-    `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`,
-  );
-  const result = stmt.run(...values);
-  const newId = result.lastInsertRowid;
-
-  writeChangelog(entityType, newId, 'create', null, data);
-
-  return newId;
+  // Datensatz und Changelog-Eintrag gemeinsam oder gar nicht: sonst gäbe
+  // es Änderungen, die sich nicht rückgängig machen lassen.
+  return database.transaction(() => {
+    const result = database
+      .prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`)
+      .run(...values);
+    writeChangelog(entityType, result.lastInsertRowid, 'create', null, data);
+    return result.lastInsertRowid;
+  })();
 }
 
 export function dbUpdate(table, id, data, jsonFields = [], entityType = null, withTimestamp = true) {
   assertTable(table);
   const database = getDb();
-
-  let oldValue = null;
-  if (entityType) {
-    oldValue = database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
-  }
-
   const prepared = stringifyJsonFields(data, jsonFields);
 
   const cols = Object.keys(prepared);
@@ -671,28 +625,28 @@ export function dbUpdate(table, id, data, jsonFields = [], entityType = null, wi
 
   if (cols.length === 0) return 0;
 
-  const stmt = database.prepare(
-    `UPDATE ${table} SET ${setClauses.join(', ')} WHERE id = ?`,
-  );
-  const result = stmt.run(...values);
-
-  writeChangelog(entityType, id, 'update', oldValue, data);
-
-  return result.changes;
+  return database.transaction(() => {
+    const oldValue = entityType ? vorherZustand(database, table, id) : null;
+    const result = database
+      .prepare(`UPDATE ${table} SET ${setClauses.join(', ')} WHERE id = ?`)
+      .run(...values);
+    writeChangelog(entityType, id, 'update', oldValue, data);
+    return result.changes;
+  })();
 }
 
 export function dbDelete(table, id, entityType = null) {
   assertTable(table);
   const database = getDb();
+  database.transaction(() => {
+    const oldValue = entityType ? vorherZustand(database, table, id) : null;
+    database.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
+    writeChangelog(entityType, id, 'delete', oldValue, null);
+  })();
+}
 
-  let oldValue = null;
-  if (entityType) {
-    oldValue = database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
-  }
-
-  database.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
-
-  writeChangelog(entityType, id, 'delete', oldValue, null);
+function vorherZustand(database, table, id) {
+  return database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
 }
 
 export function writeChangelog(entityType, entityId, action, oldValue, newValue) {

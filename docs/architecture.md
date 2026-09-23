@@ -76,7 +76,7 @@ Main-/Renderer-Trennung.
   `sessions`, `notes`, `quests`, `factions`, `items`, `combat`, `dice`
 - `changelog.js` für Undo, `search.js` für die Volltextsuche,
   `context.js` liefert den Kontext für den System-Prompt
-- `index.js` bündelt alles; `database.js` re-exportiert nur noch davon
+- `index.js` bündelt die öffentliche API der Schicht
 
 ## Darstellung
 

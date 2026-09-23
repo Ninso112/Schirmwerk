@@ -75,36 +75,26 @@ export function prepareChatRequest(payload) {
   const messages = [systemMessage, ...userMessages];
 
   const tools = Array.isArray(input.tools) ? input.tools : TOOLS;
-  const settings = getSettings();
-  const apiKey =
-    typeof input.apiKey === 'string' && input.apiKey.trim()
-      ? input.apiKey.trim()
-      : settings.api.apiKey;
-  const model =
-    typeof input.model === 'string' && input.model.trim()
-      ? input.model.trim()
-      : settings.api.model;
-  const temperature =
-    typeof input.temperature === 'number' && Number.isFinite(input.temperature)
-      ? input.temperature
-      : settings.api.temperature;
-  const maxTokens =
-    typeof input.maxTokens === 'number' && Number.isFinite(input.maxTokens)
-      ? input.maxTokens
-      : settings.api.maxTokens;
-  const apiBackend = settings.api.apiBackend || 'openrouter';
-  const ollamaEndpoint = settings.api.ollamaEndpoint || 'http://localhost:11434';
 
+  return { requestId, messages, tools, ...apiOptionen(input) };
+}
+
+/**
+ * API-Parameter aus der Anfrage, fehlende aus den Einstellungen. Geteilt
+ * mit settings:testConnection, das ungespeicherte Werte prüfen können muss.
+ * @param {Partial<ChatRequestInput>} input
+ */
+export function apiOptionen(input = {}) {
+  const { api } = getSettings();
+  const text = (wert, ersatz) => (typeof wert === 'string' && wert.trim() ? wert.trim() : ersatz);
+  const zahl = (wert, ersatz) => (typeof wert === 'number' && Number.isFinite(wert) ? wert : ersatz);
   return {
-    requestId,
-    messages,
-    tools,
-    model,
-    temperature,
-    maxTokens,
-    apiKey,
-    apiBackend,
-    ollamaEndpoint,
+    apiKey: text(input.apiKey, api.apiKey),
+    model: text(input.model, api.model),
+    temperature: zahl(input.temperature, api.temperature),
+    maxTokens: zahl(input.maxTokens, api.maxTokens),
+    apiBackend: text(input.apiBackend, api.apiBackend),
+    ollamaEndpoint: text(input.ollamaEndpoint, api.ollamaEndpoint),
   };
 }
 
@@ -165,52 +155,49 @@ async function executeSingleToolCall(tc, { sender, requestId, requestConfirmatio
  * @returns {Promise<{requestId: string, content: string}>}
  */
 export async function runChatLoop({ requestId, messages, tools, model, temperature, maxTokens, apiKey, apiBackend, ollamaEndpoint, sender, requestConfirmation, signal }) {
-  const callOptions = { stream: false, apiKey, apiBackend, ollamaEndpoint, signal };
-  let conversationMessages = [...messages];
+  // Jede Runde wird gestreamt. Früher lief erst ein Aufruf ohne Stream, um
+  // Tool-Calls zu erkennen, und die fertige Antwort wurde danach verworfen
+  // und ein zweites Mal gestreamt angefordert — doppelte Kosten und
+  // doppelte Wartezeit für jede Antwort. Der Stream liefert die Tool-Calls
+  // ohnehin mit (siehe sendStreaming in api.js).
+  const callOptions = {
+    stream: true,
+    apiKey,
+    apiBackend,
+    ollamaEndpoint,
+    signal,
+    onDelta: (delta) => { safeSend(sender, 'chat:streamChunk', { requestId, delta }); },
+  };
+  const conversationMessages = [...messages];
 
   for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
     // Auch zwischen zwei Werkzeug-Runden prüfen: ein Abbruch soll nicht
     // erst nach dem nächsten vollständigen Modell-Aufruf greifen.
     if (signal?.aborted) throw abbruchFehler();
 
-    const isLastIteration = iteration >= MAX_TOOL_ITERATIONS - 1;
-
-    // Non-streaming call, um tool_calls zu detektieren
     const result = await sendChatMessage(
       conversationMessages, tools, model, temperature, maxTokens, callOptions,
     );
 
-    if (result.tool_calls && result.tool_calls.length > 0 && !isLastIteration) {
-      conversationMessages.push({
-        role: 'assistant',
-        content: result.content ?? '',
-        tool_calls: result.tool_calls,
-      });
-
-      for (const tc of result.tool_calls) {
-        if (signal?.aborted) throw abbruchFehler();
-        const toolMessage = await executeSingleToolCall(tc, { sender, requestId, requestConfirmation });
-        conversationMessages.push(toolMessage);
-      }
-      continue;
+    // In der letzten Runde keine Werkzeuge mehr ausführen: das Modell
+    // bekäme deren Ergebnis ohnehin nicht mehr zu sehen.
+    const letzteRunde = iteration === MAX_TOOL_ITERATIONS - 1;
+    if (!result.tool_calls?.length || letzteRunde) {
+      safeSend(sender, 'chat:streamChunk', { requestId, done: true });
+      return { requestId, content: result.content || (letzteRunde ? 'Maximale Tool-Iterationen erreicht.' : '') };
     }
 
-    // Kein Tool-Call mehr → finale Antwort streamen
-    const finalResult = await sendChatMessage(
-      conversationMessages, tools, model, temperature, maxTokens, {
-        stream: true,
-        apiKey,
-        apiBackend,
-        ollamaEndpoint,
-        signal,
-        onDelta: (delta) => { safeSend(sender, 'chat:streamChunk', { requestId, delta }); },
-      },
-    );
-    safeSend(sender, 'chat:streamChunk', { requestId, done: true });
-    return { requestId, content: finalResult.content ?? '' };
-  }
+    conversationMessages.push({
+      role: 'assistant',
+      content: result.content ?? '',
+      tool_calls: result.tool_calls,
+    });
 
-  // Iterationsgrenze erreicht
-  safeSend(sender, 'chat:streamChunk', { requestId, done: true });
-  return { requestId, content: 'Maximale Tool-Iterationen erreicht.' };
+    for (const tc of result.tool_calls) {
+      if (signal?.aborted) throw abbruchFehler();
+      const toolMessage = await executeSingleToolCall(tc, { sender, requestId, requestConfirmation });
+      conversationMessages.push(toolMessage);
+    }
+  }
+  throw new Error('Unerreichbar: die letzte Runde kehrt immer zurück.');
 }

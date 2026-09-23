@@ -2,22 +2,23 @@ import { app, BrowserWindow, Menu, ipcMain, dialog, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { sendChatMessage, getOllamaModels } from './api.js';
-import { getPublicSettings, getSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
+import { getPublicSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
 import { initSystemPrompt } from './systemPrompt.js';
 import {
   initDatabase,
   closeDatabase,
+  getDb,
   getActiveCampaign,
-  getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
-  getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
-  getAllStoryScenes, getSceneById, createScene, updateScene, deleteScene,
+  getAllCharacters, createCharacter, updateCharacter, deleteCharacter,
+  getAllNpcs, createNpc, updateNpc, deleteNpc,
+  getAllStoryScenes, createScene, updateScene, deleteScene,
   getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook,
-  getAllLocations, getLocationById, createLocation, updateLocation, deleteLocation,
-  getAllSessions, getSessionById, createSession, updateSession, deleteSession,
-  getAllNotes, getNoteById, createNote, updateNote, deleteNote,
-  getAllQuests, getQuestById, createQuest, updateQuest, deleteQuest,
-  getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
-  getAllItems, getItemById, createItem, updateItem, deleteItem,
+  getAllLocations, createLocation, updateLocation, deleteLocation,
+  getAllSessions, createSession, updateSession, deleteSession,
+  getAllNotes, createNote, updateNote, deleteNote,
+  getAllQuests, createQuest, updateQuest, deleteQuest,
+  getAllFactions, createFaction, updateFaction, deleteFaction,
+  getAllItems, createItem, updateItem, deleteItem,
   buildContext,
   globalSearch,
   getCombatState,
@@ -40,13 +41,14 @@ import {
   listTemplates,
   listFacets,
   getBestiaryPath,
+  getBestiaryDb,
   createTemplate,
   updateTemplate,
   deleteTemplate,
   closeBestiary,
-} from './database.js';
+} from './database/index.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
-import { prepareChatRequest, runChatLoop } from './chatOrchestrator.js';
+import { prepareChatRequest, runChatLoop, apiOptionen } from './chatOrchestrator.js';
 import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, createBestiaryBackup, restoreBestiaryBackup, BESTIARY_BACKUP_NAME, sanitizeName } from './filemanager.js';
 import { swallowError } from './logger.js';
 
@@ -68,6 +70,18 @@ const mainDir = path.join(app.getAppPath(), 'src', 'main');
 
 let mainWindow;
 let playerWindow;
+
+/**
+ * Die offene Verbindung, falls `name` die aktive Kampagne ist. Backup und
+ * Export brauchen sie, um den WAL-Inhalt mitzunehmen (siehe filemanager).
+ */
+function offeneDbFuer(name) {
+  try {
+    return sanitizeName(name, 'Kampagnenname') === getActiveCampaign() ? getDb() : null;
+  } catch {
+    return null;
+  }
+}
 
 // Vite läuft möglicherweise auf einem anderen Port (5173 belegt).
 // Wir lesen den Port aus einer ENV-Variable oder nutzen 5173 als Default.
@@ -168,18 +182,14 @@ async function activateCampaign(name) {
 // Gruppe still ein veraltetes Bild zeigen. Deshalb der Umweg über die
 // Negativliste.
 const NUR_LESENDE_KANAELE = new Set([
-  'app:getVersion',
   'settings:get', 'settings:testConnection', 'settings:getOllamaModels',
-  'characters:getAll', 'characters:getById',
-  'npcs:getAll', 'npcs:getById',
-  'story:getAll', 'story:getById',
-  'plotHooks:getAll',
-  'locations:getAll', 'locations:getById',
-  'sessions:getAll', 'sessions:getById',
-  'notes:getAll', 'notes:getById',
-  'quests:getAll', 'quests:getById',
-  'factions:getAll', 'factions:getById',
-  'items:getAll', 'items:getById',
+  'settings:rescheduleBackup',
+  'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
+  'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
+  'factions:getAll', 'items:getAll',
+  // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
+  // Eintrag lud das Spielerfenster jedes Mal komplett neu.
+  'context:build',
   'combat:load',
   'meta:get',
   'diceLog:list',
@@ -244,8 +254,6 @@ function registerIpcHandlers() {
     });
   }
 
-  ipcMain.handle('app:getVersion', () => app.getVersion());
-
   ipcMain.handle('settings:get', () => getPublicSettings());
 
   ipcMain.handle('settings:set', async (_event, payload) => {
@@ -257,20 +265,8 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('settings:testConnection', async (_event, payload) => {
-    const input = payload && typeof payload === 'object' ? payload : {};
-    const apiKey = typeof input.apiKey === 'string' && input.apiKey.trim() ? input.apiKey.trim() : getSettings().api.apiKey;
-    const model = typeof input.model === 'string' && input.model.trim() ? input.model.trim() : getSettings().api.model;
-    const temperature =
-      typeof input.temperature === 'number' && Number.isFinite(input.temperature)
-        ? input.temperature
-        : getSettings().api.temperature;
-    const maxTokens =
-      typeof input.maxTokens === 'number' && Number.isFinite(input.maxTokens)
-        ? input.maxTokens
-        : getSettings().api.maxTokens;
-
-    const apiBackend = input.apiBackend || getSettings().api.apiBackend || 'openrouter';
-    const ollamaEndpoint = input.ollamaEndpoint || getSettings().api.ollamaEndpoint || 'http://localhost:11434';
+    const { apiKey, model, temperature, maxTokens, apiBackend, ollamaEndpoint } =
+      apiOptionen(payload && typeof payload === 'object' ? payload : {});
 
     const startedAt = Date.now();
     const result = await sendChatMessage(
@@ -293,12 +289,8 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('settings:getOllamaModels', async (_event, endpoint) => {
-    const ep = typeof endpoint === 'string' && endpoint.trim()
-      ? endpoint.trim()
-      : getSettings().api.ollamaEndpoint || 'http://localhost:11434';
-    return await getOllamaModels(ep);
-  });
+  ipcMain.handle('settings:getOllamaModels', async (_event, endpoint) =>
+    getOllamaModels(apiOptionen({ ollamaEndpoint: endpoint }).ollamaEndpoint));
 
   // Datei-Dialoge
   ipcMain.handle('dialog:openFile', async (_e, options = {}) => {
@@ -313,21 +305,18 @@ function registerIpcHandlers() {
 
   // --- Charakter-Handler ---
   ipcMain.handle('characters:getAll', () => getAllCharacters());
-  ipcMain.handle('characters:getById', (_e, id) => getCharacterById(id));
   ipcMain.handle('characters:create', (_e, data) => createCharacter(data));
   ipcMain.handle('characters:update', (_e, { id, data }) => updateCharacter(id, data));
   ipcMain.handle('characters:delete', (_e, id) => deleteCharacter(id));
 
   // --- NPC-Handler ---
   ipcMain.handle('npcs:getAll', (_e, filters) => getAllNpcs(filters || {}));
-  ipcMain.handle('npcs:getById', (_e, id) => getNpcById(id));
   ipcMain.handle('npcs:create', (_e, data) => createNpc(data));
   ipcMain.handle('npcs:update', (_e, { id, data }) => updateNpc(id, data));
   ipcMain.handle('npcs:delete', (_e, id) => deleteNpc(id));
 
   // --- Story-Handler ---
   ipcMain.handle('story:getAll', (_e, filters) => getAllStoryScenes(filters || {}));
-  ipcMain.handle('story:getById', (_e, id) => getSceneById(id));
   ipcMain.handle('story:create', (_e, data) => createScene(data));
   ipcMain.handle('story:update', (_e, { id, data }) => updateScene(id, data));
   ipcMain.handle('story:delete', (_e, id) => deleteScene(id));
@@ -340,42 +329,36 @@ function registerIpcHandlers() {
 
   // --- Location-Handler ---
   ipcMain.handle('locations:getAll', (_e, filters) => getAllLocations(filters || {}));
-  ipcMain.handle('locations:getById', (_e, id) => getLocationById(id));
   ipcMain.handle('locations:create', (_e, data) => createLocation(data));
   ipcMain.handle('locations:update', (_e, { id, data }) => updateLocation(id, data));
   ipcMain.handle('locations:delete', (_e, id) => deleteLocation(id));
 
   // --- Session-Handler ---
   ipcMain.handle('sessions:getAll', () => getAllSessions());
-  ipcMain.handle('sessions:getById', (_e, id) => getSessionById(id));
   ipcMain.handle('sessions:create', (_e, data) => createSession(data));
   ipcMain.handle('sessions:update', (_e, { id, data }) => updateSession(id, data));
   ipcMain.handle('sessions:delete', (_e, id) => deleteSession(id));
 
   // --- Notizen-Handler ---
   ipcMain.handle('notes:getAll', (_e, filters) => getAllNotes(filters || {}));
-  ipcMain.handle('notes:getById', (_e, id) => getNoteById(id));
   ipcMain.handle('notes:create', (_e, data) => createNote(data));
   ipcMain.handle('notes:update', (_e, { id, data }) => updateNote(id, data));
   ipcMain.handle('notes:delete', (_e, id) => deleteNote(id));
 
   // --- Quest-Handler ---
   ipcMain.handle('quests:getAll', (_e, filters) => getAllQuests(filters || {}));
-  ipcMain.handle('quests:getById', (_e, id) => getQuestById(id));
   ipcMain.handle('quests:create', (_e, data) => createQuest(data));
   ipcMain.handle('quests:update', (_e, { id, data }) => updateQuest(id, data));
   ipcMain.handle('quests:delete', (_e, id) => deleteQuest(id));
 
   // --- Fraktionen-Handler ---
   ipcMain.handle('factions:getAll', (_e, filters) => getAllFactions(filters || {}));
-  ipcMain.handle('factions:getById', (_e, id) => getFactionById(id));
   ipcMain.handle('factions:create', (_e, data) => createFaction(data));
   ipcMain.handle('factions:update', (_e, { id, data }) => updateFaction(id, data));
   ipcMain.handle('factions:delete', (_e, id) => deleteFaction(id));
 
   // --- Gegenstands-Handler ---
   ipcMain.handle('items:getAll', (_e, filters) => getAllItems(filters || {}));
-  ipcMain.handle('items:getById', (_e, id) => getItemById(id));
   ipcMain.handle('items:create', (_e, data) => createItem(data));
   ipcMain.handle('items:update', (_e, { id, data }) => updateItem(id, data));
   ipcMain.handle('items:delete', (_e, id) => deleteItem(id));
@@ -417,7 +400,7 @@ function registerIpcHandlers() {
   // --- Backups ---
   ipcMain.handle('backups:create', async (_e, name) => {
     try {
-      const path = await createBackup(name);
+      const path = await createBackup(name, offeneDbFuer(name));
       await pruneBackups(name, 10).catch(() => 0);
       return { ok: true, path };
     } catch (err) { return { ok: false, error: err.message }; }
@@ -477,7 +460,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle('bestiary:backupNow', async () => {
     try {
-      const pfad = await createBestiaryBackup(getBestiaryPath());
+      const pfad = await createBestiaryBackup(getBestiaryPath(), getBestiaryDb());
       await pruneBackups(BESTIARY_BACKUP_NAME, 10).catch(() => 0);
       return { ok: true, path: pfad };
     } catch (err) { return { ok: false, error: err.message }; }
@@ -516,9 +499,8 @@ function registerIpcHandlers() {
     }
   });
 
-  // Aus einer Vorlage entsteht ein Gegner — das Bild soll mitkommen.
-  // Mehrere auf einmal: die Spieleransicht fragt im Sekundentakt und
-  // hätte sonst je Kampfteilnehmer einen eigenen Aufruf.
+  // Mehrere auf einmal: die Spieleransicht hätte sonst je
+  // Kampfteilnehmer einen eigenen Aufruf.
   ipcMain.handle('portrait:getMany', (_e, eintraege) => {
     const ergebnis = {};
     for (const { type, id } of Array.isArray(eintraege) ? eintraege : []) {
@@ -593,7 +575,7 @@ function registerIpcHandlers() {
       ],
     });
     if (result.canceled || !result.filePath) return { ok: false, canceled: true };
-    await exportCampaign(campaignName, result.filePath);
+    await exportCampaign(campaignName, result.filePath, offeneDbFuer(campaignName));
     return { ok: true, path: result.filePath };
   });
 
@@ -708,18 +690,18 @@ function createMainWindow() {
   // (im Dev) HMR-Verbindungen zum Vite-Server. Schützt gegen XSS-Angriffe
   // über kompromittierte Inhalte (z.B. Notizen oder KI-Antworten).
   mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
-    const isDevHost = details.url.startsWith('http://localhost:5173');
+    const isDevHost = isDev && details.url.startsWith(devOrigin);
     const csp = [
       "default-src 'self'",
       isDevHost ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self'",
-      isDevHost ? "style-src 'self' 'unsafe-inline'" : "style-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: file:",
       "font-src 'self' data:",
       "object-src 'none'",
       "base-uri 'none'",
       "frame-ancestors 'none'",
       "form-action 'none'",
-      "connect-src 'self'" + (isDevHost ? ' ws://localhost:5173 http://localhost:5173' : ''),
+      "connect-src 'self'" + (isDevHost ? ` ${devOrigin.replace('http', 'ws')} ${devOrigin}` : ''),
     ].join('; ');
     callback({
       responseHeaders: {
@@ -771,13 +753,6 @@ function createMainWindow() {
     closePlayerWindow();
     mainWindow = null;
   });
-
-  // Diagnose-Log: zeige Fensterstatus nach kurzer Verzögerung
-  setTimeout(() => {
-    const bounds = mainWindow.getBounds();
-    const isVisible = mainWindow.isVisible();
-    console.log(`[Schirmwerk] Electron-Fenster: visible=${isVisible}, bounds=${JSON.stringify(bounds)}`);
-  }, 1500);
 }
 
 /**
@@ -843,9 +818,8 @@ function closePlayerWindow() {
   playerWindow = null;
 }
 
-// Auto-Backup: Intervall kommt aus den Settings (ui.backupIntervalMinutes).
-// Default: 30 Minuten. 0 deaktiviert Auto-Backup.
-const DEFAULT_BACKUP_INTERVAL_MIN = 30;
+// Auto-Backup: Intervall kommt aus den Settings (ui.backupIntervalMinutes,
+// normalisiert in settings.js). 0 deaktiviert Auto-Backup.
 let autoBackupTimer = null;
 
 function scheduleAutoBackup() {
@@ -853,11 +827,10 @@ function scheduleAutoBackup() {
     clearInterval(autoBackupTimer);
     autoBackupTimer = null;
   }
-  const settings = getSettings();
-  const minutes = Number.isFinite(settings?.ui?.backupIntervalMinutes)
-    ? settings.ui.backupIntervalMinutes
-    : DEFAULT_BACKUP_INTERVAL_MIN;
-  if (minutes <= 0) return; // deaktiviert
+  // getPublicSettings, nicht getSettings: letzteres liefert nur api.* —
+  // das eingestellte Intervall wurde dadurch nie gelesen.
+  const minutes = getPublicSettings().ui?.backupIntervalMinutes;
+  if (!(minutes > 0)) return; // deaktiviert
   const intervalMs = minutes * 60 * 1000;
   autoBackupTimer = setInterval(runAutoBackup, intervalMs);
 }
@@ -865,7 +838,7 @@ function scheduleAutoBackup() {
 async function runAutoBackup() {
   try {
     const name = getActiveCampaign();
-    const path = await createBackup(name);
+    const path = await createBackup(name, offeneDbFuer(name));
     if (path) {
       await pruneBackups(name, 10).catch(() => 0);
       console.log(`[AutoBackup] ${name} -> ${path}`);
@@ -877,7 +850,7 @@ async function runAutoBackup() {
   // Das Bestiarium gehört zu keiner Kampagne und lief deshalb bisher
   // ohne jede Sicherung mit.
   try {
-    const pfad = await createBestiaryBackup(getBestiaryPath());
+    const pfad = await createBestiaryBackup(getBestiaryPath(), getBestiaryDb());
     if (pfad) {
       await pruneBackups(BESTIARY_BACKUP_NAME, 10).catch(() => 0);
       console.log(`[AutoBackup] Bestiarium -> ${pfad}`);

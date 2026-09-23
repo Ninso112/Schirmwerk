@@ -1,4 +1,4 @@
-import { getDb, writeChangelog, parseJsonFields, dbGetAll, dbGetById, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { getDb, parseJsonFields, dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
 const SCENE_JSON_FIELDS = ['linked_npc_ids'];
 
@@ -8,10 +8,6 @@ export function getAllStoryScenes(filters = {}) {
     orderBy2: 'chapter',
     orderDir2: 'ASC',
   });
-}
-
-export function getSceneById(id) {
-  return dbGetById('story_scenes', id, SCENE_JSON_FIELDS);
 }
 
 export function createScene(data) {
@@ -44,8 +40,9 @@ export function createPlotHook(data) {
 }
 
 export function resolvePlotHook(id) {
-  getDb().prepare(`UPDATE plot_hooks SET resolved = 1 WHERE id = ?`).run(id);
-  writeChangelog('plot_hook', id, 'update', null, { resolved: 1 });
+  // Über dbUpdate, damit der Changelog den Vorher-Zustand kennt — ohne ihn
+  // schlug das Rückgängigmachen fehl. plot_hooks hat kein updated_at.
+  return dbUpdate('plot_hooks', id, { resolved: 1 }, [], 'plot_hook', false);
 }
 
 export function deletePlotHook(id) {

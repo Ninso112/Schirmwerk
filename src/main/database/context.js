@@ -1,9 +1,7 @@
-import { getDb, parseJsonFields } from './_core.js';
-import { getActiveCampaign } from './_core.js';
+import { getDb, parseJsonFields, getActiveCampaign } from './_core.js';
 import { SCENE_STATUS } from '../../shared/constants.js';
 
 export function buildContext() {
-  if (!getDb()) return {};
   const database = getDb();
 
   const characters = database

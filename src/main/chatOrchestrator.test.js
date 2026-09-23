@@ -49,3 +49,30 @@ describe('prepareChatRequest', () => {
     expect(result.requestId).toBe('my-req-1');
   });
 });
+
+const { runChatLoop } = await import('./chatOrchestrator.js');
+const { sendChatMessage } = await import('./api.js');
+
+describe('runChatLoop', () => {
+  const sender = { send: vi.fn(), isDestroyed: () => false };
+  const basis = { requestId: 'r1', messages: [], tools: [], sender, requestConfirmation: vi.fn() };
+
+  it('stellt je Antwort genau eine gestreamte Anfrage', async () => {
+    // Früher: erst ohne Stream anfragen, Antwort verwerfen, gestreamt neu
+    // anfragen — doppelte Kosten für jede Antwort.
+    vi.mocked(sendChatMessage).mockReset().mockResolvedValueOnce({ content: 'Hallo', tool_calls: null });
+    const ergebnis = await runChatLoop(basis);
+    expect(ergebnis.content).toBe('Hallo');
+    expect(sendChatMessage).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(sendChatMessage).mock.calls[0][5].stream).toBe(true);
+  });
+
+  it('fragt nach einer Werkzeug-Runde genau einmal nach', async () => {
+    vi.mocked(sendChatMessage).mockReset()
+      .mockResolvedValueOnce({ content: null, tool_calls: [{ id: 't1', function: { name: 'read_all_items', arguments: '{}' } }] })
+      .mockResolvedValueOnce({ content: 'Fertig', tool_calls: null });
+    const ergebnis = await runChatLoop(basis);
+    expect(ergebnis.content).toBe('Fertig');
+    expect(sendChatMessage).toHaveBeenCalledTimes(2);
+  });
+});

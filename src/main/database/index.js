@@ -1,6 +1,4 @@
-// Zentrale Re-Exports für Rückwärtskompatibilität.
-// Bestehende Imports `from './database.js'` funktionieren weiterhin,
-// aber die Logik liegt jetzt in Sub-Modulen.
+// Öffentliche API der Datenbankschicht; die Logik liegt in den Sub-Modulen.
 
 export {
   initDatabase,
@@ -11,7 +9,6 @@ export {
   stringifyJsonFields,
   assertTable,
   dbGetAll,
-  dbGetById,
   dbInsert,
   dbUpdate,
   dbDelete,
@@ -19,40 +16,40 @@ export {
 } from './_core.js';
 
 export {
-  getAllCharacters, getCharacterById, createCharacter, updateCharacter, deleteCharacter,
+  getAllCharacters, createCharacter, updateCharacter, deleteCharacter,
 } from './characters.js';
 
 export {
-  getAllNpcs, getNpcById, createNpc, updateNpc, deleteNpc,
+  getAllNpcs, createNpc, updateNpc, deleteNpc,
 } from './npcs.js';
 
 export {
-  getAllStoryScenes, getSceneById, createScene, updateScene, deleteScene,
+  getAllStoryScenes, createScene, updateScene, deleteScene,
   getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook,
 } from './scenes.js';
 
 export {
-  getAllLocations, getLocationById, createLocation, updateLocation, deleteLocation,
+  getAllLocations, createLocation, updateLocation, deleteLocation,
 } from './locations.js';
 
 export {
-  getAllSessions, getSessionById, createSession, updateSession, deleteSession,
+  getAllSessions, createSession, updateSession, deleteSession,
 } from './sessions.js';
 
 export {
-  getAllNotes, getNoteById, createNote, updateNote, deleteNote,
+  getAllNotes, createNote, updateNote, deleteNote,
 } from './notes.js';
 
 export {
-  getAllQuests, getQuestById, createQuest, updateQuest, deleteQuest,
+  getAllQuests, createQuest, updateQuest, deleteQuest,
 } from './quests.js';
 
 export {
-  getAllFactions, getFactionById, createFaction, updateFaction, deleteFaction,
+  getAllFactions, createFaction, updateFaction, deleteFaction,
 } from './factions.js';
 
 export {
-  getAllItems, getItemById, createItem, updateItem, deleteItem,
+  getAllItems, createItem, updateItem, deleteItem,
 } from './items.js';
 
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
@@ -60,9 +57,9 @@ export { getMeta, setMeta } from './meta.js';
 export { listChatMessages, appendChatMessage, clearChatMessages } from './chat.js';
 export { getPortrait, setPortrait, deletePortrait, copyPortrait } from './portraits.js';
 export {
-  listTemplates, listSettings, listSpecies, listFacets, getTemplate,
+  listTemplates, listFacets,
   normalisiereTags, tagsAlsListe,
-  createTemplate, updateTemplate, deleteTemplate, closeBestiary, getBestiaryPath,
+  createTemplate, updateTemplate, deleteTemplate, closeBestiary, getBestiaryPath, getBestiaryDb,
 } from './bestiary.js';
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';
 export { globalSearch } from './search.js';

@@ -109,24 +109,6 @@ ${character.notes ? `<h2>Notizen</h2><p>${escapeHtml(character.notes)}</p>` : ''
 }
 
 /**
- * Session-Zusammenfassung als HTML exportieren.
- * @param {Object} session
- */
-export function exportSession(session) {
-  if (!session) return pageShell('Session', '<p>Keine Session.</p>');
-  const body = `
-<h1>Session #${escapeHtml(String(session.session_number ?? '?'))}</h1>
-<p class="meta">${escapeHtml(session.date || '')}</p>
-
-${session.summary ? `<h2>Zusammenfassung</h2><p>${escapeHtml(session.summary).replace(/\n/g, '<br>')}</p>` : ''}
-${session.decisions ? `<h2>Entscheidungen</h2><p>${escapeHtml(session.decisions).replace(/\n/g, '<br>')}</p>` : ''}
-${session.cliffhanger ? `<h2>Cliffhanger</h2><p>${escapeHtml(session.cliffhanger).replace(/\n/g, '<br>')}</p>` : ''}
-`;
-
-  return pageShell(`Session #${session.session_number}`, body);
-}
-
-/**
  * Öffnet einen Druck-fähigen HTML-String in einem neuen Browser-Tab.
  * @param {string} html
  */

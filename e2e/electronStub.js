@@ -27,7 +27,6 @@ export function installElectronStub() {
       // schalten es je Fall selbst um.
       ui: { theme: 'dark', palette: 'standard', fontSize: 13, playerPortraits: false },
     },
-    'app:getVersion': '0.1.0',
     'characters:getAll': [
       { id: 1, name: 'Alrik Sonnenschild', profession: 'Detektiv', hp_current: 8, hp_max: 12,
         skills: { Wissen: { Recherche: 75 } },
@@ -158,12 +157,6 @@ export function installElectronStub() {
   window.__schirmwerkHandout = null;
 
   window.electron = {
-    app: { getVersion: () => Promise.resolve('0.1.0') },
-    settings: {
-      get: () => Promise.resolve(daten['settings:get']),
-      set: (p) => Promise.resolve(p),
-      testConnection: () => Promise.resolve({ ok: true }),
-    },
     ipc: {
       invoke: (kanal, arg) => {
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));

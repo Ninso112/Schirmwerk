@@ -3,7 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ calls: [] }));
 vi.mock('./_core.js', () => ({
   dbGetAll: (...a) => { mocks.calls.push(['getAll', ...a]); return []; },
-  dbGetById: (...a) => { mocks.calls.push(['getById', ...a]); return null; },
   dbInsert: (...a) => { mocks.calls.push(['insert', ...a]); return 1; },
   dbUpdate: (...a) => { mocks.calls.push(['update', ...a]); return 1; },
   dbDelete: (...a) => { mocks.calls.push(['delete', ...a]); },
@@ -37,7 +36,7 @@ describe('items – Verdrahtung', () => {
     expect(core).toMatch(/items: \{\s*rarity: `CASE rarity/);
     expect(core).toContain('CREATE TABLE IF NOT EXISTS items');
     // Volltextsuche muss die neue Tabelle mit indizieren
-    expect(core).toContain("name: 'items_fts'");
+    expect(core).toContain("  items: ['name'");
   });
 
   it('kann per Undo rückgängig gemacht werden', async () => {

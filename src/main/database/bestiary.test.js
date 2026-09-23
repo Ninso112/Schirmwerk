@@ -36,7 +36,7 @@ afterAll(() => {
 });
 
 const {
-  listTemplates, listSettings, listSpecies, createTemplate, updateTemplate, getBestiaryPath,
+  listTemplates, listFacets, createTemplate, updateTemplate, getBestiaryPath,
   normalisiereTags, tagsAlsListe,
 } = await import('./bestiary.js');
 
@@ -180,11 +180,9 @@ describe('Bestiarium – Ablage', () => {
     expect(p).not.toContain('kampagnen');
   });
 
-  it('liefert die vergebenen Settings und Gattungen für die Filterleisten', () => {
-    listSettings();
-    expect(wo()).toContain('GROUP BY setting');
-    listSpecies();
-    expect(wo()).toContain('GROUP BY species');
+  it('liefert die vergebenen Werte für die Filterleisten', () => {
+    listFacets();
+    expect(wo()).toContain('GROUP BY occurrence');
   });
 });
 

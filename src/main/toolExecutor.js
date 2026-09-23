@@ -1,16 +1,18 @@
-import { getDb, appendDiceLog } from './database.js';
 import { swallowError } from './logger.js';
 import {
+  getDb, appendDiceLog, parseJsonFields,
   getAllCharacters,
   createCharacter, updateCharacter,
   getAllNpcs, createNpc, updateNpc, deleteNpc,
+  createScene, updateScene,
+  createPlotHook, resolvePlotHook,
   getAllSessions, createSession,
   createNote,
-  updateLocation,
+  createLocation, updateLocation,
   getAllItems, createItem,
   listTemplates, createTemplate,
   copyPortrait,
-} from './database.js';
+} from './database/index.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
@@ -24,28 +26,15 @@ const NPC_UPDATABLE_FIELDS = Object.freeze([
   'category', 'hp_current', 'hp_max', 'skills', 'attacks', 'specials', 'notes',
 ]);
 
-// Charakter nach Name suchen (case-insensitive)
-function findCharacterByName(name) {
-  const db = getDb();
-  const row = db.prepare(`SELECT * FROM characters WHERE lower(name) = lower(?) LIMIT 1`).get(name);
-  if (!row) return null;
-  // JSON-Felder parsen
-  for (const f of ['skills', 'inventory', 'relationships']) {
-    try { row[f] = JSON.parse(row[f]); } catch { row[f] = f === 'inventory' ? [] : {}; }
-  }
-  return row;
+// Datensatz nach Name suchen (case-insensitive). `tabelle` und `spalte`
+// stammen nur aus den Aufrufen unten, nie vom LLM.
+function findeNachName(tabelle, spalte, name, jsonFelder = []) {
+  const row = getDb().prepare(`SELECT * FROM ${tabelle} WHERE lower(${spalte}) = lower(?) LIMIT 1`).get(name);
+  return row ? parseJsonFields(row, jsonFelder) : null;
 }
 
-// NPC nach Name suchen
-function findNpcByName(name) {
-  const db = getDb();
-  const row = db.prepare(`SELECT * FROM npcs WHERE lower(name) = lower(?) LIMIT 1`).get(name);
-  if (!row) return null;
-  for (const f of ['skills', 'attacks']) {
-    try { row[f] = JSON.parse(row[f]); } catch { row[f] = f === 'attacks' ? [] : {}; }
-  }
-  return row;
-}
+const findCharacterByName = (name) => findeNachName('characters', 'name', name, ['skills', 'inventory', 'relationships']);
+const findNpcByName = (name) => findeNachName('npcs', 'name', name, ['skills', 'attacks']);
 
 // Haupt-Dispatcher
 export function executeTool(toolName, toolArgs = {}) {
@@ -353,55 +342,55 @@ export function executeTool(toolName, toolArgs = {}) {
         return `NPC "${toolArgs.name}" gelöscht.`;
       }
 
+      // Die Schreibwerkzeuge laufen über dieselben Funktionen wie die
+      // Oberfläche. Vorher schrieben einige per Roh-SQL am Changelog
+      // vorbei — genau die Änderungen der KI liessen sich so nicht
+      // rückgängig machen.
       case 'create_scene': {
-        const db = getDb();
-        const stmt = db.prepare(`
-          INSERT INTO story_scenes (title, description, act, chapter, sort_order, status)
-          VALUES (?, ?, ?, ?, 0, ?)
-        `);
-        const result = stmt.run(
-          toolArgs.title,
-          toolArgs.description || '',
-          toolArgs.act || 1,
-          toolArgs.chapter || 1,
-          SCENE_STATUS.PLANNED,
-        );
-        return `Szene "${toolArgs.title}" erstellt (ID: ${result.lastInsertRowid}).`;
+        const id = createScene({
+          title: toolArgs.title,
+          description: toolArgs.description || '',
+          act: toolArgs.act || 1,
+          chapter: toolArgs.chapter || 1,
+          sort_order: 0,
+          status: SCENE_STATUS.PLANNED,
+        });
+        return `Szene "${toolArgs.title}" erstellt (ID: ${id}).`;
       }
 
       case 'update_scene_status': {
-        const db = getDb();
-        const scene = db.prepare(`SELECT * FROM story_scenes WHERE lower(title) = lower(?) LIMIT 1`).get(toolArgs.title);
+        const scene = findeNachName('story_scenes', 'title', toolArgs.title);
         if (!scene) return toolError(toolName, 'NOT_FOUND', `Szene "${toolArgs.title}" nicht gefunden.`);
         // Status gegen die bekannten Werte prüfen, sonst schreibt das LLM
         // einen Freitext-Status, den die Filter der UI nicht mehr finden.
         if (!SCENE_STATUSES.includes(toolArgs.status)) {
           return toolError(toolName, 'INVALID_ARGS', `Unbekannter Status "${toolArgs.status}". Erlaubt: ${SCENE_STATUSES.join(', ')}`);
         }
-        db.prepare(`UPDATE story_scenes SET status = ?, updated_at = datetime('now') WHERE id = ?`).run(toolArgs.status, scene.id);
+        updateScene(scene.id, { status: toolArgs.status });
         return `Status von Szene "${toolArgs.title}" auf "${toolArgs.status}" gesetzt.`;
       }
 
       case 'add_plot_hook': {
-        const db = getDb();
-        const result = db.prepare(`INSERT INTO plot_hooks (description, resolved) VALUES (?, 0)`).run(toolArgs.description);
-        return `Plot-Hook hinzugefügt (ID: ${result.lastInsertRowid}): "${toolArgs.description}"`;
+        const id = createPlotHook({ description: toolArgs.description });
+        return `Plot-Hook hinzugefügt (ID: ${id}): "${toolArgs.description}"`;
       }
 
       case 'resolve_plot_hook': {
-        const db = getDb();
-        const hook = db.prepare(`SELECT * FROM plot_hooks WHERE lower(description) LIKE lower(?) AND resolved = 0 LIMIT 1`)
+        const hook = getDb().prepare(`SELECT * FROM plot_hooks WHERE lower(description) LIKE lower(?) AND resolved = 0 LIMIT 1`)
           .get(`%${toolArgs.description}%`);
         if (!hook) return `Kein offener Plot-Hook mit "${toolArgs.description}" gefunden.`;
-        db.prepare(`UPDATE plot_hooks SET resolved = 1 WHERE id = ?`).run(hook.id);
+        resolvePlotHook(hook.id);
         return `Plot-Hook aufgelöst: "${hook.description}"`;
       }
 
       case 'create_location': {
-        const db = getDb();
-        const result = db.prepare(`INSERT INTO locations (name, description, atmosphere, type) VALUES (?, ?, ?, ?)`)
-          .run(toolArgs.name, toolArgs.description || '', toolArgs.atmosphere || '', toolArgs.type || 'Ort');
-        return `Ort "${toolArgs.name}" erstellt (ID: ${result.lastInsertRowid}).`;
+        const id = createLocation({
+          name: toolArgs.name,
+          description: toolArgs.description || '',
+          atmosphere: toolArgs.atmosphere || '',
+          type: toolArgs.type || 'Ort',
+        });
+        return `Ort "${toolArgs.name}" erstellt (ID: ${id}).`;
       }
 
       case 'create_session_log': {
@@ -442,16 +431,14 @@ export function executeTool(toolName, toolArgs = {}) {
       }
 
       case 'link_npc_to_location': {
-        const db = getDb();
-        const npc = db.prepare(`SELECT * FROM npcs WHERE lower(name) = lower(?) LIMIT 1`).get(toolArgs.npc_name);
+        const npc = findNpcByName(toolArgs.npc_name);
         if (!npc) return `NPC "${toolArgs.npc_name}" nicht gefunden.`;
-        const loc = db.prepare(`SELECT * FROM locations WHERE lower(name) = lower(?) LIMIT 1`).get(toolArgs.location_name);
+        const loc = findeNachName('locations', 'name', toolArgs.location_name, ['linked_npc_ids']);
         if (!loc) return `Ort "${toolArgs.location_name}" nicht gefunden.`;
         // Ort am NPC setzen
-        db.prepare(`UPDATE npcs SET location_id = ? WHERE id = ?`).run(loc.id, npc.id);
+        updateNpc(npc.id, { location_id: loc.id });
         // und den NPC in die Liste des Orts aufnehmen
-        let linkedIds = [];
-        try { linkedIds = JSON.parse(loc.linked_npc_ids || '[]'); } catch { /* kaputtes JSON: mit leerer Liste weitermachen */ }
+        const linkedIds = Array.isArray(loc.linked_npc_ids) ? loc.linked_npc_ids : [];
         if (!linkedIds.includes(npc.id)) {
           linkedIds.push(npc.id);
           updateLocation(loc.id, { linked_npc_ids: linkedIds });

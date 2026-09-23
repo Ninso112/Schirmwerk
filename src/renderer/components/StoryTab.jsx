@@ -19,6 +19,17 @@ function SubtabButton({ id, active, setActive, i18nKey, t, n }) {
   );
 }
 
+/** Eintrag `fromId` vor `toId` schieben; unbekannte IDs lassen die Liste stehen. */
+function verschiebe(liste, fromId, toId) {
+  const fromIdx = liste.findIndex((e) => e.id === fromId);
+  const toIdx = liste.findIndex((e) => e.id === toId);
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return liste;
+  const next = [...liste];
+  const [moved] = next.splice(fromIdx, 1);
+  next.splice(toIdx, 0, moved);
+  return next;
+}
+
 export default function StoryTab() {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('szenen');
@@ -212,48 +223,11 @@ export default function StoryTab() {
     }
   }, [scenes, ipc, updateSceneLocal]);
 
-  // DnD-Reihenfolge für Quests: ändert die Reihenfolge der Quests
-  // (rein lokal, da quests keine sort_order-Spalte haben).
-  const handleReorderQuest = useCallback((fromId, toId) => {
-    if (fromId === toId) return;
-    setQuests((prev) => {
-      const fromIdx = prev.findIndex((q) => q.id === fromId);
-      const toIdx = prev.findIndex((q) => q.id === toId);
-      if (fromIdx < 0 || toIdx < 0) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
-  }, []);
-
-  // DnD-Reihenfolge für Fraktionen: identische Logik wie Quests
-  const handleReorderFaction = useCallback((fromId, toId) => {
-    if (fromId === toId) return;
-    setFactions((prev) => {
-      const fromIdx = prev.findIndex((f) => f.id === fromId);
-      const toIdx = prev.findIndex((f) => f.id === toId);
-      if (fromIdx < 0 || toIdx < 0) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
-  }, []);
-
-  // DnD-Reihenfolge für Plot-Hooks: identische Logik
-  const handleReorderHook = useCallback((fromId, toId) => {
-    if (fromId === toId) return;
-    setPlotHooks((prev) => {
-      const fromIdx = prev.findIndex((h) => h.id === fromId);
-      const toIdx = prev.findIndex((h) => h.id === toId);
-      if (fromIdx < 0 || toIdx < 0) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
-  }, []);
+  // DnD-Reihenfolge für Quests, Fraktionen und Plot-Hooks: rein lokal,
+  // diese Tabellen haben keine sort_order-Spalte.
+  const handleReorderQuest = useCallback((fromId, toId) => setQuests((prev) => verschiebe(prev, fromId, toId)), []);
+  const handleReorderFaction = useCallback((fromId, toId) => setFactions((prev) => verschiebe(prev, fromId, toId)), []);
+  const handleReorderHook = useCallback((fromId, toId) => setPlotHooks((prev) => verschiebe(prev, fromId, toId)), []);
 
   const handleNewHook = async () => {
     const desc = await promptDialog({

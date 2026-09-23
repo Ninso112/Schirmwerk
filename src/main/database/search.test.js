@@ -39,26 +39,13 @@ describe('globalSearch - Label-Map', () => {
 });
 
 describe('globalSearch - Abdeckung der Tabellen', () => {
-  it('durchsucht jede Tabelle mit FTS-Index', async () => {
-    // items_fts wurde mit dem Gegenstands-Tab angelegt und von Triggern
-    // gefüllt — search.js kannte die Tabelle aber nicht. Gegenstände
-    // waren damit über die Volltextsuche nicht auffindbar.
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync('src/main/database/search.js', 'utf8');
-    const core = readFileSync('src/main/database/_core.js', 'utf8');
-
-    const ftsTabellen = [...core.matchAll(/name: '(\w+)_fts'/g)].map((m) => m[1]);
-    expect(ftsTabellen.length).toBeGreaterThan(5);
-
-    const ftsMap = src.slice(src.indexOf('const FTS_TABLE_MAP'), src.indexOf('const SEARCH_LABEL'));
-    const fehlend = ftsTabellen.filter((t) => !ftsMap.includes(`${t}: '${t}_fts'`));
-    expect(fehlend, `FTS-Index ohne Suchanbindung: ${fehlend.join(', ')}`).toEqual([]);
-  });
-
   it('gibt jeder durchsuchten Tabelle Spalten und ein Label', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('src/main/database/search.js', 'utf8');
-    const spalten = src.slice(src.indexOf('const SEARCHABLE_COLUMNS'), src.indexOf('const FTS_TABLE_MAP'));
+    const core = readFileSync('src/main/database/_core.js', 'utf8');
+    // Durchsucht werden alle FTS-Tabellen aus _core.js plus die LIKE-Tabellen.
+    const spalten = core.slice(core.indexOf('export const FTS_SPALTEN'), core.indexOf('});', core.indexOf('export const FTS_SPALTEN')))
+      + src.slice(src.indexOf('const SEARCHABLE_COLUMNS'), src.indexOf('const SEARCH_LABEL'));
     const labels = src.slice(src.indexOf('const SEARCH_LABEL'), src.indexOf('function escapeFtsQuery'));
 
     const tabellen = [...spalten.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]);
