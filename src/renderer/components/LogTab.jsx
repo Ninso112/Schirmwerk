@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
+import { useSprungziel } from '../hooks/useSprungziel.js';
 import { entwurfAusChangelog } from '../../shared/sessionRecap.js';
 import { ladeUeberblick } from '../utils/ueberblick.js';
 import { showToast } from '../hooks/useToast.js';
@@ -11,7 +12,7 @@ import NotesView from './NotesView.jsx';
 import '../styles/log.css';
 import '../styles/prep.css';
 
-export default function LogTab() {
+export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('sessions');
 
@@ -65,6 +66,23 @@ export default function LogTab() {
     domaene: 'notes', liste: notes, setListe: setNotes, aktiv: activeSubTab === 'notes', nachSpeichern: loadNotes,
     loeschDialog: { title: t('dialogDeleteNote'), message: t('dialogDeleteNoteMsg'), confirmLabel: t('delete') },
   });
+
+  useSprungziel(sprungziel, 'sessions', sessions, (s) => {
+    setActiveSubTab('sessions');
+    sitzung.waehle(s.id);
+  }, onSprungzielErledigt);
+  useSprungziel(sprungziel, 'notes', notes, (n) => {
+    setActiveSubTab('notes');
+    notiz.waehle(n.id);
+  }, onSprungzielErledigt);
+  // Die Notizliste ist nach Ordner und Suchbegriff gefiltert — der Treffer
+  // stünde womöglich gar nicht darin.
+  const zielIstNotiz = sprungziel?.type === 'notes';
+  useEffect(() => {
+    if (!zielIstNotiz) return;
+    setActiveFolder(null);
+    setNoteSearch('');
+  }, [zielIstNotiz]);
 
   const loadPrepData = useCallback(async () => {
     if (!ipc?.invoke) return;

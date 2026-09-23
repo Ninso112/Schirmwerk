@@ -27,6 +27,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
   const debounceRef = useRef(null);
+  const anfrageRef = useRef(0);
 
   useEffect(() => {
     if (open) {
@@ -49,17 +50,20 @@ export default function SearchModal({ open, onClose, onNavigate }) {
 
   const runSearch = useCallback(async (q) => {
     if (q.length < 2) {
+      anfrageRef.current++; // eine noch laufende Anfrage verwerfen
       setResults([]);
+      setLoading(false);
       return;
     }
+    // Nur die jüngste Anfrage zählt: eine langsamere ältere Antwort
+    // überschrieb sonst die Treffer zum aktuellen Suchbegriff.
+    const nummer = ++anfrageRef.current;
     setLoading(true);
-    try {
-      const res = await swallow(() => window?.electron?.ipc?.invoke('search:global', q), []);
-      setResults(Array.isArray(res) ? res : []);
-      setActiveIndex(0);
-    } finally {
-      setLoading(false);
-    }
+    const res = await swallow(() => window?.electron?.ipc?.invoke('search:global', q), []);
+    if (nummer !== anfrageRef.current) return;
+    setResults(Array.isArray(res) ? res : []);
+    setActiveIndex(0);
+    setLoading(false);
   }, []);
 
   const handleChange = useCallback((e) => {

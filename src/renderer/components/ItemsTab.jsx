@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
+import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import { showToast } from '../hooks/useToast.js';
@@ -37,7 +38,7 @@ function rarityClass(rarity) {
   return map[rarity] || 'rarity-common';
 }
 
-export default function ItemsTab() {
+export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const ipc = window?.electron?.ipc;
 
@@ -81,6 +82,7 @@ export default function ItemsTab() {
     loeschDialog: { title: t('dialogDeleteItem'), message: t('dialogDeleteItemMsg'), confirmLabel: t('delete') },
   });
   const handleNew = useCallback(() => neu(emptyItem()), [neu]);
+  useSprungziel(sprungziel, 'items', items, (i) => setSelectedId(i.id), onSprungzielErledigt);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

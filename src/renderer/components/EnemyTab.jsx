@@ -1,5 +1,6 @@
 import React, { memo, useState, useCallback, useEffect } from 'react';
 import { useT } from '../hooks/useT.js';
+import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useNpcs } from '../hooks/useDatabase.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import BestiaryDialog from './BestiaryDialog.jsx';
@@ -573,7 +574,7 @@ const NpcListItem = memo(function NpcListItem({ npc, onClick, onSaveTemplate }) 
   );
 });
 
-export default function EnemyTab() {
+export default function EnemyTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const { npcs, loading, error, reload, createNpc, updateNpc, deleteNpc } = useNpcs();
 
@@ -627,6 +628,9 @@ export default function EnemyTab() {
     setIsNew(false);
     setView('sheet');
   }, []);
+  useSprungziel(sprungziel, 'npcs', npcs, openNpc, onSprungzielErledigt);
+  // Vorlagen liegen im Bestiarium, das seine Daten selbst lädt.
+  useSprungziel(sprungziel, 'enemy_templates', null, () => setBestiaryOpen(true), onSprungzielErledigt);
 
   const openNew = useCallback(() => {
     setSelectedNpc(null);

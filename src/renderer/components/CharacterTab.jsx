@@ -1,5 +1,6 @@
 import { memo, useState, useCallback, useEffect, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
+import { useSprungziel } from '../hooks/useSprungziel.js';
 import { showToast } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
@@ -551,7 +552,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
   );
 }
 
-export default function CharacterTab() {
+export default function CharacterTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const { characters, loading, error, createCharacter, updateCharacter, deleteCharacter, reload } = useCharacters();
   const [view, setView] = useState('overview'); // 'overview' | 'sheet'
@@ -568,6 +569,8 @@ export default function CharacterTab() {
     setSelected(parseCharacter(char));
     setView('sheet');
   }
+
+  useSprungziel(sprungziel, 'characters', characters, handleSelectChar, onSprungzielErledigt);
 
   function handleNewChar() {
     setSelected(emptyCharacter());

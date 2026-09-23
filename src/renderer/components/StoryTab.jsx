@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { promptDialog } from './ConfirmDialog.jsx';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import { useT } from '../hooks/useT.js';
+import { useSprungziel } from '../hooks/useSprungziel.js';
 import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
 import ScenesView, { szenenReihenfolge } from './ScenesView.jsx';
@@ -30,7 +31,7 @@ function verschiebe(liste, fromId, toId) {
   return next;
 }
 
-export default function StoryTab() {
+export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('szenen');
 
@@ -54,6 +55,17 @@ export default function StoryTab() {
     domaene: 'factions', liste: factions, setListe: setFactions, aktiv: activeSubTab === 'fraktionen',
     loeschDialog: { title: t('dialogDeleteFaction'), message: t('dialogDeleteFactionMsg'), confirmLabel: t('delete') },
   });
+
+  // Suchtreffer öffnen: passenden Unterreiter zeigen, Eintrag auswählen.
+  const oeffneIn = (reiter, bearbeitung) => (eintrag) => {
+    setActiveSubTab(reiter);
+    if (reiter === 'szenen') setView('tree');
+    bearbeitung?.waehle(eintrag.id);
+  };
+  useSprungziel(sprungziel, 'story_scenes', scenes, oeffneIn('szenen', szene), onSprungzielErledigt);
+  useSprungziel(sprungziel, 'plot_hooks', plotHooks, oeffneIn('szenen'), onSprungzielErledigt);
+  useSprungziel(sprungziel, 'quests', quests, oeffneIn('quests', quest), onSprungzielErledigt);
+  useSprungziel(sprungziel, 'factions', factions, oeffneIn('fraktionen', fraktion), onSprungzielErledigt);
 
   const ipc = window?.electron?.ipc;
 

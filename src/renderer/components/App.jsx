@@ -35,24 +35,25 @@ const TABS = [
 
 const TAB_IDS = TABS.map(t => t.id);
 
-function renderActiveTab(id) {
+/** @param {{sprungziel: object|null, onSprungzielErledigt: () => void}} sprung siehe useSprungziel */
+function renderActiveTab(id, sprung) {
   switch (id) {
     case 'dashboard':
       return <DashboardTab />;
     case 'story':
-      return <StoryTab />;
+      return <StoryTab {...sprung} />;
     case 'dice':
       return <DiceTab />;
     case 'characters':
-      return <CharacterTab />;
+      return <CharacterTab {...sprung} />;
     case 'enemies':
-      return <EnemyTab />;
+      return <EnemyTab {...sprung} />;
     case 'items':
-      return <ItemsTab />;
+      return <ItemsTab {...sprung} />;
     case 'map':
-      return <MapTab />;
+      return <MapTab {...sprung} />;
     case 'log':
-      return <LogTab />;
+      return <LogTab {...sprung} />;
     default:
       return null;
   }
@@ -81,6 +82,9 @@ export default function App() {
   // Backup-Wiederherstellung). Dient als key des Tabs, damit der seine
   // Daten neu lädt.
   const [datenStand, setDatenStand] = useState(0);
+  // Suchtreffer, den der Ziel-Tab öffnen soll (siehe useSprungziel).
+  const [sprungziel, setSprungziel] = useState(null);
+  const sprungzielErledigt = useCallback(() => setSprungziel(null), []);
   // Zurückgenommene Changelog-IDs (neueste zuletzt) und der neueste
   // Eintrag zum Zeitpunkt des letzten Rückgängigmachens — siehe handleUndo.
   const undoStackRef = useRef([]);
@@ -399,7 +403,7 @@ export default function App() {
           {/* key: Nach einem Kampagnenwechsel zeigte der offene Tab sonst die
               alte Kampagne weiter — und ein offener Editor schrieb per
               Auto-Save einen alten Datensatz unter derselben ID in die neue. */}
-          <main className="app-main-content" key={datenStand}>{renderActiveTab(activeTab)}</main>
+          <main className="app-main-content" key={datenStand}>{renderActiveTab(activeTab, { sprungziel, onSprungzielErledigt: sprungzielErledigt })}</main>
 
           <div
             className={`app-main-chat ${chatCollapsed ? 'is-collapsed' : ''}`}
@@ -433,7 +437,10 @@ export default function App() {
       <SearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        onNavigate={(tab) => setActiveTab(tab)}
+        onNavigate={(tab, treffer) => {
+          setActiveTab(tab);
+          setSprungziel({ type: treffer.type, id: treffer.id });
+        }}
       />
     </div>
   );

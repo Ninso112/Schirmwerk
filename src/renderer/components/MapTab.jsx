@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
+import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import MapView from './MapView.jsx';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
 
-export default function MapTab() {
+export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('map');
   const [mapImage, setMapImage] = useState(null);
@@ -72,6 +73,11 @@ export default function MapTab() {
       }
     } catch { /* Dialog abgebrochen oder Datei unlesbar: Karte unverändert lassen */ }
   };
+
+  useSprungziel(sprungziel, 'locations', locations, (o) => {
+    setActiveSubTab('locations');
+    ort.waehle(o.id);
+  }, onSprungzielErledigt);
 
   const handleNewLocation = () => {
     ort.neu({ name: '', description: '', atmosphere: '', type: 'Ort', secrets: '', linked_npc_ids: [] });

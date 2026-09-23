@@ -124,6 +124,17 @@ Alle nennenswerten Änderungen an Schirmwerk.
   (`story:reorder`) statt ein Update samt Changelog-Eintrag je Szene;
   neue Szenen landen hinten.
 
+### Neu (zehnter Durchgang, Suche)
+- **Ein Suchtreffer öffnet jetzt den gefundenen Eintrag.** Vorher
+  wechselte ein Klick nur den Tab, und man musste den Eintrag dort noch
+  einmal heraussuchen. Charaktere, Gegner, Szenen, Quests, Fraktionen,
+  Orte, Sitzungen, Notizen und Gegenstände öffnen sich im Editor bzw.
+  Bogen (samt Unterreiter; bei Notizen werden Ordner- und Suchfilter
+  zurückgesetzt), Plot-Hooks zeigen die Szenenansicht, Bestiarium-Treffer
+  öffnen das Bestiarium. Gemeinsamer Hook `useSprungziel`.
+- Die Suche verwirft Antworten auf veraltete Suchbegriffe; eine langsamere
+  ältere Antwort überschrieb sonst die aktuellen Treffer.
+
 ### Behoben (zehnter Durchgang)
 - **Jede KI-Antwort wurde zweimal angefordert.** Der Chat-Loop fragte
   erst ohne Stream an, um Tool-Calls zu erkennen, verwarf die fertige
