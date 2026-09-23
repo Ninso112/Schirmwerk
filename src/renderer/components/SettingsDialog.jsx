@@ -159,9 +159,12 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   }, []);
 
   // Apply font size
+  // Nur als Vorschau, solange der Dialog offen ist. Sonst setzte der
+  // (immer eingehängte) Dialog beim Start seine Vorgabe von 13 px; den
+  // gespeicherten Wert wendet App an.
   useEffect(() => {
-    document.documentElement.style.setProperty('--font-size-base', `${fontSize}px`);
-  }, [fontSize]);
+    if (open) document.documentElement.style.setProperty('--font-size-base', `${fontSize}px`);
+  }, [open, fontSize]);
 
   const handleSave = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -189,8 +192,6 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       setApiKey('');
       setShowApiKey(false);
       setStatus(t('settingsSaved'));
-      // Auto-Backup-Intervall im Main-Prozess neu setzen
-      ipc.invoke('settings:rescheduleBackup').catch(() => {});
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setStatus(t('settingsSaveFailed', { message }));

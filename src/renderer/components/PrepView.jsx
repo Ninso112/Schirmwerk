@@ -4,13 +4,14 @@
 
 import React, { useState, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
+import { confirmDialog } from './ConfirmDialog.jsx';
 
 export default function PrepView({ prepData, ipc, onReload }) {
   const t = useT();
   const {
-    prepSession, prepQuests, prepHooks, prepNextScene, prepNotes, prepNoteEdit,
+    prepSession, prepQuests, prepHooks, prepNextScene, prepNotes,
   } = prepData;
-  const [localEdit, setLocalEdit] = useState(prepNoteEdit);
+  const [localEdit, setLocalEdit] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const handleNew = useCallback(() => {
@@ -39,10 +40,15 @@ export default function PrepView({ prepData, ipc, onReload }) {
 
   const handleDelete = useCallback(async () => {
     if (!localEdit?.id) return;
+    // Wie überall sonst erst nachfragen — hier löschte ein Klick sofort.
+    const ok = await confirmDialog({
+      title: t('dialogDeleteNote'), message: t('dialogDeleteNoteMsg'), confirmLabel: t('delete'), danger: true,
+    });
+    if (!ok) return;
     await ipc.invoke('notes:delete', localEdit.id);
     setLocalEdit(null);
     onReload?.();
-  }, [localEdit, ipc, onReload]);
+  }, [localEdit, ipc, onReload, t]);
 
   return (
     <div className="log-body prep-panel">

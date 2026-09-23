@@ -50,6 +50,19 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - Beim Kampfende werden nur noch geänderte LP zurückgeschrieben, statt
   für jeden Teilnehmer einen Changelog-Eintrag anzulegen.
 
+- **Die gespeicherte Schriftgrösse galt erst, wenn man den
+  Einstellungsdialog öffnete**, und **geänderte Hotkeys erst nach einem
+  Neustart**. App liest die Darstellung jetzt beim Start und nach jedem
+  Schliessen des Dialogs; eine verworfene Vorschau (Palette, Schrift)
+  springt dabei auf den gespeicherten Stand zurück.
+- Nach „Zurücksetzen" blieb das alte Backup-Intervall aktiv. Speichern und
+  Zurücksetzen planen das Backup jetzt selbst neu; der Kanal
+  `settings:rescheduleBackup` entfällt.
+- **„Nächste Szene" in Dashboard und Vorbereitung** bevorzugt jetzt die
+  laufende Szene; vorher verdrängte eine weiter vorn liegende geplante sie.
+  Beide Ansichten teilen sich das Laden (`utils/ueberblick.js`).
+- Vorbereitungs-Notizen wurden ohne Rückfrage gelöscht.
+
 ### Aufgeräumt (zehnter Durchgang, Editoren)
 - Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
   `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,

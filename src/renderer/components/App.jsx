@@ -197,22 +197,34 @@ export default function App() {
   // Hotkeys sind in den Settings konfigurierbar.
   const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
 
-  // Eine Abfrage für alles, was aus den Einstellungen gebraucht wird.
+  // Eine Abfrage für alles, was aus den Einstellungen gebraucht wird —
+  // beim Start und nach jedem Schliessen des Einstellungsdialogs. Vorher
+  // nur beim Start: geänderte Hotkeys wirkten erst nach einem Neustart,
+  // und die gespeicherte Schriftgrösse erst, wenn man den Dialog öffnete.
   // Vorher holten zwei getrennte Effekte dasselbe Objekt — einer Palette
   // und Thema, dieser hier die Hotkeys. Steht bewusst hier unten und
   // nicht oben bei den anderen Effekten: setHotkeys wird erst ein paar
   // Zeilen darüber angelegt.
   useEffect(() => {
     const api = window?.electron?.ipc;
-    if (!api?.invoke) return;
+    if (settingsOpen || !api?.invoke) return;
     api.invoke('settings:get').then((res) => {
-      if (typeof res?.ui?.palette === 'string') setPalette(res.ui.palette);
+      if (Number.isFinite(res?.ui?.fontSize)) {
+        document.documentElement.style.setProperty('--font-size-base', `${res.ui.fontSize}px`);
+      }
+      if (typeof res?.ui?.palette === 'string') {
+        setPalette(res.ui.palette);
+        // Auch direkt: der Dialog setzt das Attribut zur Vorschau selbst,
+        // und bei unverändertem State liefe der Effekt oben nicht erneut —
+        // eine verworfene Vorschau bliebe sonst stehen.
+        document.documentElement.setAttribute('data-palette', res.ui.palette);
+      }
       const gespeichert = res?.ui?.theme;
       if (gespeichert === 'dark' || gespeichert === 'light' || gespeichert === 'system') setThemeSetting(gespeichert);
       const hk = res?.ui?.hotkeys;
       if (hk) setHotkeys((prev) => ({ ...prev, ...hk }));
     }).catch(() => {});
-  }, []);
+  }, [settingsOpen]);
 
   // Strg+Z / Strg+Shift+Z. Rückgängig machen schreibt keinen eigenen
   // Changelog-Eintrag — deshalb merkt sich die Oberfläche, welche Einträge

@@ -194,7 +194,6 @@ async function activateCampaign(name) {
 // Negativliste.
 const NUR_LESENDE_KANAELE = new Set([
   'settings:get', 'settings:testConnection', 'settings:getOllamaModels',
-  'settings:rescheduleBackup',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
   'factions:getAll', 'items:getAll',
@@ -267,12 +266,17 @@ function registerIpcHandlers() {
 
   ipcMain.handle('settings:get', () => getPublicSettings());
 
+  // Beide können das Backup-Intervall ändern.
   ipcMain.handle('settings:set', async (_event, payload) => {
-    return await saveSettings(payload);
+    const ergebnis = await saveSettings(payload);
+    scheduleAutoBackup();
+    return ergebnis;
   });
 
   ipcMain.handle('settings:reset', async () => {
-    return await resetSettings();
+    const ergebnis = await resetSettings();
+    scheduleAutoBackup();
+    return ergebnis;
   });
 
   ipcMain.handle('settings:testConnection', async (_event, payload) => {
@@ -437,12 +441,6 @@ function registerIpcHandlers() {
       catch (e) { swallowError(e, 'backups:restore:reopen'); }
       return { ok: false, error: err.message };
     }
-  });
-
-  // Auto-Backup-Intervall nach Settings-Änderung neu starten
-  ipcMain.handle('settings:rescheduleBackup', () => {
-    scheduleAutoBackup();
-    return { ok: true };
   });
 
   // --- Kampagnen-Metadaten (z.B. Pfad zum Kartenbild) ---

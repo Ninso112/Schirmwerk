@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
+import { ladeUeberblick } from '../utils/ueberblick.js';
 import '../styles/dashboard.css';
 
 export default function DashboardTab() {
@@ -16,18 +17,11 @@ export default function DashboardTab() {
     if (!ipc?.invoke) return;
     setLoading(true);
     try {
-      const [sessions, quests, hooks, scenes] = await Promise.all([
-        ipc.invoke('sessions:getAll').catch(() => []),
-        ipc.invoke('quests:getAll', { status: 'Aktiv' }).catch(() => []),
-        ipc.invoke('plotHooks:getAll').catch(() => []),
-        ipc.invoke('story:getAll').catch(() => []),
-      ]);
-      const sorted = (sessions || []).sort((a, b) => (b.session_number || 0) - (a.session_number || 0));
-      setLastSession(sorted[0] || null);
-      setActiveQuests((quests || []).slice(0, 5));
-      setOpenHooks((hooks || []).filter(h => !h.resolved).slice(0, 5));
-      const next = (scenes || []).find(s => s.status === 'Geplant' || s.status === 'Aktiv') || null;
-      setNextScene(next);
+      const u = await ladeUeberblick(ipc);
+      setLastSession(u.letzteSitzung);
+      setActiveQuests(u.aktiveQuests.slice(0, 5));
+      setOpenHooks(u.offeneHooks.slice(0, 5));
+      setNextScene(u.naechsteSzene);
     } catch (e) {
       console.error('DashboardTab load error:', e);
     } finally {
@@ -51,7 +45,7 @@ export default function DashboardTab() {
   return (
     <section className="tab-page dashboard-tab">
       <header className="dashboard-header">
-        <h1 className="tab-page-title">Dashboard</h1>
+        <h1 className="tab-page-title">{t('dashboardTitle')}</h1>
         <button type="button" className="dashboard-refresh-btn" onClick={loadData} title={t('dashboardRefresh')}>↻</button>
       </header>
 

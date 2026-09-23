@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { entwurfAusChangelog } from '../../shared/sessionRecap.js';
+import { ladeUeberblick } from '../utils/ueberblick.js';
 import { showToast } from '../hooks/useToast.js';
 import { promptDialog } from './ConfirmDialog.jsx';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
@@ -68,19 +69,14 @@ export default function LogTab() {
   const loadPrepData = useCallback(async () => {
     if (!ipc?.invoke) return;
     try {
-      const [sessions, quests, hooks, scenes, notes] = await Promise.all([
-        ipc.invoke('sessions:getAll').catch(() => []),
-        ipc.invoke('quests:getAll', { status: 'Aktiv' }).catch(() => []),
-        ipc.invoke('plotHooks:getAll', { resolved: false }).catch(() => []),
-        ipc.invoke('story:getAll').catch(() => []),
+      const [u, notes] = await Promise.all([
+        ladeUeberblick(ipc),
         ipc.invoke('notes:getAll', { folder: 'Vorbereitung' }).catch(() => []),
       ]);
-      const sortedSessions = (sessions || []).sort((a, b) => (b.session_number || 0) - (a.session_number || 0));
-      setPrepSession(sortedSessions[0] || null);
-      setPrepQuests(quests || []);
-      setPrepHooks((hooks || []).filter(h => !h.resolved));
-      const nextScene = (scenes || []).find(s => s.status === 'Geplant' || s.status === 'Aktiv') || null;
-      setPrepNextScene(nextScene);
+      setPrepSession(u.letzteSitzung);
+      setPrepQuests(u.aktiveQuests);
+      setPrepHooks(u.offeneHooks);
+      setPrepNextScene(u.naechsteSzene);
       setPrepNotes(notes || []);
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
