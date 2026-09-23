@@ -54,14 +54,24 @@ import { swallowError } from './logger.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
-// Wayland-Kompatibilität: Electron auf Linux braucht oft diese
-// Flags, damit Fenster sichtbar werden. Wenn bereits Umgebungs-
-// Variablen gesetzt sind, überschreiben wir sie nicht.
-if (!process.env.ELECTRON_DISABLE_SANDBOX) {
-  app.commandLine.appendSwitch('disable-sandbox');
-}
-if (!process.env.ELECTRON_NO_ATTACH_CONSOLE) {
+// Die Chromium-Sandbox braucht unter Linux unprivilegierte User-Namespaces
+// (ein AppImage kann das SUID-Hilfsprogramm nicht nutzen). Wo das System
+// sie sperrt — etwa Ubuntu ab 24.04 per AppArmor — startet Electron sonst
+// gar nicht. Früher wurde die Sandbox deshalb überall abgeschaltet; jetzt
+// nur noch dort, wo sie tatsächlich nicht laufen kann.
+if (process.platform === 'linux' && !userNamespacesVerfuegbar()) {
+  console.warn('[Schirmwerk] Keine User-Namespaces verfügbar — starte ohne Sandbox.');
   app.commandLine.appendSwitch('no-sandbox');
+}
+
+function userNamespacesVerfuegbar() {
+  const lies = (datei) => {
+    try { return fs.readFileSync(datei, 'utf8').trim(); } catch { return null; }
+  };
+  if (lies('/proc/sys/kernel/unprivileged_userns_clone') === '0') return false;
+  if (lies('/proc/sys/kernel/apparmor_restrict_unprivileged_userns') === '1') return false;
+  if (lies('/proc/sys/user/max_user_namespaces') === '0') return false;
+  return true;
 }
 
 // Verzeichnis der Hauptprozess-Module (für preload.cjs, assets).

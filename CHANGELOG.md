@@ -26,6 +26,11 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - **Das Spielerfenster lud alle 30 Sekunden grundlos neu**: `context:build`
   fehlte in der Liste der nur lesenden Kanäle.
 - Die Dev-CSP nahm Port 5173 fest an, statt `SCHIRMWERK_VITE_PORT` zu folgen.
+- **Die Chromium-Sandbox war in jeder Version abgeschaltet.** `main.js`
+  hängte unbedingt `no-sandbox` an (dazu das wirkungslose `disable-sandbox`).
+  Jetzt nur noch, wenn das System keine unprivilegierten User-Namespaces
+  erlaubt — dort startet Electron mit Sandbox gar nicht erst. `npm run dev`
+  übergibt `--no-sandbox` weiterhin selbst.
 
 ### Aufgeräumt (zehnter Durchgang)
 - Ungenutzt und entfernt: die neun `*:getById`-Kanäle samt DB-Funktionen,

@@ -117,6 +117,8 @@ nicht, damit neue Schemata ohne Eingriff dort auskommen.
 
 - **contextIsolation: true** in BrowserWindow
 - **nodeIntegration: false**
+- **Chromium-Sandbox** aktiv; abgeschaltet nur, wenn das System keine
+  unprivilegierten User-Namespaces erlaubt (siehe `main.js`)
 - **preload.cjs** als einzige Brücke via `contextBridge.exposeInMainWorld`
   (Electron lädt Preload-Skripte immer als CommonJS, daher `.cjs`)
 - **CSP** (Content-Security-Policy) via `webRequest.onHeadersReceived`
