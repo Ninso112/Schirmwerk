@@ -75,6 +75,37 @@ describe('Datenbank-Integration', () => {
     expect(titel()).toEqual(['Verrat', 'Ankunft']);
   });
 
+  it('nimmt mehrere Schritte zurück und stellt sie wieder her', () => {
+    const id = Number(db.createNote({ title: 'v1' }));
+    db.updateNote(id, { title: 'v2' });
+    db.updateNote(id, { title: 'v3' });
+    const titel = () => db.getAllNotes().find((n) => n.id === id)?.title;
+    const [neu3, neu2, anlage] = db.listChangelog(3);
+
+    db.undoChangelogEntry(neu3.id);
+    db.undoChangelogEntry(neu2.id);
+    expect(titel()).toBe('v1');
+    db.undoChangelogEntry(anlage.id);
+    expect(titel()).toBeUndefined();
+
+    expect(db.redoChangelogEntry(anlage.id)).toEqual({ ok: true });
+    expect(titel()).toBe('v1');
+    db.redoChangelogEntry(neu2.id);
+    expect(titel()).toBe('v2');
+    db.redoChangelogEntry(neu3.id);
+    expect(titel()).toBe('v3');
+  });
+
+  it('stellt ein rückgängig gemachtes Löschen wieder her', () => {
+    const id = Number(db.createNote({ title: 'weg' }));
+    db.deleteNote(id);
+    const [loeschung] = db.listChangelog(1);
+    db.undoChangelogEntry(loeschung.id);
+    expect(db.getAllNotes().some((n) => n.id === id)).toBe(true);
+    db.redoChangelogEntry(loeschung.id);
+    expect(db.getAllNotes().some((n) => n.id === id)).toBe(false);
+  });
+
   it('rüstet sort_order in einer alten Datei nach', () => {
     db.closeDatabase();
     const datei = path.join(verzeichnis, 'kampagnen', 'alt', 'kampagne.db');

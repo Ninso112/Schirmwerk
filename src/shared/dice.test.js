@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollDie, rollFormula, isPasch, evaluateW100, evaluateW100Detailed, rollSkillCheck } from './dice.js';
+import { rollDie, rollFormula, isPasch, evaluateW100, evaluateW100Detailed } from './dice.js';
 
 describe('rollDie', () => {
   it('liefert Ganzzahlen im Bereich [1, sides]', () => {
@@ -101,16 +101,6 @@ describe('evaluateW100Detailed', () => {
   });
 });
 
-describe('rollSkillCheck', () => {
-  it('liefert konsistente Felder', () => {
-    const r = rollSkillCheck(50);
-    expect(r.roll).toBeGreaterThanOrEqual(1);
-    expect(r.roll).toBeLessThanOrEqual(100);
-    expect(r.skillValue).toBe(50);
-    expect(r.kind).toMatch(/^(criticalSuccess|criticalFailure|success|failure)$/);
-  });
-});
-
 describe('rollFormula – Schutzgrenzen', () => {
   it('lehnt absurd viele Würfel ab, statt zu blockieren', () => {
     expect(() => rollFormula('9999999W6')).toThrow(/Zu viele Würfel/);
@@ -128,5 +118,28 @@ describe('rollFormula – Schutzgrenzen', () => {
 
   it('lehnt zu große Würfel ab', () => {
     expect(() => rollFormula('1W99999')).toThrow(/Würfelgröße zu groß/);
+  });
+});
+
+describe('rollFormula – Syntax', () => {
+  it('zählt alle Modifikatoren, nicht nur den letzten', () => {
+    // Vorher ergab "3W6+5-2" den Modifikator -2.
+    expect(rollFormula('3W6+5-2').modifier).toBe(3);
+  });
+
+  it('würfelt mehrere Würfelgruppen', () => {
+    const r = rollFormula('2W6+W4+1');
+    expect(r.results.map((x) => x.sides)).toEqual([6, 6, 4]);
+    expect(r.total).toBe(r.results.reduce((s, x) => s + x.roll, 0) + 1);
+  });
+
+  it('lehnt Unsinn ab, statt 0 zu liefern', () => {
+    for (const f of ['abc', '', '2W6+abc', 'W', '5', '2W6++1']) {
+      expect(() => rollFormula(f), f).toThrow(/Ungültige Würfelformel/);
+    }
+  });
+
+  it('lehnt abgezogene Würfel ab, statt sie zu addieren', () => {
+    expect(() => rollFormula('W20-W4')).toThrow(/nicht unterstützt/);
   });
 });

@@ -61,11 +61,6 @@ export default function DiceTab() {
     if (!clean) return;
     try {
       const result = parseAndRollFormula(clean);
-      if (result.results.length === 0) {
-        setFormulaError(t('diceFormulaInvalid'));
-        setFormulaResult(null);
-        return;
-      }
       setFormulaError('');
       setFormulaResult({ ...result, rolledAt: Date.now() });
       window?.electron?.ipc?.invoke('diceLog:append', {
@@ -77,7 +72,7 @@ export default function DiceTab() {
     } catch (err) {
       // Fehler sichtbar machen statt stumm zu schlucken: der Nutzer sah
       // sonst bei einer ungültigen Formel einfach gar keine Reaktion.
-      setFormulaError(err instanceof Error ? err.message : String(err));
+      setFormulaError(err?.code === 'UNGUELTIG' ? t('diceFormulaInvalid') : String(err?.message ?? err));
       setFormulaResult(null);
     }
   }, [formulaInput, reloadLog, t]);

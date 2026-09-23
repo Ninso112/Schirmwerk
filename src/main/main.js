@@ -29,6 +29,7 @@ import {
   clearDiceLog,
   listChangelog,
   undoChangelogEntry,
+  redoChangelogEntry,
   getMeta,
   setMeta,
   listChatMessages,
@@ -555,6 +556,13 @@ function registerIpcHandlers() {
   ipcMain.handle('changelog:undo', (_e, id) => {
     try {
       return undoChangelogEntry(id);
+    } catch (e) {
+      return { ok: false, message: e.message };
+    }
+  });
+  ipcMain.handle('changelog:redo', (_e, id) => {
+    try {
+      return redoChangelogEntry(id);
     } catch (e) {
       return { ok: false, message: e.message };
     }

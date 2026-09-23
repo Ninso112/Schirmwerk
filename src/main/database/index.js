@@ -64,4 +64,4 @@ export {
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';
 export { globalSearch } from './search.js';
 export { buildContext } from './context.js';
-export { listChangelog, undoChangelogEntry, getTableForEntity } from './changelog.js';
+export { listChangelog, undoChangelogEntry, redoChangelogEntry, getTableForEntity } from './changelog.js';

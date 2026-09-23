@@ -32,6 +32,24 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - Ein fehlender Charaktername meldete sich per blockierendem `alert()`
   statt als Hinweis.
 
+- **Nach einem Kampagnenwechsel zeigte der offene Tab die alte Kampagne
+  weiter** — ebenso nach dem Zurückspielen eines Backups. Ein offener
+  Editor schrieb dann per Auto-Save einen Datensatz der alten Kampagne
+  unter derselben ID in die neue. Der Tab wird jetzt bei jedem
+  Datenbankwechsel neu aufgebaut.
+- **Strg+Z ging nur einen Schritt zurück.** Jedes weitere Strg+Z nahm
+  wieder den neuesten Eintrag, der schon zurückgenommen war. Redo
+  (Strg+Shift+Z) rief nur noch einmal Undo auf und tat damit nichts. Neu
+  ist `changelog:redo`, das den Nachher-Zustand wieder anwendet; die
+  Redo-Kette endet, sobald zwischendurch etwas Neues geändert wurde.
+- **`rollFormula` wertete nur den letzten Modifikator aus** („3W6+5-2"
+  ergab −2) und lieferte für Unsinn stillschweigend 0 — das KI-Werkzeug
+  `roll_dice` meldete dann „= 0". Ungültige Formeln werden jetzt
+  abgelehnt, ebenso abgezogene Würfel („W20-W4"), die bisher addiert
+  wurden.
+- Beim Kampfende werden nur noch geänderte LP zurückgeschrieben, statt
+  für jeden Teilnehmer einen Changelog-Eintrag anzulegen.
+
 ### Aufgeräumt (zehnter Durchgang, Editoren)
 - Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
   `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,

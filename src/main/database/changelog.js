@@ -117,3 +117,50 @@ export function undoChangelogEntry(id) {
 
   return { ok: false, message: `Unbekannte Aktion: ${entry.action}` };
 }
+
+/**
+ * Stellt einen rückgängig gemachten Eintrag wieder her — das Gegenstück zu
+ * undoChangelogEntry. Vorher rief die Oberfläche für Redo einfach noch
+ * einmal Undo auf, was nichts änderte.
+ * @param {number} id
+ * @returns {{ok: boolean, message?: string}}
+ */
+export function redoChangelogEntry(id) {
+  const database = getDb();
+  const entry = database.prepare(`SELECT * FROM changelog WHERE id = ?`).get(id);
+  if (!entry) return { ok: false, message: 'Changelog-Eintrag nicht gefunden.' };
+  const table = getTableForEntity(entry.entity_type);
+  if (!table || entry.entity_id == null) {
+    return { ok: false, message: `Redo für Typ "${entry.entity_type}" wird nicht unterstützt.` };
+  }
+
+  if (entry.action === 'delete') {
+    database.prepare(`DELETE FROM ${table} WHERE id = ?`).run(entry.entity_id);
+    return { ok: true };
+  }
+
+  let newVal;
+  try { newVal = JSON.parse(entry.new_value); } catch { newVal = null; }
+  if (!newVal || typeof newVal !== 'object' || Array.isArray(newVal)) {
+    return { ok: false, message: 'Kein verwertbarer Nachher-Zustand gespeichert.' };
+  }
+  const columns = getColumns(database, table);
+  const cols = Object.keys(newVal).filter((c) => columns.has(c) && c !== 'id');
+  if (cols.length === 0) return { ok: false, message: 'Nachher-Zustand enthält keine bekannten Spalten.' };
+  const werte = cols.map((c) => toBindable(newVal[c]));
+
+  if (entry.action === 'update') {
+    database
+      .prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+      .run(...werte, entry.entity_id);
+    return { ok: true };
+  }
+  if (entry.action === 'create') {
+    // Unter der alten ID wieder anlegen: spätere Einträge verweisen darauf.
+    database
+      .prepare(`INSERT OR REPLACE INTO ${table} (id, ${cols.join(', ')}) VALUES (?, ${cols.map(() => '?').join(', ')})`)
+      .run(entry.entity_id, ...werte);
+    return { ok: true };
+  }
+  return { ok: false, message: `Unbekannte Aktion: ${entry.action}` };
+}

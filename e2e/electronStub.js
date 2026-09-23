@@ -164,10 +164,15 @@ export function installElectronStub() {
   window.__schirmwerkReihenfolgen = [];
   // Übrige Schreibzugriffe (create/update/delete): [kanal, nutzlast].
   window.__schirmwerkSchreibvorgaenge = [];
+  // Undo/Redo über die Tastatur: [kanal, changelog-id].
+  window.__schirmwerkVerlauf = [];
+  // Wie oft welcher Kanal gelesen wurde.
+  window.__schirmwerkAbfragen = {};
 
   window.electron = {
     ipc: {
       invoke: (kanal, arg) => {
+        window.__schirmwerkAbfragen[kanal] = (window.__schirmwerkAbfragen[kanal] || 0) + 1;
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
         if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
         if (kanal === 'portrait:getMany') {
@@ -202,6 +207,10 @@ export function installElectronStub() {
         if (kanal === 'npcs:create') {
           window.__schirmwerkAngelegt.push(arg);
           return Promise.resolve(1000 + window.__schirmwerkAngelegt.length);
+        }
+        if (kanal === 'changelog:undo' || kanal === 'changelog:redo') {
+          window.__schirmwerkVerlauf.push([kanal, arg]);
+          return Promise.resolve({ ok: true });
         }
         if (/:(create|update|delete)$/.test(kanal)) {
           window.__schirmwerkSchreibvorgaenge.push([kanal, arg]);

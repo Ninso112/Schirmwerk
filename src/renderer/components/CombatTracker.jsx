@@ -267,12 +267,13 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const endCombat = useCallback(async () => {
     // LP-Änderungen aus dem Kampf zurück in die Datenbank schreiben
     if (ipc?.invoke) {
+      // Nur geänderte LP: jeder Schreibvorgang ist ein Changelog-Eintrag,
+      // und unveränderte Teilnehmer füllten das Undo-Protokoll mit Rauschen.
       for (const p of participants) {
-        if (p.isPlayer) {
-          await ipc.invoke('characters:update', { id: p.id, data: { hp_current: p.hp_current } }).catch(() => {});
-        } else {
-          await ipc.invoke('npcs:update', { id: p.id, data: { hp_current: p.hp_current } }).catch(() => {});
-        }
+        const quelle = (p.isPlayer ? characters : npcs).find((e) => e.id === p.id);
+        if (quelle && quelle.hp_current === p.hp_current) continue;
+        const kanal = p.isPlayer ? 'characters:update' : 'npcs:update';
+        await ipc.invoke(kanal, { id: p.id, data: { hp_current: p.hp_current } }).catch(() => {});
       }
       await ipc.invoke('combat:clear').catch(() => {});
     }
@@ -282,7 +283,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     setCombatLog([]);
     setCurrentTurnIndex(0);
     onClose?.();
-  }, [participants, ipc, onClose]);
+  }, [participants, characters, npcs, ipc, onClose]);
 
   if (!open) return null;
 

@@ -77,6 +77,14 @@ export default function App() {
   const [combatOpen, setCombatOpen] = useState(false);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [activeCampaign, setActiveCampaign] = useState('default');
+  // Zählt jeden Datenbankwechsel, auch auf dieselbe Kampagne (nach einer
+  // Backup-Wiederherstellung). Dient als key des Tabs, damit der seine
+  // Daten neu lädt.
+  const [datenStand, setDatenStand] = useState(0);
+  // Zurückgenommene Changelog-IDs (neueste zuletzt) und der neueste
+  // Eintrag zum Zeitpunkt des letzten Rückgängigmachens — siehe handleUndo.
+  const undoStackRef = useRef([]);
+  const neuesterEintragRef = useRef(null);
   const [themeSetting, setThemeSetting] = useState('system');
   const [palette, setPalette] = useState('standard');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -171,7 +179,12 @@ export default function App() {
       // ZWEITE Argument — nimmt man das erste, landet das Event-Objekt im
       // State und React wirft beim Rendern "Objects are not valid as a
       // React child".
-      api.on('campaign:switched', (_event, name) => setActiveCampaign(String(name || 'default'))),
+      api.on('campaign:switched', (_event, name) => {
+        setActiveCampaign(String(name || 'default'));
+        setDatenStand((n) => n + 1);
+        // Changelog-IDs gelten nur in ihrer Datenbank.
+        undoStackRef.current = [];
+      }),
       // Das Fenster kann auch über seinen eigenen Schliessknopf verschwinden,
       // der Knopf hier muss das mitbekommen.
       api.on('player:state', (_event, offen) => setPlayerOpen(Boolean(offen))),
@@ -183,12 +196,6 @@ export default function App() {
   // Ctrl+Z für Undo (letzter Changelog-Eintrag), Ctrl+Shift+Z für Redo.
   // Hotkeys sind in den Settings konfigurierbar.
   const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
-
-  // Undo/Redo-Stacks: speichern die IDs der rückgängig gemachten
-  // Changelog-Einträge. Redo-Stack wird bei jeder normalen Mutation
-  // invalidiert (außerhalb dieses Handlers).
-  const undoStackRef = useRef([]);
-  const redoStackRef = useRef([]);
 
   // Eine Abfrage für alles, was aus den Einstellungen gebraucht wird.
   // Vorher holten zwei getrennte Effekte dasselbe Objekt — einer Palette
@@ -207,61 +214,43 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
-  const performUndo = useCallback(async (entryId) => {
-    const api = window?.electron?.ipc;
-    if (!api?.invoke) return false;
-    try {
-      const result = await api.invoke('changelog:undo', entryId);
-      if (result?.ok) {
-        window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
-        return true;
-      }
-      return false;
-    } catch (err) {
-      swallowError(err, 'performUndo');
-      return false;
-    }
+  // Strg+Z / Strg+Shift+Z. Rückgängig machen schreibt keinen eigenen
+  // Changelog-Eintrag — deshalb merkt sich die Oberfläche, welche Einträge
+  // sie schon zurückgenommen hat. Vorher nahm jedes Strg+Z wieder den
+  // neuesten Eintrag (ab dem zweiten Mal wirkungslos), und Redo rief nur
+  // noch einmal Undo auf.
+  const aendereVerlauf = useCallback(async (kanal, id) => {
+    const result = await window.electron.ipc.invoke(kanal, id);
+    if (result?.ok) window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
+    return Boolean(result?.ok);
   }, []);
 
   const handleUndo = useCallback(async () => {
-    const api = window?.electron?.ipc;
-    if (!api?.invoke) return;
     try {
-      const entries = await api.invoke('changelog:getAll');
-      if (Array.isArray(entries) && entries.length > 0) {
-        const ok = await performUndo(entries[0].id);
-        if (ok) {
-          undoStackRef.current.push(entries[0].id);
-        }
+      const entries = await window?.electron?.ipc?.invoke('changelog:getAll');
+      if (!Array.isArray(entries)) return;
+      const ziel = entries.find((e) => !undoStackRef.current.includes(e.id));
+      if (ziel && await aendereVerlauf('changelog:undo', ziel.id)) {
+        undoStackRef.current.push(ziel.id);
+        neuesterEintragRef.current = entries[0].id;
       }
     } catch (err) { swallowError(err, 'handleUndo'); }
-  }, [performUndo]);
+  }, [aendereVerlauf]);
 
   const handleRedo = useCallback(async () => {
-    const api = window?.electron?.ipc;
-    if (!api?.invoke) return;
-    const lastUndoneId = undoStackRef.current.pop();
-    if (!lastUndoneId) return;
+    const id = undoStackRef.current.at(-1);
+    if (id == null) return;
     try {
-      // Undo-Eintrag erneut ausführen: wir machen den letzten User-State
-      // wieder zum aktuellen. Da der Undo den old_value wiederherstellt
-      // hat, müssten wir den originalen new_value wieder einsetzen.
-      // Praktisch: Re-Apply des gleichen Undo-Pfads mit umgekehrten Daten.
-      // Vereinfachung: Wir löschen den Eintrag aus dem Changelog nicht,
-      // sondern fuehren den Undo erneut aus. In der Praxis bedeutet das
-      // für die meisten Faelle: zweimal Undo = einmal hin, einmal her.
-      // Hier rufen wir performUndo einfach erneut mit derselben ID auf -
-      // das stellt den Zustand VOR dem ersten Undo wieder her, weil
-      // der Undo-Mechanismus old_value -> current_value macht.
-      const ok = await performUndo(lastUndoneId);
-      if (ok) {
-        redoStackRef.current.push(lastUndoneId);
-      } else {
-        // Rollback
-        undoStackRef.current.push(lastUndoneId);
+      // Seit dem Rückgängigmachen etwas Neues geändert? Dann wäre Redo ein
+      // Sprung über fremde Änderungen hinweg — die Kette ist zu Ende.
+      const entries = await window.electron.ipc.invoke('changelog:getAll');
+      if (entries?.[0]?.id !== neuesterEintragRef.current) {
+        undoStackRef.current = [];
+        return;
       }
-    } catch { /* swallow */ }
-  }, [performUndo]);
+      if (await aendereVerlauf('changelog:redo', id)) undoStackRef.current.pop();
+    } catch (err) { swallowError(err, 'handleRedo'); }
+  }, [aendereVerlauf]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -395,7 +384,10 @@ export default function App() {
         <TabBarWrapper tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
 
         <div className="app-main">
-          <main className="app-main-content">{renderActiveTab(activeTab)}</main>
+          {/* key: Nach einem Kampagnenwechsel zeigte der offene Tab sonst die
+              alte Kampagne weiter — und ein offener Editor schrieb per
+              Auto-Save einen alten Datensatz unter derselben ID in die neue. */}
+          <main className="app-main-content" key={datenStand}>{renderActiveTab(activeTab)}</main>
 
           <div
             className={`app-main-chat ${chatCollapsed ? 'is-collapsed' : ''}`}

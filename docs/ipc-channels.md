@@ -88,6 +88,7 @@ nach Namen.
 | `context:build`     | R → M    | —            | `Context`      |
 | `changelog:getAll`  | R → M    | —            | `ChangelogEntry[]` (letzte 200) |
 | `changelog:undo`    | R → M    | `id`         | `{ ok, message? }` |
+| `changelog:redo`    | R → M    | `id`         | `{ ok, message? }` |
 
 ## KI-Chat
 
