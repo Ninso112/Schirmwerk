@@ -2,8 +2,9 @@
 // Enthält Szenen-Baum (Akt/Kapitel), Plot-Hooks, Timeline-Ansicht
 // und den vollständigen Szenen-Editor.
 
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
+import EditorKopf from './EditorKopf.jsx';
 import { SCENE_STATUSES as STATUSES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -32,14 +33,8 @@ export default function ScenesView({
   tree,
   view,
   setView,
-  editData,
-  setEditData,
-  selectedSceneId,
-  setSelectedSceneId,
-  saving,
+  bearbeitung,
   onNewScene,
-  onSaveScene,
-  onDeleteScene,
   onNewHook,
   onResolveHook,
   onDeleteHook,
@@ -48,9 +43,7 @@ export default function ScenesView({
   onReorderHook,
 }) {
   const t = useT();
-  // Lokaler Edit-State, der mit editData synchronisiert wird
-  const [local, setLocal] = useState(editData);
-  useEffect(() => { setLocal(editData); }, [editData]);
+  const { edit: local, aendern: update, auswahlId: selectedSceneId, waehle: setSelectedSceneId } = bearbeitung;
 
   // Status-Filter: Set erlaubt Mehrfachauswahl. Leeres Set = Alle.
   const [statusFilters, setStatusFilters] = useState(() => new Set());
@@ -65,13 +58,6 @@ export default function ScenesView({
   }, []);
 
   const clearStatusFilters = useCallback(() => setStatusFilters(new Set()), []);
-
-  const update = useCallback((patch) => {
-    setLocal((d) => ({ ...(d || {}), ...patch }));
-    setEditData((d) => ({ ...(d || {}), ...patch }));
-  }, [setEditData]);
-
-  const handleSave = useCallback(() => { if (local) onSaveScene(local); }, [local, onSaveScene]);
 
   // Tree nach Status filtern (leeres Set = alle anzeigen)
   const filteredTree = useMemo(() => {
@@ -244,23 +230,7 @@ export default function ScenesView({
           </div>
         ) : local ? (
           <div className="story-editor">
-            <div className="story-editor-header">
-              <h2 className="story-section-title">{local.id ? 'Szene bearbeiten' : 'Neue Szene'}</h2>
-              {local.id && (
-                <span className="log-autosave-status" aria-live="polite">
-                  {saving ? 'Speichere…' : 'Auto-Save aktiv'}
-                </span>
-              )}
-              <div className="story-editor-actions">
-                {local.id && (
-                  <button type="button" className="story-btn story-btn--danger" onClick={onDeleteScene}>{t('delete')}</button>
-                )}
-                <button type="button" className="story-btn" onClick={() => { setSelectedSceneId(null); }}>{t('cancel')}</button>
-                <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={saving}>
-                  {saving ? t('saving') : t('save')}
-                </button>
-              </div>
-            </div>
+            <EditorKopf bearbeitung={bearbeitung} titelNeu="Neue Szene" titelBearbeiten="Szene bearbeiten" />
 
             <div className="story-editor-form">
               <div className="story-field">

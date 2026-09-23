@@ -2,7 +2,7 @@
 // Liste nach Ordnern + Suche, vollständiger Notiz-Editor mit
 // Markdown-Vorschau und Auto-Save-Status.
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
@@ -14,33 +14,17 @@ export default function NotesView({
   setActiveFolder,
   noteSearch,
   setNoteSearch,
-  noteEdit,
-  setNoteEdit,
+  bearbeitung,
   notePreview,
   setNotePreview,
-  selectedNoteId,
-  setSelectedNoteId,
   onNewNote,
-  onSaveNote,
-  onDeleteNote,
   onNewFolder,
-  savingNote,
 }) {
   const t = useT();
-  // Lokaler Edit-State, der bei jedem noteEdit-Reset synchronisiert wird
-  const [local, setLocal] = useState(noteEdit);
-  useEffect(() => {
-    setLocal(noteEdit);
-  }, [noteEdit]);
-
-  const update = useCallback((patch) => {
-    setLocal((d) => ({ ...(d || {}), ...patch }));
-    setNoteEdit((d) => ({ ...(d || {}), ...patch }));
-  }, [setNoteEdit]);
-
-  const handleSave = useCallback(() => {
-    if (local) onSaveNote(local);
-  }, [local, onSaveNote]);
+  const {
+    edit: local, aendern: update, auswahlId: selectedNoteId, waehle: setSelectedNoteId,
+    saving: savingNote, speichern: handleSave, loeschen: onDeleteNote,
+  } = bearbeitung;
 
   return (
     <div className="log-body">

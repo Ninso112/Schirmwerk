@@ -1,34 +1,14 @@
 // Fraktionen-Sub-View in StoryTab.
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React from 'react';
 import { useT } from '../hooks/useT.js';
+import EditorKopf from './EditorKopf.jsx';
 import { FACTION_ALIGNMENTS as ALIGNMENTS } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
-export default function FactionsView({
-  factions,
-  npcs,
-  selectedFactionId,
-  factionEdit,
-  setFactionEdit,
-  savingFaction,
-  onSelectFaction,
-  onNewFaction,
-  onSaveFaction,
-  onDeleteFaction,
-  onToggleFactionNpc,
-  onReorderFaction,
-}) {
+export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction, onToggleFactionNpc, onReorderFaction }) {
   const t = useT();
-  const [local, setLocal] = useState(factionEdit);
-  useEffect(() => { setLocal(factionEdit); }, [factionEdit]);
-
-  const update = useCallback((patch) => {
-    setLocal((d) => ({ ...(d || {}), ...patch }));
-    setFactionEdit((d) => ({ ...(d || {}), ...patch }));
-  }, [setFactionEdit]);
-
-  const handleSave = useCallback(() => { if (local) onSaveFaction(local); }, [local, onSaveFaction]);
+  const { edit: local, aendern: update, auswahlId: selectedFactionId, waehle: onSelectFaction } = bearbeitung;
 
   return (
     <div className="story-body">
@@ -67,21 +47,7 @@ export default function FactionsView({
       <main className="story-main">
         {local ? (
           <div className="story-editor">
-            <div className="story-editor-header">
-              <h2 className="story-section-title">{local.id ? 'Fraktion bearbeiten' : 'Neue Fraktion'}</h2>
-              {local.id && (
-                <span className="log-autosave-status" aria-live="polite">
-                  {savingFaction ? 'Speichere…' : 'Auto-Save aktiv'}
-                </span>
-              )}
-              <div className="story-editor-actions">
-                {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteFaction}>{t('delete')}</button>}
-                <button type="button" className="story-btn" onClick={() => { onSelectFaction(null); }}>{t('cancel')}</button>
-                <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={savingFaction}>
-                  {savingFaction ? t('saving') : t('save')}
-                </button>
-              </div>
-            </div>
+            <EditorKopf bearbeitung={bearbeitung} titelNeu="Neue Fraktion" titelBearbeiten="Fraktion bearbeiten" />
             <div className="story-editor-form">
               <div className="story-field">
                 <label className="story-label">{t('factionName')}</label>

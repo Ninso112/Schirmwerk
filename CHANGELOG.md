@@ -4,6 +4,35 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (zehnter Durchgang, Editoren)
+- **Änderungen an einer Sitzung gingen beim Speichern verloren.**
+  `SessionsView` änderte nur seine lokale Kopie, `LogTab` speicherte den
+  unveränderten Stand.
+- **Eine Sitzung aus dem Protokoll-Entwurf liess sich nie speichern.** Der
+  Entwurf trug das Anzeigefeld `ausProtokoll` mit, `sessions:create`
+  scheiterte an der unbekannten Spalte.
+- **„Abbrechen" schloss den Quest-Editor nicht.**
+- **Jedes manuelle Speichern schrieb ein zweites Mal** (Szenen, Quests,
+  Fraktionen): das Speichern aktualisierte die Liste, die Liste setzte den
+  Editor neu, und der Auto-Save schrieb 1,5 s später dasselbe noch einmal —
+  samt zweitem Changelog-Eintrag. Der Auto-Save schreibt jetzt nur, wenn
+  der Editor tatsächlich vom gespeicherten Stand abweicht.
+- **Nach einem Auto-Save zeigte die Liste den alten Titel**, bis man
+  manuell speicherte.
+- **Der Reiter „Vorbereitung" zeigte zusätzlich die Notizen-Ansicht.**
+- **Der Recap fasste die fünf ältesten statt der fünf letzten Sitzungen
+  zusammen** (`slice(-5)` auf einer Liste, die neueste zuerst liefert).
+
+### Aufgeräumt (zehnter Durchgang, Editoren)
+- Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
+  `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,
+  Auto-Save, Löschen). Vorher hatte jeder Tab das Gerüst von Hand und
+  jede View eine zweite, lokale Kopie des Bearbeitungsstands — die Quelle
+  der Fehler oben. Der Editor-Kopf der drei Story-Views ist die Komponente
+  `EditorKopf`. Zusammen rund 480 Zeilen weniger.
+- Sitzungen haben weiterhin keinen Auto-Save; sie werden per Knopf
+  abgeschlossen.
+
 ### Neu (zehnter Durchgang)
 - **Die Reihenfolge von Quests, Fraktionen und Plot-Hooks wird gespeichert.**
   Drag-and-Drop war dort bisher reine Anzeige — nach dem Neuladen war die

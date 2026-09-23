@@ -1,32 +1,14 @@
 // Quests-Sub-View in StoryTab.
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React from 'react';
 import { useT } from '../hooks/useT.js';
+import EditorKopf from './EditorKopf.jsx';
 import { QUEST_STATUSES, QUEST_PRIORITIES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
-export default function QuestsView({
-  quests,
-  selectedQuestId,
-  questEdit,
-  setQuestEdit,
-  savingQuest,
-  onSelectQuest,
-  onNewQuest,
-  onSaveQuest,
-  onDeleteQuest,
-  onReorderQuest,
-}) {
+export default function QuestsView({ quests, bearbeitung, onNewQuest, onReorderQuest }) {
   const t = useT();
-  const [local, setLocal] = useState(questEdit);
-  useEffect(() => { setLocal(questEdit); }, [questEdit]);
-
-  const update = useCallback((patch) => {
-    setLocal((d) => ({ ...(d || {}), ...patch }));
-    setQuestEdit((d) => ({ ...(d || {}), ...patch }));
-  }, [setQuestEdit]);
-
-  const handleSave = useCallback(() => { if (local) onSaveQuest(local); }, [local, onSaveQuest]);
+  const { edit: local, aendern: update, auswahlId: selectedQuestId, waehle: onSelectQuest } = bearbeitung;
 
   return (
     <div className="story-body">
@@ -67,21 +49,7 @@ export default function QuestsView({
       <main className="story-main">
         {local ? (
           <div className="story-editor">
-            <div className="story-editor-header">
-              <h2 className="story-section-title">{local.id ? 'Quest bearbeiten' : 'Neue Quest'}</h2>
-              {local.id && (
-                <span className="log-autosave-status" aria-live="polite">
-                  {savingQuest ? 'Speichere…' : 'Auto-Save aktiv'}
-                </span>
-              )}
-              <div className="story-editor-actions">
-                {local.id && <button type="button" className="story-btn story-btn--danger" onClick={onDeleteQuest}>{t('delete')}</button>}
-                <button type="button" className="story-btn" onClick={() => onSelectQuest(null)}>{t('cancel')}</button>
-                <button type="button" className="story-btn story-btn--primary" onClick={handleSave} disabled={savingQuest}>
-                  {savingQuest ? t('saving') : t('save')}
-                </button>
-              </div>
-            </div>
+            <EditorKopf bearbeitung={bearbeitung} titelNeu="Neue Quest" titelBearbeiten="Quest bearbeiten" />
             <div className="story-editor-form">
               <div className="story-field">
                 <label className="story-label">{t('questTitle')}</label>

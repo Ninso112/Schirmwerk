@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
-import { useAutoSave } from '../hooks/useAutoSave.js';
+import { promptDialog } from './ConfirmDialog.jsx';
+import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import { useT } from '../hooks/useT.js';
 import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
@@ -38,20 +38,22 @@ export default function StoryTab() {
   const [plotHooks, setPlotHooks] = useState([]);
   const [npcs, setNpcs] = useState([]);
   const [locations, setLocations] = useState([]);
-  const [selectedSceneId, setSelectedSceneId] = useState(null);
   const [view, setView] = useState('tree');
-  const [editData, setEditData] = useState(null);
-  const [saving, setSaving] = useState(false);
-
   const [quests, setQuests] = useState([]);
-  const [selectedQuestId, setSelectedQuestId] = useState(null);
-  const [questEdit, setQuestEdit] = useState(null);
-  const [savingQuest, setSavingQuest] = useState(false);
-
   const [factions, setFactions] = useState([]);
-  const [selectedFactionId, setSelectedFactionId] = useState(null);
-  const [factionEdit, setFactionEdit] = useState(null);
-  const [savingFaction, setSavingFaction] = useState(false);
+
+  const szene = useEintragBearbeiten({
+    domaene: 'story', liste: scenes, setListe: setScenes, aktiv: activeSubTab === 'szenen',
+    loeschDialog: { title: t('dialogDeleteScene'), message: t('dialogDeleteSceneMsg'), confirmLabel: t('delete') },
+  });
+  const quest = useEintragBearbeiten({
+    domaene: 'quests', liste: quests, setListe: setQuests, aktiv: activeSubTab === 'quests',
+    loeschDialog: { title: t('dialogDeleteQuest'), message: t('dialogDeleteQuestMsg'), confirmLabel: t('delete') },
+  });
+  const fraktion = useEintragBearbeiten({
+    domaene: 'factions', liste: factions, setListe: setFactions, aktiv: activeSubTab === 'fraktionen',
+    loeschDialog: { title: t('dialogDeleteFaction'), message: t('dialogDeleteFactionMsg'), confirmLabel: t('delete') },
+  });
 
   const ipc = window?.electron?.ipc;
 
@@ -77,36 +79,8 @@ export default function StoryTab() {
     }
   }, [ipc]);
 
-  // Optimistisches Update: State direkt anpassen statt Reload nach
-  // einer Mutation. Spart 6 IPC-Roundtrips pro Klick.
-  const updateSceneLocal = useCallback((id, patch) => {
-    setScenes((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-  }, []);
-  const updateQuestLocal = useCallback((id, patch) => {
-    setQuests((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
-  }, []);
-  const updateFactionLocal = useCallback((id, patch) => {
-    setFactions((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  }, []);
-  const appendSceneLocal = useCallback((scene) => {
-    setScenes((prev) => [...prev, scene]);
-  }, []);
-  const removeSceneLocal = useCallback((id) => {
-    setScenes((prev) => prev.filter((s) => s.id !== id));
-  }, []);
-  const appendQuestLocal = useCallback((quest) => {
-    setQuests((prev) => [...prev, quest]);
-  }, []);
-  const removeQuestLocal = useCallback((id) => {
-    setQuests((prev) => prev.filter((q) => q.id !== id));
-  }, []);
-  const appendFactionLocal = useCallback((faction) => {
-    setFactions((prev) => [...prev, faction]);
-  }, []);
-  const removeFactionLocal = useCallback((id) => {
-    setFactions((prev) => prev.filter((f) => f.id !== id));
-  }, []);
-
+  // loadData setzt State erst nach await — kein kaskadierendes Rendern.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadData(); }, [loadData]);
 
   // Auf Undo-Event reagieren: Daten neu laden
@@ -115,27 +89,6 @@ export default function StoryTab() {
     window.addEventListener('schirmwerk:undo', handler);
     return () => window.removeEventListener('schirmwerk:undo', handler);
   }, [loadData]);
-
-  const selectedScene = scenes.find(s => s.id === selectedSceneId) || null;
-
-  useEffect(() => {
-    if (selectedScene) {
-      setEditData({ ...selectedScene });
-    } else if (selectedSceneId === null && editData?.id) {
-      setEditData(null);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSceneId, scenes]);
-
-  useEffect(() => {
-    const q = quests.find(q => q.id === selectedQuestId);
-    if (q) setQuestEdit({ ...q });
-  }, [selectedQuestId, quests]);
-
-  useEffect(() => {
-    const f = factions.find(f => f.id === selectedFactionId);
-    if (f) setFactionEdit({ ...f });
-  }, [selectedFactionId, factions]);
 
   // Group scenes by act → chapter
   const tree = {};
@@ -147,53 +100,10 @@ export default function StoryTab() {
     tree[act][chapter].push(scene);
   }
 
-  // Scene handlers
-  const handleSaveScene = async () => {
-    if (!editData || !ipc?.invoke) return;
-    setSaving(true);
-    try {
-      if (editData.id) {
-        await ipc.invoke('story:update', { id: editData.id, data: editData });
-        updateSceneLocal(editData.id, editData);
-      } else {
-        const newId = await ipc.invoke('story:create', editData);
-        appendSceneLocal({ ...editData, id: newId });
-        setSelectedSceneId(newId);
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Auto-Save für existierende Szenen
-  useAutoSave(editData, async (value) => {
-    if (!value || !value.id || !ipc?.invoke) return;
-    setSaving(true);
-    try {
-      await ipc.invoke('story:update', { id: value.id, data: value });
-    } finally {
-      setSaving(false);
-    }
-  }, { delay: 1500, enabled: activeSubTab === 'szenen' });
-
   const handleNewScene = () => {
-    setSelectedSceneId(null);
-    setEditData({ title: '', description: '', act: 1, chapter: 1, sort_order: 0, status: 'Geplant', dm_notes: '', linked_npc_ids: [], linked_location_id: null });
-  };
-
-  const handleDeleteScene = async () => {
-    if (!selectedSceneId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteScene'),
-      message: t('dialogDeleteSceneMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('story:delete', selectedSceneId);
-    removeSceneLocal(selectedSceneId);
-    setSelectedSceneId(null);
-    setEditData(null);
+    // Ans Ende der Timeline, wie createScene es in der Datenbank tut.
+    const sortOrder = Math.max(0, ...scenes.map((sc) => sc.sort_order || 0)) + 1;
+    szene.neu({ title: '', description: '', act: 1, chapter: 1, sort_order: sortOrder, status: 'Geplant', dm_notes: '', linked_npc_ids: [], linked_location_id: null });
   };
 
   const handleResolveHook = async (hookId) => {
@@ -249,116 +159,10 @@ export default function StoryTab() {
   const questCount = quests.filter(q => q.status === 'Aktiv').length;
   const factionCount = factions.length;
 
-  const toggleNpc = (npcId) => {
-    if (!editData) return;
-    const ids = Array.isArray(editData.linked_npc_ids) ? editData.linked_npc_ids : [];
-    const newIds = ids.includes(npcId) ? ids.filter(id => id !== npcId) : [...ids, npcId];
-    setEditData(d => ({ ...d, linked_npc_ids: newIds }));
-  };
-
-  // Quest handlers
-  const handleNewQuest = () => {
-    setSelectedQuestId(null);
-    setQuestEdit({ title: '', description: '', status: 'Aktiv', reward: '', priority: 'Normal' });
-  };
-
-  const handleSaveQuest = async () => {
-    if (!questEdit || !ipc?.invoke) return;
-    setSavingQuest(true);
-    try {
-      if (questEdit.id) {
-        await ipc.invoke('quests:update', { id: questEdit.id, data: questEdit });
-        updateQuestLocal(questEdit.id, questEdit);
-      } else {
-        const newId = await ipc.invoke('quests:create', questEdit);
-        appendQuestLocal({ ...questEdit, id: newId });
-        setSelectedQuestId(newId);
-      }
-    } finally {
-      setSavingQuest(false);
-    }
-  };
-
-  // Auto-Save für existierende Quests
-  useAutoSave(questEdit, async (value) => {
-    if (!value || !value.id || !ipc?.invoke) return;
-    setSavingQuest(true);
-    try {
-      await ipc.invoke('quests:update', { id: value.id, data: value });
-    } finally {
-      setSavingQuest(false);
-    }
-  }, { delay: 1500, enabled: activeSubTab === 'quests' });
-
-  const handleDeleteQuest = async () => {
-    if (!selectedQuestId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteQuest'),
-      message: t('dialogDeleteQuestMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('quests:delete', selectedQuestId);
-    removeQuestLocal(selectedQuestId);
-    setSelectedQuestId(null);
-    setQuestEdit(null);
-  };
-
-  // Faction handlers
-  const handleNewFaction = () => {
-    setSelectedFactionId(null);
-    setFactionEdit({ name: '', description: '', alignment: 'Unbekannt', goals: '', secrets: '', related_npc_ids: [] });
-  };
-
-  const handleSaveFaction = async () => {
-    if (!factionEdit || !ipc?.invoke) return;
-    setSavingFaction(true);
-    try {
-      if (factionEdit.id) {
-        await ipc.invoke('factions:update', { id: factionEdit.id, data: factionEdit });
-        updateFactionLocal(factionEdit.id, factionEdit);
-      } else {
-        const newId = await ipc.invoke('factions:create', factionEdit);
-        appendFactionLocal({ ...factionEdit, id: newId });
-        setSelectedFactionId(newId);
-      }
-    } finally {
-      setSavingFaction(false);
-    }
-  };
-
-  // Auto-Save für existierende Fraktionen
-  useAutoSave(factionEdit, async (value) => {
-    if (!value || !value.id || !ipc?.invoke) return;
-    setSavingFaction(true);
-    try {
-      await ipc.invoke('factions:update', { id: value.id, data: value });
-    } finally {
-      setSavingFaction(false);
-    }
-  }, { delay: 1500, enabled: activeSubTab === 'fraktionen' });
-
-  const handleDeleteFaction = async () => {
-    if (!selectedFactionId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteFaction'),
-      message: t('dialogDeleteFactionMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('factions:delete', selectedFactionId);
-    removeFactionLocal(selectedFactionId);
-    setSelectedFactionId(null);
-    setFactionEdit(null);
-  };
-
-  const toggleFactionNpc = (npcId) => {
-    if (!factionEdit) return;
-    const ids = Array.isArray(factionEdit.related_npc_ids) ? factionEdit.related_npc_ids : [];
-    const newIds = ids.includes(npcId) ? ids.filter(id => id !== npcId) : [...ids, npcId];
-    setFactionEdit(d => ({ ...d, related_npc_ids: newIds }));
+  // NSC in einer Id-Liste des Bearbeitungsstands an- oder abwählen.
+  const toggleId = (bearbeitung, feld) => (npcId) => {
+    const ids = Array.isArray(bearbeitung.edit?.[feld]) ? bearbeitung.edit[feld] : [];
+    bearbeitung.aendern({ [feld]: ids.includes(npcId) ? ids.filter((id) => id !== npcId) : [...ids, npcId] });
   };
 
   return (
@@ -389,18 +193,12 @@ export default function StoryTab() {
           tree={tree}
           view={view}
           setView={setView}
-          editData={editData}
-          setEditData={setEditData}
-          selectedSceneId={selectedSceneId}
-          setSelectedSceneId={setSelectedSceneId}
-          saving={saving}
+          bearbeitung={szene}
           onNewScene={handleNewScene}
-          onSaveScene={handleSaveScene}
-          onDeleteScene={handleDeleteScene}
           onNewHook={handleNewHook}
           onResolveHook={handleResolveHook}
           onDeleteHook={handleDeleteHook}
-          onToggleNpc={toggleNpc}
+          onToggleNpc={toggleId(szene, 'linked_npc_ids')}
           onReorderScene={handleReorderScene}
           onReorderHook={handleReorderHook}
         />
@@ -409,14 +207,8 @@ export default function StoryTab() {
       {activeSubTab === 'quests' && (
         <QuestsView
           quests={quests}
-          selectedQuestId={selectedQuestId}
-          questEdit={questEdit}
-          setQuestEdit={setQuestEdit}
-          savingQuest={savingQuest}
-          onSelectQuest={setSelectedQuestId}
-          onNewQuest={handleNewQuest}
-          onSaveQuest={handleSaveQuest}
-          onDeleteQuest={handleDeleteQuest}
+          bearbeitung={quest}
+          onNewQuest={() => quest.neu({ title: '', description: '', status: 'Aktiv', reward: '', priority: 'Normal' })}
           onReorderQuest={handleReorderQuest}
         />
       )}
@@ -425,15 +217,9 @@ export default function StoryTab() {
         <FactionsView
           factions={factions}
           npcs={npcs}
-          selectedFactionId={selectedFactionId}
-          factionEdit={factionEdit}
-          setFactionEdit={setFactionEdit}
-          savingFaction={savingFaction}
-          onSelectFaction={setSelectedFactionId}
-          onNewFaction={handleNewFaction}
-          onSaveFaction={handleSaveFaction}
-          onDeleteFaction={handleDeleteFaction}
-          onToggleFactionNpc={toggleFactionNpc}
+          bearbeitung={fraktion}
+          onNewFaction={() => fraktion.neu({ name: '', description: '', alignment: 'Unbekannt', goals: '', secrets: '', related_npc_ids: [] })}
+          onToggleFactionNpc={toggleId(fraktion, 'related_npc_ids')}
           onReorderFaction={handleReorderFaction}
         />
       )}

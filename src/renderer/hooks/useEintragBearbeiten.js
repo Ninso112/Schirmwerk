@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAutoSave } from './useAutoSave.js';
+import { confirmDialog } from '../components/ConfirmDialog.jsx';
+
+const ipc = () => window?.electron?.ipc;
+
+/**
+ * Auswahl, Bearbeitungsstand, Speichern, Auto-Save und Löschen für eine
+ * Liste mit Editor (Szenen, Quests, Fraktionen, Sessions, Notizen).
+ *
+ * Vorher hatte jeder Tab dieses Gerüst von Hand, und jede View hielt eine
+ * zweite, lokale Kopie des Bearbeitungsstands. Das lief auseinander: bei
+ * Sessions wurde der unveränderte Stand gespeichert, bei Quests schloss
+ * "Abbrechen" den Editor nicht, und jedes Speichern schrieb über den
+ * Auto-Save ein zweites Mal.
+ *
+ * @param {{
+ *   domaene: string,                 IPC-Präfix, z.B. 'quests'
+ *   liste: Array<{id: number}>,
+ *   setListe: Function,
+ *   loeschDialog: {title: string, message: string, confirmLabel: string},
+ *   aktiv?: boolean,                 Auto-Save nur im sichtbaren Reiter
+ *   nachSpeichern?: () => void,      z.B. gefilterte Liste neu laden
+ * }} optionen
+ */
+export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, aktiv = true, nachSpeichern }) {
+  const [auswahlId, setAuswahlId] = useState(null);
+  const [edit, setEdit] = useState(null);
+  const [saving, setSaving] = useState(false);
+  // Stand des ausgewählten Eintrags, wie er in der Datenbank liegt. Der
+  // Auto-Save schreibt nur, wenn der Editor davon abweicht.
+  const gespeichert = useRef(null);
+
+  const waehle = useCallback((id) => {
+    const eintrag = id == null ? null : liste.find((e) => e.id === id) ?? null;
+    setAuswahlId(eintrag ? id : null);
+    setEdit(eintrag ? { ...eintrag } : null);
+    gespeichert.current = eintrag ? JSON.stringify(eintrag) : null;
+  }, [liste]);
+
+  /** Neuer, noch nicht gespeicherter Eintrag mit diesen Vorgaben. */
+  const neu = useCallback((vorgabe) => {
+    setAuswahlId(null);
+    setEdit(vorgabe);
+    gespeichert.current = null;
+  }, []);
+
+  const aendern = useCallback((patch) => setEdit((d) => ({ ...(d || {}), ...patch })), []);
+
+  // Liste von aussen neu geladen (Undo, Kampagnenwechsel): den Editor
+  // nachziehen, wenn sich der ausgewählte Eintrag dort geändert hat.
+  useEffect(() => {
+    if (auswahlId == null) return;
+    const eintrag = liste.find((e) => e.id === auswahlId);
+    if (!eintrag) { waehle(null); return; }
+    const json = JSON.stringify(eintrag);
+    if (json !== gespeichert.current) {
+      gespeichert.current = json;
+      setEdit({ ...eintrag });
+    }
+  }, [liste, auswahlId, waehle]);
+
+  const schreibe = useCallback(async (wert) => {
+    await ipc().invoke(`${domaene}:update`, { id: wert.id, data: wert });
+    gespeichert.current = JSON.stringify(wert);
+    setListe((prev) => prev.map((e) => (e.id === wert.id ? wert : e)));
+  }, [domaene, setListe]);
+
+  useAutoSave(edit, async (wert) => {
+    if (!wert?.id || !ipc()?.invoke || JSON.stringify(wert) === gespeichert.current) return;
+    setSaving(true);
+    try { await schreibe(wert); } finally { setSaving(false); }
+  }, { delay: 1500, enabled: aktiv });
+
+  const speichern = useCallback(async () => {
+    if (!edit || !ipc()?.invoke) return;
+    setSaving(true);
+    try {
+      if (edit.id) {
+        await schreibe(edit);
+      } else {
+        const id = await ipc().invoke(`${domaene}:create`, edit);
+        const neuer = { ...edit, id };
+        gespeichert.current = JSON.stringify(neuer);
+        setListe((prev) => [...prev, neuer]);
+        setAuswahlId(id);
+        setEdit(neuer);
+      }
+      nachSpeichern?.();
+    } finally {
+      setSaving(false);
+    }
+  }, [edit, domaene, schreibe, setListe, nachSpeichern]);
+
+  const loeschen = useCallback(async () => {
+    if (auswahlId == null || !ipc()?.invoke) return;
+    if (!(await confirmDialog({ ...loeschDialog, danger: true }))) return;
+    await ipc().invoke(`${domaene}:delete`, auswahlId);
+    setListe((prev) => prev.filter((e) => e.id !== auswahlId));
+    waehle(null);
+  }, [auswahlId, domaene, loeschDialog, setListe, waehle]);
+
+  return { auswahlId, waehle, edit, setEdit, aendern, saving, neu, speichern, loeschen };
+}

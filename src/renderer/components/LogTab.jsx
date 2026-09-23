@@ -2,8 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { entwurfAusChangelog } from '../../shared/sessionRecap.js';
 import { showToast } from '../hooks/useToast.js';
-import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
-import { useAutoSave } from '../hooks/useAutoSave.js';
+import { promptDialog } from './ConfirmDialog.jsx';
+import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import PrepView from './PrepView.jsx';
 import SessionsView from './SessionsView.jsx';
 import NotesView from './NotesView.jsx';
@@ -21,18 +21,12 @@ export default function LogTab() {
   const [prepNotes, setPrepNotes] = useState([]);
 
   const [sessions, setSessions] = useState([]);
-  const [selectedSessionId, setSelectedSessionId] = useState(null);
-  const [sessionEdit, setSessionEdit] = useState(null);
-  const [savingSession, setSavingSession] = useState(false);
   const [generatingRecap, setGeneratingRecap] = useState(false);
 
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState(['Allgemein']);
   const [activeFolder, setActiveFolder] = useState(null);
-  const [selectedNoteId, setSelectedNoteId] = useState(null);
-  const [noteEdit, setNoteEdit] = useState(null);
   const [noteSearch, setNoteSearch] = useState('');
-  const [savingNote, setSavingNote] = useState(false);
   const [notePreview, setNotePreview] = useState(false);
 
   const ipc = window?.electron?.ipc;
@@ -59,6 +53,17 @@ export default function LogTab() {
       setFolders(uniqueFolders.length > 0 ? uniqueFolders : ['Allgemein']);
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc, activeFolder, noteSearch]);
+
+  // Sitzungen ohne Auto-Save: sie werden bewusst per Knopf abgeschlossen.
+  const sitzung = useEintragBearbeiten({
+    domaene: 'sessions', liste: sessions, setListe: setSessions, aktiv: false,
+    loeschDialog: { title: t('dialogDeleteSession'), message: t('dialogDeleteSessionMsg'), confirmLabel: t('delete') },
+  });
+  // Nach dem Speichern neu laden: Ordnerliste und Suchfilter hängen am Server.
+  const notiz = useEintragBearbeiten({
+    domaene: 'notes', liste: notes, setListe: setNotes, aktiv: activeSubTab === 'notes', nachSpeichern: loadNotes,
+    loeschDialog: { title: t('dialogDeleteNote'), message: t('dialogDeleteNoteMsg'), confirmLabel: t('delete') },
+  });
 
   const loadPrepData = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -95,17 +100,6 @@ export default function LogTab() {
     return () => window.removeEventListener('schirmwerk:undo', handler);
   }, [loadSessions, loadNotes, loadPrepData, activeSubTab]);
 
-  const selectedSession = sessions.find(s => s.id === selectedSessionId) || null;
-  const selectedNote = notes.find(n => n.id === selectedNoteId) || null;
-
-  useEffect(() => {
-    if (selectedSession) setSessionEdit({ ...selectedSession });
-  }, [selectedSessionId, sessions, selectedSession]);
-
-  useEffect(() => {
-    if (selectedNote) setNoteEdit({ ...selectedNote });
-  }, [selectedNoteId, notes, selectedNote]);
-
   /**
    * Entwurf aus dem Änderungsprotokoll. Der Changelog weiss ohnehin, was
    * an diesem Abend passiert ist — das musste man bisher nach dem Spielen
@@ -116,24 +110,24 @@ export default function LogTab() {
     if (!api?.invoke) return;
     try {
       const changelog = await api.invoke('changelog:getAll').catch(() => []);
-      const entwurf = entwurfAusChangelog(sessions, changelog);
-      setSelectedSessionId(null);
-      setSessionEdit(entwurf);
+      // ausProtokoll ist nur für die Meldung da — als Spalte gibt es das
+      // nicht, das Speichern des Entwurfs scheiterte daran.
+      const { ausProtokoll, ...entwurf } = entwurfAusChangelog(sessions, changelog);
+      sitzung.neu(entwurf);
       showToast(
-        entwurf.ausProtokoll > 0
-          ? t('sessionDraftFilled', { n: entwurf.ausProtokoll })
+        ausProtokoll > 0
+          ? t('sessionDraftFilled', { n: ausProtokoll })
           : t('sessionDraftEmpty'),
-        entwurf.ausProtokoll > 0 ? 'success' : 'info',
+        ausProtokoll > 0 ? 'success' : 'info',
       );
     } catch (err) {
       showToast(t('errorPrefix', { message: err.message }), 'error');
     }
-  }, [sessions, t]);
+  }, [sessions, t, sitzung]);
 
     const handleNewSession = () => {
     const nextNumber = sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1;
-    setSelectedSessionId(null);
-    setSessionEdit({
+    sitzung.neu({
       session_number: nextNumber,
       date: new Date().toISOString().slice(0, 10),
       players_present: [],
@@ -144,104 +138,30 @@ export default function LogTab() {
     });
   };
 
-  const handleSaveSession = async () => {
-    if (!sessionEdit || !ipc?.invoke) return;
-    setSavingSession(true);
-    try {
-      if (sessionEdit.id) {
-        await ipc.invoke('sessions:update', { id: sessionEdit.id, data: sessionEdit });
-      } else {
-        const newId = await ipc.invoke('sessions:create', sessionEdit);
-        setSelectedSessionId(newId);
-      }
-      await loadSessions();
-    } finally {
-      setSavingSession(false);
-    }
-  };
-
-  const handleDeleteSession = async () => {
-    if (!selectedSessionId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteSession'),
-      message: t('dialogDeleteSessionMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('sessions:delete', selectedSessionId);
-    setSelectedSessionId(null);
-    setSessionEdit(null);
-    await loadSessions();
-  };
-
   const handleGenerateRecap = async (style = 'Neutral') => {
     if (!ipc?.invoke) return;
     setGeneratingRecap(true);
     try {
-      const allSessions = sessions.slice(-5);
+      // Neueste zuerst geliefert: die letzten fünf, chronologisch. Vorher
+      // slice(-5) — das waren die fünf ältesten.
+      const allSessions = sessions.slice(0, 5).reverse();
       const prompt = `Erstelle eine "Was bisher geschah"-Zusammenfassung der letzten Sessions im Stil "${style}". Sessions:\n${allSessions.map(s => `Session ${s.session_number}: ${s.summary || 'keine Zusammenfassung'}`).join('\n')}`;
       const requestId = `recap-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       await ipc.invoke('chat:sendMessage', { requestId, messages: [{ role: 'user', content: prompt }] });
       // User informieren, dass die Antwort im Chat-Panel erscheint
-      window.dispatchEvent(new CustomEvent('sw:toast', {
-        detail: { id: Date.now(), type: 'info', message: `Recap (${style}) wird im Chat generiert…` },
-      }));
+      showToast(`Recap (${style}) wird im Chat generiert…`, 'info');
     } finally {
       setGeneratingRecap(false);
     }
   };
 
     const handleNewNote = () => {
-    setSelectedNoteId(null);
-    setNoteEdit({
+    notiz.neu({
       title: '',
       content: '',
       folder: activeFolder || 'Allgemein',
       tags: [],
     });
-  };
-
-  const handleSaveNote = async () => {
-    if (!noteEdit || !ipc?.invoke) return;
-    setSavingNote(true);
-    try {
-      if (noteEdit.id) {
-        await ipc.invoke('notes:update', { id: noteEdit.id, data: noteEdit });
-      } else {
-        const newId = await ipc.invoke('notes:create', noteEdit);
-        setSelectedNoteId(newId);
-      }
-      await loadNotes();
-    } finally {
-      setSavingNote(false);
-    }
-  };
-
-  // Auto-Save für Notizen, die bereits eine ID haben
-  useAutoSave(noteEdit, async (value) => {
-    if (!value || !value.id || !ipc?.invoke) return;
-    setSavingNote(true);
-    try {
-      await ipc.invoke('notes:update', { id: value.id, data: value });
-    } finally {
-      setSavingNote(false);
-    }
-  }, { delay: 1500 });
-
-  const handleDeleteNote = async () => {
-    if (!selectedNoteId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteNote'),
-      message: t('dialogDeleteNoteMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('notes:delete', selectedNoteId);
-    setSelectedNoteId(null);
-    setNoteEdit(null);
-    await loadNotes();
   };
 
   const handleNewFolder = async () => {
@@ -269,18 +189,13 @@ export default function LogTab() {
       {activeSubTab === 'sessions' ? (
         <SessionsView
           sessions={sessions}
-          selectedSessionId={selectedSessionId}
-          sessionEdit={sessionEdit}
-          onSelectSession={setSelectedSessionId}
+          bearbeitung={sitzung}
           onNewSession={handleNewSession}
           onSessionFromLog={handleSessionAusProtokoll}
-          onSaveSession={handleSaveSession}
-          onDeleteSession={handleDeleteSession}
           onGenerateRecap={handleGenerateRecap}
           generatingRecap={generatingRecap}
-          savingSession={savingSession}
         />
-      ) : (
+      ) : activeSubTab === 'notes' && (
         <NotesView
           notes={notes}
           folders={folders}
@@ -288,17 +203,11 @@ export default function LogTab() {
           setActiveFolder={setActiveFolder}
           noteSearch={noteSearch}
           setNoteSearch={setNoteSearch}
-          noteEdit={noteEdit}
-          setNoteEdit={setNoteEdit}
+          bearbeitung={notiz}
           notePreview={notePreview}
           setNotePreview={setNotePreview}
-          selectedNoteId={selectedNoteId}
-          setSelectedNoteId={setSelectedNoteId}
           onNewNote={handleNewNote}
-          onSaveNote={handleSaveNote}
-          onDeleteNote={handleDeleteNote}
           onNewFolder={handleNewFolder}
-          savingNote={savingNote}
         />
       )}
 

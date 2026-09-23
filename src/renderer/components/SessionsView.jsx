@@ -2,37 +2,22 @@
 // Listet alle Sessions mit Nummer/Datum, bietet Recap-Generierung
 // und einen vollständigen Session-Editor.
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { useT } from '../hooks/useT.js';
 
 export default function SessionsView({
   sessions,
-  selectedSessionId,
-  sessionEdit,
-  onSelectSession,
+  bearbeitung,
   onNewSession,
   onSessionFromLog,
-  onSaveSession,
-  onDeleteSession,
   onGenerateRecap,
   generatingRecap,
-  savingSession,
 }) {
   const t = useT();
-  // Lokaler Editor-State: spiegelt sessionEdit, damit Auto-Save möglich ist
-  const [local, setLocal] = useState(sessionEdit);
-
-  useEffect(() => {
-    setLocal(sessionEdit);
-  }, [sessionEdit]);
-
-  const update = useCallback((patch) => {
-    setLocal((d) => ({ ...(d || {}), ...patch }));
-  }, []);
-
-  const handleSave = useCallback(() => {
-    if (local) onSaveSession(local);
-  }, [local, onSaveSession]);
+  const {
+    edit: local, aendern: update, auswahlId: selectedSessionId, waehle: onSelectSession,
+    saving: savingSession, speichern: handleSave, loeschen: onDeleteSession,
+  } = bearbeitung;
 
   return (
     <div className="log-body">

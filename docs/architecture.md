@@ -54,7 +54,7 @@ Main-/Renderer-Trennung.
 │  │                                                    │  │
 │  │  ┌──────────────────────────────────────────┐      │  │
 │  │  │ Hooks: useCharacters, useNpcs, useChat,   │      │  │
-│  │  │ useDatabase, useAutoSave, useSystemTheme  │      │  │
+│  │  │ useEintragBearbeiten, useAutoSave, ...    │      │  │
 │  │  └──────────────────────────────────────────┘      │  │
 │  └────────────────────────────────────────────────────┘  │
 │                                                            │

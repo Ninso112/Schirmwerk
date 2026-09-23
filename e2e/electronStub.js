@@ -59,6 +59,7 @@ export function installElectronStub() {
         dm_notes: 'GEHEIM-SZENE: Der Hafenmeister ist der Mörder.' },
       { id: 9, title: 'Die Lagerhalle', act: 1, chapter: 2, status: 'Geplant', sort_order: 1 },
     ],
+    'notes:getAll': [{ id: 11, title: 'Der Hafenmeister', folder: 'Allgemein', content: 'Verdächtig.', tags: [] }],
     'sessions:getAll': [
       { id: 6, session_number: 3, date: '2026-08-01', created_at: '2026-08-01 22:00:00',
         players_present: ['Anna', 'Bob'], summary: 'Der Brief tauchte auf.',
@@ -161,6 +162,8 @@ export function installElectronStub() {
   window.__schirmwerkHandout = null;
   // Per Drag-and-Drop gespeicherte Reihenfolgen: [kanal, ids].
   window.__schirmwerkReihenfolgen = [];
+  // Übrige Schreibzugriffe (create/update/delete): [kanal, nutzlast].
+  window.__schirmwerkSchreibvorgaenge = [];
 
   window.electron = {
     ipc: {
@@ -199,6 +202,10 @@ export function installElectronStub() {
         if (kanal === 'npcs:create') {
           window.__schirmwerkAngelegt.push(arg);
           return Promise.resolve(1000 + window.__schirmwerkAngelegt.length);
+        }
+        if (/:(create|update|delete)$/.test(kanal)) {
+          window.__schirmwerkSchreibvorgaenge.push([kanal, arg]);
+          return Promise.resolve(kanal.endsWith(':create') ? 500 + window.__schirmwerkSchreibvorgaenge.length : 1);
         }
         if (kanal === 'meta:set') {
           if (arg?.key === 'playerHandout') window.__schirmwerkHandout = arg.value;
