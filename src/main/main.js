@@ -11,7 +11,7 @@ import {
   getActiveCampaign,
   getAllCharacters, createCharacter, updateCharacter, deleteCharacter,
   getAllNpcs, createNpc, updateNpc, deleteNpc,
-  getAllStoryScenes, createScene, updateScene, deleteScene,
+  getAllStoryScenes, createScene, updateScene, deleteScene, reorderScenes,
   getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook, reorderPlotHooks,
   getAllLocations, createLocation, updateLocation, deleteLocation,
   getAllSessions, createSession, updateSession, deleteSession,
@@ -330,6 +330,7 @@ function registerIpcHandlers() {
   ipcMain.handle('story:create', (_e, data) => createScene(data));
   ipcMain.handle('story:update', (_e, { id, data }) => updateScene(id, data));
   ipcMain.handle('story:delete', (_e, id) => deleteScene(id));
+  ipcMain.handle('story:reorder', (_e, ids) => reorderScenes(ids));
 
   // --- Plot-Hook-Handler ---
   ipcMain.handle('plotHooks:getAll', (_e, filters) => getAllPlotHooks(filters || {}));

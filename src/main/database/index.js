@@ -24,7 +24,7 @@ export {
 } from './npcs.js';
 
 export {
-  getAllStoryScenes, createScene, updateScene, deleteScene,
+  getAllStoryScenes, createScene, updateScene, deleteScene, reorderScenes,
   getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook, reorderPlotHooks,
 } from './scenes.js';
 

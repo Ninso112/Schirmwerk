@@ -4,7 +4,7 @@ import { useAutoSave } from '../hooks/useAutoSave.js';
 import { useT } from '../hooks/useT.js';
 import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
-import ScenesView from './ScenesView.jsx';
+import ScenesView, { szenenReihenfolge } from './ScenesView.jsx';
 import '../styles/story.css';
 
 function SubtabButton({ id, active, setActive, i18nKey, t, n }) {
@@ -202,26 +202,18 @@ export default function StoryTab() {
     setPlotHooks((prev) => prev.map((h) => (h.id === hookId ? { ...h, resolved: 1 } : h)));
   };
 
-  // Drag-and-Drop: Szene A vor Szene B verschieben, sort_order neu vergeben.
-  const handleReorderScene = useCallback(async (fromId, toId) => {
-    if (!ipc?.invoke || fromId === toId) return;
-    const ordered = [...scenes].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-    const fromIdx = ordered.findIndex((s) => s.id === fromId);
-    const toIdx = ordered.findIndex((s) => s.id === toId);
-    if (fromIdx < 0 || toIdx < 0) return;
-    const [moved] = ordered.splice(fromIdx, 1);
-    ordered.splice(toIdx, 0, moved);
-    // Optimistisch: sort_order lokal setzen
-    const updates = ordered.map((s, i) => ({ id: s.id, sort_order: i }));
-    for (const u of updates) {
-      const original = scenes.find((s) => s.id === u.id);
-      if (original && original.sort_order !== u.sort_order) {
-        updateSceneLocal(u.id, { sort_order: u.sort_order });
-        // Persistieren
-        await ipc.invoke('story:update', { id: u.id, data: { sort_order: u.sort_order } }).catch(() => {});
-      }
-    }
-  }, [scenes, ipc, updateSceneLocal]);
+  // Drag-and-Drop in der Timeline: Szene A vor Szene B, dann die ganze
+  // Reihenfolge in einem Aufruf speichern (vorher ein Update je Szene,
+  // jedes mit eigenem Changelog-Eintrag).
+  const handleReorderScene = useCallback((fromId, toId) => {
+    // In Anzeigereihenfolge der Timeline, nicht in der des State: frisch
+    // angelegte oder umgehängte Szenen stehen dort noch am Ende.
+    const sortiert = [...scenes].sort(szenenReihenfolge);
+    const next = verschiebe(sortiert, fromId, toId);
+    if (next === sortiert) return;
+    setScenes(next.map((s, i) => ({ ...s, sort_order: i + 1 })));
+    ipc?.invoke('story:reorder', next.map((s) => s.id)).catch(() => {});
+  }, [scenes, ipc]);
 
   // DnD-Reihenfolge für Quests, Fraktionen und Plot-Hooks: sofort
   // anzeigen, dann die ganze Reihenfolge in einem Aufruf speichern.
@@ -378,6 +370,12 @@ export default function StoryTab() {
           <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} n={questCount} />
           <SubtabButton id="fraktionen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subFactionsBtn" t={t} n={factionCount} />
         </div>
+        {activeSubTab === 'szenen' && (
+          <div className="story-view-toggle">
+            <button type="button" className={`story-view-btn ${view === 'tree' ? 'is-active' : ''}`} onClick={() => setView('tree')}>{t('viewTree')}</button>
+            <button type="button" className={`story-view-btn ${view === 'timeline' ? 'is-active' : ''}`} onClick={() => setView('timeline')}>{t('viewTimeline')}</button>
+          </div>
+        )}
       </header>
 
       {activeSubTab === 'szenen' && (

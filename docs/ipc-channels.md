@@ -59,6 +59,7 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `story:create`       | R → M    | `SceneInput`   | `number`          |
 | `story:update`       | R → M    | `{ id, data }` | `number`          |
 | `story:delete`       | R → M    | `id`           | —                 |
+| `story:reorder`      | R → M    | `id[]`         | —                 |
 | `plotHooks:getAll`   | R → M    | `filters?`     | `PlotHook[]`      |
 | `plotHooks:create`   | R → M    | `PlotHookInput` | `number`         |
 | `plotHooks:resolve`  | R → M    | `id`           | —                 |
@@ -71,7 +72,7 @@ Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
 `quests:`, `factions:` und `items:`.
 
-`quests:reorder`, `factions:reorder` und `plotHooks:reorder` nehmen die IDs
+`story:reorder`, `quests:reorder`, `factions:reorder` und `plotHooks:reorder` nehmen die IDs
 in der per Drag-and-Drop gesetzten Reihenfolge und schreiben `sort_order`
 (ohne Changelog-Eintrag — Verschieben ist keine inhaltliche Änderung).
 Neue Einträge landen hinten.

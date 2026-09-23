@@ -57,6 +57,7 @@ export function installElectronStub() {
         description: 'Nebel liegt über den Kaimauern.',
         // Darf in der Spieleransicht NIE auftauchen:
         dm_notes: 'GEHEIM-SZENE: Der Hafenmeister ist der Mörder.' },
+      { id: 9, title: 'Die Lagerhalle', act: 1, chapter: 2, status: 'Geplant', sort_order: 1 },
     ],
     'sessions:getAll': [
       { id: 6, session_number: 3, date: '2026-08-01', created_at: '2026-08-01 22:00:00',

@@ -16,6 +16,14 @@ Alle nennenswerten Änderungen an Schirmwerk.
   nicht sortiert).
 - `QuestsView` führte eine eigene, zweite Reihenfolge im lokalen State;
   die ist entfallen.
+- **Die Szenen-Timeline ist wieder erreichbar.** Beim Auslagern von
+  `ScenesView` (27.08.) ging der Umschalter Baum/Timeline verloren; die
+  Timeline und ihr Drag-and-Drop waren seitdem unerreichbar. Die Timeline
+  zeigt jetzt auch die gespeicherte Reihenfolge — vorher sortierte sie nur
+  nach Akt und Kapitel, eine verschobene Szene blieb also stehen. Das
+  Verschieben speichert wie bei den anderen Listen in einem Aufruf
+  (`story:reorder`) statt ein Update samt Changelog-Eintrag je Szene;
+  neue Szenen landen hinten.
 
 ### Behoben (zehnter Durchgang)
 - **Jede KI-Antwort wurde zweimal angefordert.** Der Chat-Loop fragte

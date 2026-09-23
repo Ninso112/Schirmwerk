@@ -4,12 +4,20 @@ const SCENE_JSON_FIELDS = ['linked_npc_ids'];
 
 export function getAllStoryScenes(filters = {}) {
   return dbGetAll('story_scenes', filters, SCENE_JSON_FIELDS, {
-    order: [['act'], ['chapter']],
+    // sort_order ist die Drag-and-Drop-Reihenfolge der Timeline. Ohne sie
+    // blieb eine verschobene Szene in der Timeline an ihrem alten Platz.
+    order: [['act'], ['chapter'], ['sort_order']],
   });
 }
 
 export function createScene(data) {
-  return dbInsert('story_scenes', data, SCENE_JSON_FIELDS, 'scene');
+  // 0 ist die Formular-Vorgabe, keine gewählte Position: ans Ende.
+  const sortOrder = data.sort_order || naechsteSortierung('story_scenes');
+  return dbInsert('story_scenes', { ...data, sort_order: sortOrder }, SCENE_JSON_FIELDS, 'scene');
+}
+
+export function reorderScenes(ids) {
+  return dbReorder('story_scenes', ids);
 }
 
 export function updateScene(id, data) {

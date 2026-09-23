@@ -16,6 +16,12 @@ function statusClass(status) {
   return STATUS_CLASS_MAP[status] || 'geplant';
 }
 
+/** Reihenfolge der Timeline: Akt, Kapitel, dann per Drag-and-Drop gesetzt. */
+export function szenenReihenfolge(a, b) {
+  return (a.act - b.act) || (a.chapter - b.chapter)
+    || ((a.sort_order || 0) - (b.sort_order || 0)) || (a.id - b.id);
+}
+
 export default function ScenesView({
   scenes,
   npcs,
@@ -204,7 +210,7 @@ export default function ScenesView({
               <div className="story-empty">{t('noScenes')}</div>
             ) : (
               <div className="story-timeline-list">
-                {scenes.map((scene) => (
+                {[...scenes].sort(szenenReihenfolge).map((scene) => (
                   <div
                     key={scene.id}
                     className={`story-timeline-item story-timeline-item--${statusClass(scene.status)}`}

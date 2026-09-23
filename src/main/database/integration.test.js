@@ -66,6 +66,15 @@ describe('Datenbank-Integration', () => {
     expect(db.getAllQuests().at(-1).title).toBe('C');
   });
 
+  it('liefert Szenen innerhalb eines Kapitels in der gespeicherten Reihenfolge', () => {
+    const erste = Number(db.createScene({ title: 'Ankunft', act: 9, chapter: 1, sort_order: 0 }));
+    const zweite = Number(db.createScene({ title: 'Verrat', act: 9, chapter: 1, sort_order: 0 }));
+    const titel = () => db.getAllStoryScenes().filter((s) => s.act === 9).map((s) => s.title);
+    expect(titel()).toEqual(['Ankunft', 'Verrat']);
+    db.reorderScenes([zweite, erste]);
+    expect(titel()).toEqual(['Verrat', 'Ankunft']);
+  });
+
   it('rüstet sort_order in einer alten Datei nach', () => {
     db.closeDatabase();
     const datei = path.join(verzeichnis, 'kampagnen', 'alt', 'kampagne.db');
