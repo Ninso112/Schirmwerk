@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
-import { confirmDialog } from './ConfirmDialog.jsx';
+import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import { showToast } from '../hooks/useToast.js';
 import { inventarErgaenzen, traegerNachGegenstand, vergleichsName } from '../../shared/inventory.js';
@@ -44,9 +44,6 @@ export default function ItemsTab() {
   const [items, setItems] = useState([]);
   const [locations, setLocations] = useState([]);
   const [characters, setCharacters] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
-  const [draft, setDraft] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState(ALL);
 
@@ -65,6 +62,8 @@ export default function ItemsTab() {
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
+  // load setzt State erst nach await — kein kaskadierendes Rendern.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
@@ -73,51 +72,15 @@ export default function ItemsTab() {
     return () => window.removeEventListener('schirmwerk:undo', handler);
   }, [load]);
 
-  const selected = items.find((i) => i.id === selectedId) || null;
-
-  useEffect(() => {
-    if (selected) setDraft({ ...selected });
-  }, [selectedId, items, selected]);
-
-  const update = useCallback((patch) => {
-    setDraft((d) => ({ ...(d || {}), ...patch }));
-  }, []);
-
-  const handleNew = useCallback(() => {
-    setSelectedId(null);
-    setDraft(emptyItem());
-  }, []);
-
-  const handleSave = useCallback(async () => {
-    if (!draft?.name?.trim() || !ipc?.invoke) return;
-    setSaving(true);
-    try {
-      if (draft.id) {
-        await ipc.invoke('items:update', { id: draft.id, data: draft });
-      } else {
-        const newId = await ipc.invoke('items:create', draft);
-        setSelectedId(newId);
-      }
-      await load();
-    } finally {
-      setSaving(false);
-    }
-  }, [draft, ipc, load]);
-
-  const handleDelete = useCallback(async () => {
-    if (!selectedId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteItem'),
-      message: t('dialogDeleteItemMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('items:delete', selectedId);
-    setSelectedId(null);
-    setDraft(null);
-    await load();
-  }, [selectedId, ipc, load, t]);
+  // Ohne Auto-Save, wie bisher; der Speichern-Knopf verlangt einen Namen.
+  const {
+    auswahlId: selectedId, waehle: setSelectedId, edit: draft, aendern: update,
+    saving, neu, speichern: handleSave, loeschen: handleDelete,
+  } = useEintragBearbeiten({
+    domaene: 'items', liste: items, setListe: setItems, aktiv: false, nachSpeichern: load,
+    loeschDialog: { title: t('dialogDeleteItem'), message: t('dialogDeleteItemMsg'), confirmLabel: t('delete') },
+  });
+  const handleNew = useCallback(() => neu(emptyItem()), [neu]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

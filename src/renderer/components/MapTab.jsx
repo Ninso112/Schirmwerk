@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
-import { confirmDialog } from './ConfirmDialog.jsx';
+import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import MapView from './MapView.jsx';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
@@ -14,9 +14,6 @@ export default function MapTab() {
 
   const [locations, setLocations] = useState([]);
   const [npcs, setNpcs] = useState([]);
-  const [selectedLocationId, setSelectedLocationId] = useState(null);
-  const [locationEdit, setLocationEdit] = useState(null);
-  const [saving, setSaving] = useState(false);
 
   const ipc = window?.electron?.ipc;
 
@@ -34,6 +31,8 @@ export default function MapTab() {
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
+  // loadData setzt State erst nach await — kein kaskadierendes Rendern.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadData(); }, [loadData]);
 
   // Gemerktes Kartenbild zurückholen (siehe handleUploadMap).
@@ -50,11 +49,12 @@ export default function MapTab() {
     return () => window.removeEventListener('schirmwerk:undo', handler);
   }, [loadData]);
 
-  const selectedLocation = locations.find((l) => l.id === selectedLocationId) || null;
-
-  useEffect(() => {
-    if (selectedLocation) setLocationEdit({ ...selectedLocation });
-  }, [selectedLocationId, locations, selectedLocation]);
+  // Ohne Auto-Save, wie bisher. Nach dem Speichern neu laden: die
+  // Marker auf der Karte hängen an der Ortsliste.
+  const ort = useEintragBearbeiten({
+    domaene: 'locations', liste: locations, setListe: setLocations, aktiv: false, nachSpeichern: loadData,
+    loeschDialog: { title: t('dialogDeleteLocation'), message: t('dialogDeleteLocationMsg'), confirmLabel: t('delete') },
+  });
 
   const handleUploadMap = async () => {
     if (!ipc?.invoke) return;
@@ -74,46 +74,12 @@ export default function MapTab() {
   };
 
   const handleNewLocation = () => {
-    setSelectedLocationId(null);
-    setLocationEdit({ name: '', description: '', atmosphere: '', type: 'Ort', secrets: '', linked_npc_ids: [] });
-  };
-
-  const handleSaveLocation = async () => {
-    if (!locationEdit || !ipc?.invoke) return;
-    setSaving(true);
-    try {
-      if (locationEdit.id) {
-        await ipc.invoke('locations:update', { id: locationEdit.id, data: locationEdit });
-      } else {
-        const newId = await ipc.invoke('locations:create', locationEdit);
-        setSelectedLocationId(newId);
-      }
-      await loadData();
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteLocation = async () => {
-    if (!selectedLocationId || !ipc?.invoke) return;
-    const ok = await confirmDialog({
-      title: t('dialogDeleteLocation'),
-      message: t('dialogDeleteLocationMsg'),
-      confirmLabel: t('delete'),
-      danger: true,
-    });
-    if (!ok) return;
-    await ipc.invoke('locations:delete', selectedLocationId);
-    setSelectedLocationId(null);
-    setLocationEdit(null);
-    await loadData();
+    ort.neu({ name: '', description: '', atmosphere: '', type: 'Ort', secrets: '', linked_npc_ids: [] });
   };
 
   const toggleNpc = (npcId) => {
-    if (!locationEdit) return;
-    const ids = Array.isArray(locationEdit.linked_npc_ids) ? locationEdit.linked_npc_ids : [];
-    const newIds = ids.includes(npcId) ? ids.filter((id) => id !== npcId) : [...ids, npcId];
-    setLocationEdit((d) => ({ ...d, linked_npc_ids: newIds }));
+    const ids = Array.isArray(ort.edit?.linked_npc_ids) ? ort.edit.linked_npc_ids : [];
+    ort.aendern({ linked_npc_ids: ids.includes(npcId) ? ids.filter((id) => id !== npcId) : [...ids, npcId] });
   };
 
   return (
@@ -144,14 +110,8 @@ export default function MapTab() {
         <LocationsView
           locations={locations}
           npcs={npcs}
-          selectedLocationId={selectedLocationId}
-          setSelectedLocationId={setSelectedLocationId}
-          locationEdit={locationEdit}
-          setLocationEdit={setLocationEdit}
-          saving={saving}
+          bearbeitung={ort}
           onNewLocation={handleNewLocation}
-          onSaveLocation={handleSaveLocation}
-          onDeleteLocation={handleDeleteLocation}
           onToggleNpc={toggleNpc}
         />
       )}

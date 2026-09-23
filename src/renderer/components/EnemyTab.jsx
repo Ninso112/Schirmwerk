@@ -764,7 +764,8 @@ export default function EnemyTab() {
       <div className="npc-list-wrap">
         {error && <div className="npc-error-banner">{t('errPrefix', { msg: error })}</div>}
 
-        {loading ? (
+        {/* Nur beim ersten Laden — sonst blinkt die Liste nach jeder Änderung. */}
+        {loading && npcs.length === 0 ? (
           <div className="npc-loading">{t('npcLoading')}</div>
         ) : (
           <>

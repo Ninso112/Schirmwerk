@@ -73,3 +73,12 @@ test('speichert eine Notiz per Auto-Save genau einmal', async ({ page }) => {
   expect(updates).toHaveLength(1);
   expect(updates[0].data.title).toBe('Neuer Titel');
 });
+
+test('schliesst den Orts-Editor mit Abbrechen', async ({ page }) => {
+  await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
+  await page.locator('.map-subtab').nth(1).click();
+  await page.locator('.map-loc-item').first().click();
+  await expect(page.locator('.map-loc-editor')).toBeVisible();
+  await page.locator('.map-btn', { hasText: 'Abbrechen' }).click();
+  await expect(page.locator('.map-loc-editor')).toHaveCount(0);
+});

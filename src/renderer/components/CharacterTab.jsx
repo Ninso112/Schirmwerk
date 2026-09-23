@@ -1,5 +1,6 @@
 import { memo, useState, useCallback, useEffect, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
+import { showToast } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
@@ -379,7 +380,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
-      alert('Bitte einen Namen eingeben.');
+      showToast('Bitte einen Namen eingeben.', 'error');
       return;
     }
     setSaving(true);
@@ -578,7 +579,9 @@ export default function CharacterTab() {
     setView('overview');
   }
 
-  if (loading) {
+  // Nur beim ersten Laden: sonst verschwand der Bogen bei jedem Speichern
+  // kurz hinter "Lade…" (useCharacters lädt nach jeder Änderung neu).
+  if (loading && characters.length === 0) {
     return (
       <section className="tab-page">
         <div className="tab-page-placeholder">{t('charLoading')}</div>

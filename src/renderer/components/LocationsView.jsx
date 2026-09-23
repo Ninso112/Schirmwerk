@@ -1,35 +1,18 @@
 // Locations-Sub-View in MapTab.
 // Liste aller Orte mit Sidebar + vollständiger Editor.
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React from 'react';
 import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import { LOCATION_TYPES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
-export default function LocationsView({
-  locations,
-  npcs,
-  selectedLocationId,
-  setSelectedLocationId,
-  locationEdit,
-  setLocationEdit,
-  saving,
-  onNewLocation,
-  onSaveLocation,
-  onDeleteLocation,
-  onToggleNpc,
-}) {
+export default function LocationsView({ locations, npcs, bearbeitung, onNewLocation, onToggleNpc }) {
   const t = useT();
-  const [local, setLocal] = useState(locationEdit);
-  useEffect(() => { setLocal(locationEdit); }, [locationEdit]);
-
-  const update = useCallback((patch) => {
-    setLocal((d) => ({ ...(d || {}), ...patch }));
-    setLocationEdit((d) => ({ ...(d || {}), ...patch }));
-  }, [setLocationEdit]);
-
-  const handleSave = useCallback(() => { if (local) onSaveLocation(local); }, [local, onSaveLocation]);
+  const {
+    edit: local, aendern: update, auswahlId: selectedLocationId, waehle: setSelectedLocationId,
+    saving, speichern: handleSave, loeschen: onDeleteLocation,
+  } = bearbeitung;
 
   return (
     <div className="map-locations-view">

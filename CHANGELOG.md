@@ -23,6 +23,15 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - **Der Recap fasste die fünf ältesten statt der fünf letzten Sitzungen
   zusammen** (`slice(-5)` auf einer Liste, die neueste zuerst liefert).
 
+- **„Abbrechen" schloss auch den Orts-Editor nicht** — gleiche Ursache wie
+  bei Quests. Orte und Gegenstände laufen jetzt ebenfalls über
+  `useEintragBearbeiten` (weiterhin ohne Auto-Save).
+- **Charakterbogen und Gegnerliste blinkten nach jedem Speichern kurz auf
+  „Lade…"**; der Charakterbogen wurde dabei sogar abgebaut. Der
+  Ladehinweis erscheint jetzt nur noch beim ersten Laden.
+- Ein fehlender Charaktername meldete sich per blockierendem `alert()`
+  statt als Hinweis.
+
 ### Aufgeräumt (zehnter Durchgang, Editoren)
 - Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
   `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,
