@@ -63,12 +63,18 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `plotHooks:create`   | R → M    | `PlotHookInput` | `number`         |
 | `plotHooks:resolve`  | R → M    | `id`           | —                 |
 | `plotHooks:delete`   | R → M    | `id`           | —                 |
+| `plotHooks:reorder`  | R → M    | `id[]`         | —                 |
 
 ## Locations, Sessions, Notes, Quests, Factions, Items
 
 Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
 `quests:`, `factions:` und `items:`.
+
+`quests:reorder`, `factions:reorder` und `plotHooks:reorder` nehmen die IDs
+in der per Drag-and-Drop gesetzten Reihenfolge und schreiben `sort_order`
+(ohne Changelog-Eintrag — Verschieben ist keine inhaltliche Änderung).
+Neue Einträge landen hinten.
 
 `items:getAll` nimmt optional Filter (`category`, `rarity`, `name`,
 `location_id`) und liefert nach Seltenheit absteigend, bei Gleichstand

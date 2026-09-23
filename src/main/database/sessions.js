@@ -9,10 +9,7 @@ export function getAllSessions() {
   // Ohne ORDER BY liefert SQLite die Zeilen in undefinierter Reihenfolge.
   // Neueste Sitzung zuerst — darauf verlassen sich Recap und Log-Ansicht.
   return dbGetAll('sessions', {}, SESSION_JSON_FIELDS, {
-    orderBy: 'session_number',
-    orderDir: 'DESC',
-    orderBy2: 'created_at',
-    orderDir2: 'DESC',
+    order: [['session_number', 'DESC'], ['created_at', 'DESC']],
   });
 }
 

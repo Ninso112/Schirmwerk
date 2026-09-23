@@ -53,4 +53,39 @@ describe('Datenbank-Integration', () => {
     kopie.close();
     expect(titel).toContain('Nur im WAL');
   });
+
+  it('speichert eine per Drag-and-Drop gesetzte Reihenfolge', () => {
+    const a = Number(db.createQuest({ title: 'A', priority: 'Kritisch' }));
+    const b = Number(db.createQuest({ title: 'B', priority: 'Niedrig' }));
+    const reihenfolge = () => db.getAllQuests().map((q) => q.title).filter((t) => t === 'A' || t === 'B');
+    expect(reihenfolge()).toEqual(['A', 'B']);
+    db.reorderQuests([b, a]);
+    expect(reihenfolge()).toEqual(['B', 'A']);
+    // Neue Einträge landen hinten, wie in der Oberfläche angezeigt.
+    db.createQuest({ title: 'C', priority: 'Kritisch' });
+    expect(db.getAllQuests().at(-1).title).toBe('C');
+  });
+
+  it('rüstet sort_order in einer alten Datei nach', () => {
+    db.closeDatabase();
+    const datei = path.join(verzeichnis, 'kampagnen', 'alt', 'kampagne.db');
+    fs.mkdirSync(path.dirname(datei), { recursive: true });
+    const alt = new Database(datei);
+    alt.exec(`CREATE TABLE factions (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+      description TEXT DEFAULT '', alignment TEXT DEFAULT 'Unbekannt', goals TEXT DEFAULT '',
+      secrets TEXT DEFAULT '', related_npc_ids TEXT DEFAULT '[]',
+      created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')));
+      INSERT INTO factions (name) VALUES ('Zunft'), ('Bund');`);
+    alt.close();
+    try {
+      db.initDatabase('alt');
+      expect(db.getAllFactions().map((f) => f.name)).toEqual(['Bund', 'Zunft']);
+      const [bund, zunft] = db.getAllFactions();
+      db.reorderFactions([zunft.id, bund.id]);
+      expect(db.getAllFactions().map((f) => f.name)).toEqual(['Zunft', 'Bund']);
+    } finally {
+      db.closeDatabase();
+      db.initDatabase('integration');
+    }
+  });
 });

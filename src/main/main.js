@@ -12,12 +12,12 @@ import {
   getAllCharacters, createCharacter, updateCharacter, deleteCharacter,
   getAllNpcs, createNpc, updateNpc, deleteNpc,
   getAllStoryScenes, createScene, updateScene, deleteScene,
-  getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook,
+  getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook, reorderPlotHooks,
   getAllLocations, createLocation, updateLocation, deleteLocation,
   getAllSessions, createSession, updateSession, deleteSession,
   getAllNotes, createNote, updateNote, deleteNote,
-  getAllQuests, createQuest, updateQuest, deleteQuest,
-  getAllFactions, createFaction, updateFaction, deleteFaction,
+  getAllQuests, createQuest, updateQuest, deleteQuest, reorderQuests,
+  getAllFactions, createFaction, updateFaction, deleteFaction, reorderFactions,
   getAllItems, createItem, updateItem, deleteItem,
   buildContext,
   globalSearch,
@@ -336,6 +336,7 @@ function registerIpcHandlers() {
   ipcMain.handle('plotHooks:create', (_e, data) => createPlotHook(data));
   ipcMain.handle('plotHooks:resolve', (_e, id) => resolvePlotHook(id));
   ipcMain.handle('plotHooks:delete', (_e, id) => deletePlotHook(id));
+  ipcMain.handle('plotHooks:reorder', (_e, ids) => reorderPlotHooks(ids));
 
   // --- Location-Handler ---
   ipcMain.handle('locations:getAll', (_e, filters) => getAllLocations(filters || {}));
@@ -360,12 +361,14 @@ function registerIpcHandlers() {
   ipcMain.handle('quests:create', (_e, data) => createQuest(data));
   ipcMain.handle('quests:update', (_e, { id, data }) => updateQuest(id, data));
   ipcMain.handle('quests:delete', (_e, id) => deleteQuest(id));
+  ipcMain.handle('quests:reorder', (_e, ids) => reorderQuests(ids));
 
   // --- Fraktionen-Handler ---
   ipcMain.handle('factions:getAll', (_e, filters) => getAllFactions(filters || {}));
   ipcMain.handle('factions:create', (_e, data) => createFaction(data));
   ipcMain.handle('factions:update', (_e, { id, data }) => updateFaction(id, data));
   ipcMain.handle('factions:delete', (_e, id) => deleteFaction(id));
+  ipcMain.handle('factions:reorder', (_e, ids) => reorderFactions(ids));
 
   // --- Gegenstands-Handler ---
   ipcMain.handle('items:getAll', (_e, filters) => getAllItems(filters || {}));

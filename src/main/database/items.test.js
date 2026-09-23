@@ -16,7 +16,7 @@ describe('items', () => {
     getAllItems();
     const [, table, , , options] = mocks.calls[0];
     expect(table).toBe('items');
-    expect(options).toMatchObject({ orderBy: 'rarity', orderDir: 'DESC', orderBy2: 'name' });
+    expect(options.order).toEqual([['rarity', 'DESC'], ['name']]);
   });
 
   it('schreibt Änderungen unter dem Typ "item" ins Changelog', () => {

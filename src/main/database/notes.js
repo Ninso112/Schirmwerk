@@ -3,7 +3,7 @@ import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 const NOTE_JSON_FIELDS = ['tags'];
 
 export function getAllNotes(filters = {}) {
-  return dbGetAll('notes', filters, NOTE_JSON_FIELDS, { orderBy: 'updated_at', orderDir: 'DESC' });
+  return dbGetAll('notes', filters, NOTE_JSON_FIELDS, { order: [['updated_at', 'DESC']] });
 }
 
 export function createNote(data) {

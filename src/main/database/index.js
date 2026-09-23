@@ -25,7 +25,7 @@ export {
 
 export {
   getAllStoryScenes, createScene, updateScene, deleteScene,
-  getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook,
+  getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook, reorderPlotHooks,
 } from './scenes.js';
 
 export {
@@ -41,11 +41,11 @@ export {
 } from './notes.js';
 
 export {
-  getAllQuests, createQuest, updateQuest, deleteQuest,
+  getAllQuests, createQuest, updateQuest, deleteQuest, reorderQuests,
 } from './quests.js';
 
 export {
-  getAllFactions, createFaction, updateFaction, deleteFaction,
+  getAllFactions, createFaction, updateFaction, deleteFaction, reorderFactions,
 } from './factions.js';
 
 export {

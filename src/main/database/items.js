@@ -5,10 +5,7 @@ export function getAllItems(filters = {}) {
   // "seltenste zuerst". Der Name als zweites Kriterium hält die Liste bei
   // gleicher Seltenheit stabil.
   return dbGetAll('items', filters, [], {
-    orderBy: 'rarity',
-    orderDir: 'DESC',
-    orderBy2: 'name',
-    orderDir2: 'ASC',
+    order: [['rarity', 'DESC'], ['name']],
   });
 }
 

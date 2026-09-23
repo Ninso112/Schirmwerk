@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (zehnter Durchgang)
+- **Die Reihenfolge von Quests, Fraktionen und Plot-Hooks wird gespeichert.**
+  Drag-and-Drop war dort bisher reine Anzeige — nach dem Neuladen war die
+  Reihenfolge weg. Die drei Tabellen haben jetzt `sort_order` (bestehende
+  Dateien bekommen die Spalte beim Start per `ADD COLUMN`; dabei geht
+  nichts verloren, deshalb ohne Sicherung davor). Eine Verschiebung
+  speichert die ganze Liste in einem Aufruf (`*:reorder`), ohne
+  Changelog-Eintrag. Neue Einträge landen hinten. Nie verschobene Quests
+  sortieren weiter nach Priorität, Fraktionen neu nach Name (vorher gar
+  nicht sortiert).
+- `QuestsView` führte eine eigene, zweite Reihenfolge im lokalen State;
+  die ist entfallen.
+
 ### Behoben (zehnter Durchgang)
 - **Jede KI-Antwort wurde zweimal angefordert.** Der Chat-Loop fragte
   erst ohne Stream an, um Tool-Calls zu erkennen, verwarf die fertige

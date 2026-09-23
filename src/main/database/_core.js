@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS plot_hooks (
   description TEXT NOT NULL,
   resolved INTEGER DEFAULT 0,
   linked_scene_ids TEXT DEFAULT '[]',
+  sort_order INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -175,6 +176,7 @@ CREATE TABLE IF NOT EXISTS quests (
   status TEXT DEFAULT 'Aktiv',
   reward TEXT DEFAULT '',
   priority TEXT DEFAULT 'Normal',
+  sort_order INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -187,6 +189,7 @@ CREATE TABLE IF NOT EXISTS factions (
   goals TEXT DEFAULT '',
   secrets TEXT DEFAULT '',
   related_npc_ids TEXT DEFAULT '[]',
+  sort_order INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -361,6 +364,10 @@ export function initDatabase(campaignName = 'default') {
   const migrations = [
     `ALTER TABLE locations ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
     `ALTER TABLE sessions ADD COLUMN updated_at TEXT DEFAULT (datetime('now'))`,
+    // Manuelle Reihenfolge per Drag-and-Drop. Bestehende Zeilen bekommen
+    // 0 und behalten damit ihre bisherige Sortierung untereinander.
+    ...SORTIERBAR.filter((t) => t !== 'story_scenes')
+      .map((t) => `ALTER TABLE ${t} ADD COLUMN sort_order INTEGER DEFAULT 0`),
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
@@ -497,12 +504,12 @@ const ALLOWED_ORDER_COLUMNS = {
   characters: new Set(['name', 'created_at', 'updated_at']),
   npcs: new Set(['name', 'created_at', 'updated_at']),
   story_scenes: new Set(['act', 'chapter', 'sort_order', 'title', 'created_at']),
-  plot_hooks: new Set(['created_at']),
+  plot_hooks: new Set(['sort_order', 'created_at']),
   locations: new Set(['name', 'created_at', 'updated_at']),
   sessions: new Set(['session_number', 'date', 'created_at']),
   notes: new Set(['title', 'updated_at', 'created_at']),
-  quests: new Set(['title', 'priority', 'created_at']),
-  factions: new Set(['name', 'created_at']),
+  quests: new Set(['sort_order', 'title', 'priority', 'created_at']),
+  factions: new Set(['sort_order', 'name', 'created_at']),
   items: new Set(['name', 'category', 'rarity', 'created_at', 'updated_at']),
 };
 
@@ -527,7 +534,8 @@ function orderExpression(table, column) {
  * @param {string} table
  * @param {Object<string, any>} where
  * @param {string[]} jsonFields
- * @param {{orderBy?: string, orderDir?: 'ASC'|'DESC', orderBy2?: string, orderDir2?: 'ASC'|'DESC'}} [options]
+ * @param {{order?: Array<[string, ('ASC'|'DESC')?]>}} [options] Sortierung,
+ *   erstes Kriterium zuerst; nicht freigegebene Spalten werden übergangen
  * @returns {Object[]}
  */
 export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
@@ -566,14 +574,10 @@ export function dbGetAll(table, where = {}, jsonFields = [], options = {}) {
     sql += ` WHERE ${conditions.join(' AND ')}`;
   }
 
-  if (options.orderBy && allowedOrder.has(options.orderBy)) {
-    const dir = options.orderDir === 'DESC' ? 'DESC' : 'ASC';
-    sql += ` ORDER BY ${orderExpression(table, options.orderBy)} ${dir}`;
-    if (options.orderBy2 && allowedOrder.has(options.orderBy2)) {
-      const dir2 = options.orderDir2 === 'DESC' ? 'DESC' : 'ASC';
-      sql += `, ${orderExpression(table, options.orderBy2)} ${dir2}`;
-    }
-  }
+  const order = (options.order || [])
+    .filter(([spalte]) => allowedOrder.has(spalte))
+    .map(([spalte, dir]) => `${orderExpression(table, spalte)} ${dir === 'DESC' ? 'DESC' : 'ASC'}`);
+  if (order.length > 0) sql += ` ORDER BY ${order.join(', ')}`;
 
   const rows = database.prepare(sql).all(...params);
   return rows.map((row) => parseJsonFields(row, jsonFields));
@@ -647,6 +651,30 @@ export function dbDelete(table, id, entityType = null) {
 
 function vorherZustand(database, table, id) {
   return database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
+}
+
+/** Tabellen mit manueller Reihenfolge (Spalte sort_order). */
+const SORTIERBAR = ['story_scenes', 'quests', 'factions', 'plot_hooks'];
+
+/** sort_order für einen neuen Eintrag: ans Ende der Liste. */
+export function naechsteSortierung(table) {
+  if (!SORTIERBAR.includes(table)) throw new Error(`Nicht sortierbar: ${table}`);
+  return getDb().prepare(`SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM ${table}`).get().n;
+}
+
+/**
+ * Übernimmt eine per Drag-and-Drop gesetzte Reihenfolge. Ohne Changelog:
+ * das Verschieben ist keine inhaltliche Änderung, und je Eintrag eine
+ * Undo-Zeile würde die Liste der echten Änderungen zuschütten.
+ * @param {string} table
+ * @param {number[]} ids in der gewünschten Reihenfolge
+ */
+export function dbReorder(table, ids) {
+  if (!SORTIERBAR.includes(table)) throw new Error(`Nicht sortierbar: ${table}`);
+  if (!Array.isArray(ids) || !ids.every(Number.isInteger)) throw new Error('Ungültige ID-Liste.');
+  const database = getDb();
+  const stmt = database.prepare(`UPDATE ${table} SET sort_order = ? WHERE id = ?`);
+  database.transaction(() => ids.forEach((id, i) => stmt.run(i + 1, id)))();
 }
 
 export function writeChangelog(entityType, entityId, action, oldValue, newValue) {

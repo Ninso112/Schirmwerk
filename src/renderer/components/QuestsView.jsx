@@ -5,8 +5,6 @@ import { useT } from '../hooks/useT.js';
 import { QUEST_STATUSES, QUEST_PRIORITIES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
-const PRIORITY_ORDER = { Kritisch: 0, Normal: 1, Niedrig: 2 };
-
 export default function QuestsView({
   quests,
   selectedQuestId,
@@ -30,28 +28,6 @@ export default function QuestsView({
 
   const handleSave = useCallback(() => { if (local) onSaveQuest(local); }, [local, onSaveQuest]);
 
-  // Lokale DnD-Reihenfolge (überschreibt die sortierte Liste)
-  const [reorderedIds, setReorderedIds] = useState(null);
-  const orderedQuests = reorderedIds
-    ? reorderedIds.map((id) => quests.find((q) => q.id === id)).filter(Boolean)
-    : [...quests]
-        .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1))
-        .map((q) => q.id);
-
-  const handleReorder = useCallback((fromId, toId) => {
-    setReorderedIds((prev) => {
-      const ids = prev || orderedQuests;
-      const fromIdx = ids.indexOf(fromId);
-      const toIdx = ids.indexOf(toId);
-      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
-      const next = [...ids];
-      next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, fromId);
-      return next;
-    });
-    onReorderQuest?.(fromId, toId);
-  }, [orderedQuests, onReorderQuest]);
-
   return (
     <div className="story-body">
       <aside className="story-sidebar">
@@ -61,9 +37,7 @@ export default function QuestsView({
             <button type="button" className="story-add-btn" onClick={onNewQuest} title={t('questNew')}>+</button>
           </div>
           <div className="story-tree">
-            {orderedQuests.map((id) => {
-              const quest = quests.find((q) => q.id === id);
-              if (!quest) return null;
+            {quests.map((quest) => {
               return (
                 <button
                   key={quest.id}
@@ -76,7 +50,7 @@ export default function QuestsView({
                   onDrop={(e) => {
                     e.preventDefault();
                     const fromId = Number(e.dataTransfer.getData('text/plain'));
-                    if (Number.isInteger(fromId) && fromId !== quest.id) handleReorder(fromId, quest.id);
+                    if (Number.isInteger(fromId) && fromId !== quest.id) onReorderQuest?.(fromId, quest.id);
                   }}
                 >
                   <span className={`quest-priority-badge quest-priority-badge--${(quest.priority || 'Normal').toLowerCase()}`}>{quest.priority || 'Normal'}</span>

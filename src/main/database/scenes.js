@@ -1,12 +1,10 @@
-import { getDb, parseJsonFields, dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { getDb, parseJsonFields, dbGetAll, dbInsert, dbUpdate, dbDelete, dbReorder, naechsteSortierung } from './_core.js';
 
 const SCENE_JSON_FIELDS = ['linked_npc_ids'];
 
 export function getAllStoryScenes(filters = {}) {
   return dbGetAll('story_scenes', filters, SCENE_JSON_FIELDS, {
-    orderBy: 'act',
-    orderBy2: 'chapter',
-    orderDir2: 'ASC',
+    order: [['act'], ['chapter']],
   });
 }
 
@@ -31,12 +29,19 @@ export function getAllPlotHooks(filters = {}) {
     sql += ' WHERE resolved = ?';
     params.push(filters.resolved ? 1 : 0);
   }
-  sql += ' ORDER BY created_at DESC';
+  sql += ' ORDER BY sort_order ASC, created_at DESC';
   return database.prepare(sql).all(...params).map(row => parseJsonFields(row, ['linked_scene_ids']));
 }
 
 export function createPlotHook(data) {
-  return dbInsert('plot_hooks', { description: data.description || '', resolved: 0, linked_scene_ids: '[]' }, [], 'plot_hook');
+  return dbInsert('plot_hooks', {
+    description: data.description || '', resolved: 0, linked_scene_ids: '[]',
+    sort_order: naechsteSortierung('plot_hooks'),
+  }, [], 'plot_hook');
+}
+
+export function reorderPlotHooks(ids) {
+  return dbReorder('plot_hooks', ids);
 }
 
 export function resolvePlotHook(id) {

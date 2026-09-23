@@ -1,19 +1,20 @@
-import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { dbGetAll, dbInsert, dbUpdate, dbDelete, dbReorder, naechsteSortierung } from './_core.js';
 
 export function getAllQuests(filters = {}) {
-  // priority wird über einen CASE-Ausdruck sortiert (siehe _core.js),
-  // DESC bedeutet damit "Kritisch zuerst". created_at als zweites
-  // Kriterium, damit gleich priorisierte Quests stabil sortiert bleiben.
+  // Zuerst die per Drag-and-Drop gesetzte Reihenfolge. Nie verschobene
+  // Quests (sort_order 0) sortiert die Priorität — ein CASE-Ausdruck, DESC
+  // heisst "Kritisch zuerst" (siehe _core.js) —, dann das Alter.
   return dbGetAll('quests', filters, [], {
-    orderBy: 'priority',
-    orderDir: 'DESC',
-    orderBy2: 'created_at',
-    orderDir2: 'DESC',
+    order: [['sort_order'], ['priority', 'DESC'], ['created_at', 'DESC']],
   });
 }
 
 export function createQuest(data) {
-  return dbInsert('quests', data, [], 'quest');
+  return dbInsert('quests', { sort_order: naechsteSortierung('quests'), ...data }, [], 'quest');
+}
+
+export function reorderQuests(ids) {
+  return dbReorder('quests', ids);
 }
 
 export function updateQuest(id, data) {

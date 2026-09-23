@@ -223,11 +223,17 @@ export default function StoryTab() {
     }
   }, [scenes, ipc, updateSceneLocal]);
 
-  // DnD-Reihenfolge für Quests, Fraktionen und Plot-Hooks: rein lokal,
-  // diese Tabellen haben keine sort_order-Spalte.
-  const handleReorderQuest = useCallback((fromId, toId) => setQuests((prev) => verschiebe(prev, fromId, toId)), []);
-  const handleReorderFaction = useCallback((fromId, toId) => setFactions((prev) => verschiebe(prev, fromId, toId)), []);
-  const handleReorderHook = useCallback((fromId, toId) => setPlotHooks((prev) => verschiebe(prev, fromId, toId)), []);
+  // DnD-Reihenfolge für Quests, Fraktionen und Plot-Hooks: sofort
+  // anzeigen, dann die ganze Reihenfolge in einem Aufruf speichern.
+  const sortiereUm = useCallback((liste, setListe, kanal, fromId, toId) => {
+    const next = verschiebe(liste, fromId, toId);
+    if (next === liste) return;
+    setListe(next);
+    ipc?.invoke(kanal, next.map((e) => e.id)).catch(() => {});
+  }, [ipc]);
+  const handleReorderQuest = useCallback((fromId, toId) => sortiereUm(quests, setQuests, 'quests:reorder', fromId, toId), [quests, sortiereUm]);
+  const handleReorderFaction = useCallback((fromId, toId) => sortiereUm(factions, setFactions, 'factions:reorder', fromId, toId), [factions, sortiereUm]);
+  const handleReorderHook = useCallback((fromId, toId) => sortiereUm(plotHooks, setPlotHooks, 'plotHooks:reorder', fromId, toId), [plotHooks, sortiereUm]);
 
   const handleNewHook = async () => {
     const desc = await promptDialog({

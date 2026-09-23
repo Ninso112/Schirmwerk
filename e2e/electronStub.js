@@ -63,7 +63,10 @@ export function installElectronStub() {
         players_present: ['Anna', 'Bob'], summary: 'Der Brief tauchte auf.',
         cliffhanger: 'Ein Schuss fällt.' },
     ],
-    'quests:getAll': [{ id: 7, title: 'Den Brief entschlüsseln', status: 'Aktiv', priority: 'Kritisch' }],
+    'quests:getAll': [
+      { id: 7, title: 'Den Brief entschlüsseln', status: 'Aktiv', priority: 'Kritisch' },
+      { id: 8, title: 'Den Fährmann bezahlen', status: 'Aktiv', priority: 'Normal' },
+    ],
     'plotHooks:getAll': [{ id: 8, description: 'Wer bezahlt den Grauen?', resolved: 0 }],
     'diceLog:list': [],
     // Aenderungsprotokoll fuer den Sitzungs-Entwurf. Die letzte Sitzung
@@ -155,6 +158,8 @@ export function installElectronStub() {
   window.__schirmwerkCharUpdates = [];
   // Was zuletzt an die Spieler geschickt wurde.
   window.__schirmwerkHandout = null;
+  // Per Drag-and-Drop gespeicherte Reihenfolgen: [kanal, ids].
+  window.__schirmwerkReihenfolgen = [];
 
   window.electron = {
     ipc: {
@@ -182,6 +187,10 @@ export function installElectronStub() {
           window.__schirmwerkAbbrueche.push(arg);
           return Promise.resolve({ ok: true });
         }
+        if (kanal.endsWith(':reorder')) {
+          window.__schirmwerkReihenfolgen.push([kanal, arg]);
+          return Promise.resolve();
+        }
         if (kanal === 'characters:update') {
           window.__schirmwerkCharUpdates.push(arg);
           return Promise.resolve(arg?.id);
@@ -200,14 +209,12 @@ export function installElectronStub() {
         }
         return kanal in daten ? Promise.resolve(daten[kanal]) : leer();
       },
-      send: () => {},
       on: (kanal, listener) => {
         (listeners[kanal] ||= []).push(listener);
         return () => {
           listeners[kanal] = (listeners[kanal] || []).filter((l) => l !== listener);
         };
       },
-      once: () => {},
     },
   };
 }
