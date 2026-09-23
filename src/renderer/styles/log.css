@@ -223,8 +223,6 @@
   text-align: center;
 }
 
-.log-placeholder-icon { font-size: 40px; opacity: 0.4; }
-
 .log-folder-list { display: flex; flex-direction: column; gap: 2px; }
 
 .log-folder-item {

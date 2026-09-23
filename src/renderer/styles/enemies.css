@@ -392,11 +392,6 @@
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
 }
 
-.npc-input.is-required:invalid,
-.npc-input.is-required:placeholder-shown {
-  border-color: rgba(255, 92, 122, 0.35);
-}
-
 .npc-textarea {
   resize: vertical;
   min-height: 72px;

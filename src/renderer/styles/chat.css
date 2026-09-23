@@ -58,15 +58,6 @@
   gap: var(--space-md);
   min-height: 0;
 }
-.chat-placeholder-message {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--color-text-muted);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-subtle);
-  border: 1px dashed var(--color-border-subtle);
-}
 .chat-messages {
   flex: 1;
   min-height: 0;

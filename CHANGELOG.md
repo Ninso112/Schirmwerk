@@ -90,6 +90,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
   darunter viele Doppelungen wie `btnSave`/`save` oder `errPrefix`/
   `errorPrefix`.
 
+- 12 CSS-Regeln für Klassen entfernt, die kein Element mehr trägt (u.a.
+  `.map-upload-btn`, `.search-modal-icon`, `.npc-input.is-required`).
+
 ### Aufgeräumt (zehnter Durchgang, Editoren)
 - Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
   `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,

@@ -20,11 +20,6 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.search-modal-icon {
-  font-size: 18px;
-  opacity: 0.7;
-}
-
 .search-modal-input {
   flex: 1;
   background: transparent;
@@ -74,12 +69,6 @@
 .search-modal-result.is-active {
   background: var(--color-bg-hover);
   border-color: var(--color-border);
-}
-
-.search-modal-result-icon {
-  font-size: 20px;
-  flex-shrink: 0;
-  margin-top: 1px;
 }
 
 .search-modal-result-body {

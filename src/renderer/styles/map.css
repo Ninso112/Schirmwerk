@@ -113,9 +113,6 @@
   text-align: center;
 }
 
-.map-empty-icon { font-size: 48px; opacity: 0.3; }
-.map-upload-btn { padding: 8px 16px; border-radius: 10px; border: 1px solid rgba(var(--accent-soft-rgb), 0.3); background: rgba(var(--accent-rgb), 0.18); color: var(--color-text); cursor: pointer; font-size: 13px; }
-
 .map-marker {
   position: absolute;
   transform: translate(-50%, -100%);
@@ -163,7 +160,6 @@
 
 .map-marker-name { font-weight: 600; color: var(--color-text); margin-bottom: 4px; }
 .map-marker-desc { color: var(--color-text-muted); font-size: 11px; margin-bottom: 6px; }
-.map-marker-goto { background: none; border: 1px solid var(--color-border-subtle); border-radius: 6px; color: var(--color-accent); cursor: pointer; font-size: 11px; padding: 2px 8px; }
 
 /* Locations view */
 .map-locations-view {
@@ -321,5 +317,4 @@
 .map-btn--danger:hover:not(:disabled) { background: rgba(255, 60, 60, 0.15); color: #ff6b6b; }
 
 .map-loc-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-md); height: 100%; color: var(--color-text-muted); text-align: center; }
-.map-placeholder-icon { font-size: 40px; opacity: 0.4; }
 .map-empty-msg { font-size: 11px; color: rgba(245, 245, 255, 0.35); padding: 8px; }
