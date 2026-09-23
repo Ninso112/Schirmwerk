@@ -17,7 +17,7 @@ vi.mock('electron', () => ({
 }));
 
 const { sanitizeName, ensureWithin, createCampaign,
-  createBackup, listBackups, restoreBackup } = await import('./filemanager.js');
+  createBackup, listBackups, restoreBackup, importCampaign } = await import('./filemanager.js');
 
 // TEST_ROOT traegt Date.now() im Namen, es entstand also bei JEDEM Lauf
 // ein neues Verzeichnis. Das afterAll weiter unten raeumte nur die eine
@@ -133,5 +133,22 @@ describe('restoreBackup', () => {
     const sicherung = (await listBackups(kampagne))[0];
     await expect(restoreBackup('', sicherung.path)).rejects.toThrow(/Kampagnenname/);
     await expect(restoreBackup('///', sicherung.path)).rejects.toThrow(/Kampagnenname/);
+  });
+});
+
+describe('Kampagne importieren', () => {
+  it('überschreibt keine bestehende Kampagne gleichen Namens', async () => {
+    // Vorher wurde die Datei einfach darüberkopiert — auch über die
+    // gerade offene Kampagne.
+    const quelle = path.join(TEST_ROOT, 'import.db');
+    await fs.writeFile(quelle, 'NEU');
+    const bestehend = path.join(TEST_ROOT, 'kampagnen', 'Hafen', 'kampagne.db');
+    await fs.mkdir(path.dirname(bestehend), { recursive: true });
+    await fs.writeFile(bestehend, 'ALT');
+
+    const name = await importCampaign(quelle, 'Hafen');
+    expect(name).toBe('Hafen 2');
+    expect(await fs.readFile(bestehend, 'utf8')).toBe('ALT');
+    expect(await importCampaign(quelle, 'Hafen')).toBe('Hafen 3');
   });
 });

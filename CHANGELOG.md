@@ -63,6 +63,17 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Beide Ansichten teilen sich das Laden (`utils/ueberblick.js`).
 - Vorbereitungs-Notizen wurden ohne Rückfrage gelöscht.
 
+- **Eine andere Kampagne zu löschen schaltete die offene auf `default`
+  um**, und scheiterte das Löschen, blieb die Datenbank geschlossen.
+  Geschlossen und gewechselt wird jetzt nur beim Löschen der offenen.
+- **Der Import überschrieb eine gleichnamige Kampagne** — auch die gerade
+  offene, unter der laufenden Verbindung. Er weicht jetzt auf „Name 2",
+  „Name 3" … aus.
+- **Der KI-Chat schickte den gesamten gespeicherten Verlauf mit** (bis zu
+  500 Nachrichten), jede Anfrage wurde über einen Spielabend teurer. Jetzt
+  sieht das Modell die letzten 40 (`MAX_VERLAUF_NACHRICHTEN`).
+- Gelöschte Bestiarium-Vorlagen liessen ihr Porträt in der Datei zurück.
+
 ### Aufgeräumt (zehnter Durchgang, Editoren)
 - Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
   `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,

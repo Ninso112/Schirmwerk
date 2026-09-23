@@ -123,3 +123,9 @@ export const LOCATION_TYPES = Object.freeze([
 // Chat-Loop als auch der System-Prompt dieselbe Zahl nennen können, ohne
 // dass ein Zirkel-Import entsteht.
 export const MAX_TOOL_ITERATIONS = 5;
+
+// Wie viele Nachrichten des Chatverlaufs das Modell je Anfrage sieht.
+// Gespeichert werden bis zu 500 (database/chat.js); alle mitzuschicken
+// liess jede Anfrage über einen Spielabend immer teurer werden, bis zum
+// Kontextlimit des Modells.
+export const MAX_VERLAUF_NACHRICHTEN = 40;

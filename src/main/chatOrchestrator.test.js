@@ -76,3 +76,13 @@ describe('runChatLoop', () => {
     expect(sendChatMessage).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('prepareChatRequest – Verlaufslänge', () => {
+  it('schickt nur die jüngsten Nachrichten mit', async () => {
+    const { MAX_VERLAUF_NACHRICHTEN } = await import('../shared/constants.js');
+    const verlauf = Array.from({ length: 300 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `#${i}` }));
+    const { messages } = prepareChatRequest({ messages: verlauf });
+    expect(messages).toHaveLength(MAX_VERLAUF_NACHRICHTEN + 1);
+    expect(messages.at(-1).content).toBe('#299');
+  });
+});

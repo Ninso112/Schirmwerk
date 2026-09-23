@@ -15,6 +15,7 @@ const { createBackup } = await import('../filemanager.js');
 beforeAll(() => { db.initDatabase('integration'); });
 afterAll(() => {
   db.closeDatabase();
+  db.closeBestiary();
   fs.rmSync(verzeichnis, { recursive: true, force: true });
 });
 
@@ -104,6 +105,15 @@ describe('Datenbank-Integration', () => {
     expect(db.getAllNotes().some((n) => n.id === id)).toBe(true);
     db.redoChangelogEntry(loeschung.id);
     expect(db.getAllNotes().some((n) => n.id === id)).toBe(false);
+  });
+
+  it('löscht mit einer Bestiarium-Vorlage auch ihr Porträt', () => {
+    const bild = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const id = Number(db.createTemplate({ name: 'Ghul' }));
+    db.setPortrait('template', id, bild);
+    db.deleteTemplate(id);
+    const rest = db.getBestiaryDb().prepare("SELECT COUNT(*) AS n FROM portraits WHERE entity_type = 'template' AND entity_id = ?").get(id);
+    expect(rest.n).toBe(0);
   });
 
   it('rüstet sort_order in einer alten Datei nach', () => {

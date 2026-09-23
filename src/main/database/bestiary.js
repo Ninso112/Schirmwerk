@@ -287,6 +287,12 @@ export function updateTemplate(id, daten) {
 }
 
 export function deleteTemplate(id) {
-  getBestiaryDb().prepare('DELETE FROM enemy_templates WHERE id = ?').run(id);
+  // Das Porträt gleich mit: das Bestiarium hat kein Undo, das es je
+  // wieder bräuchte, und verwaiste Bilder blähten die Datei nur auf.
+  const db = getBestiaryDb();
+  db.transaction(() => {
+    db.prepare('DELETE FROM enemy_templates WHERE id = ?').run(id);
+    db.prepare("DELETE FROM portraits WHERE entity_type = 'template' AND entity_id = ?").run(id);
+  })();
   return { ok: true };
 }

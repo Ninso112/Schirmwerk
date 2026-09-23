@@ -111,7 +111,12 @@ async function kopiereDb(src, dest, offeneDb) {
  * Returns the campaign name used.
  */
 export async function importCampaign(srcPath, campaignName) {
-  const safeName = sanitizeName(campaignName, 'Kampagnenname');
+  // Nie über eine bestehende Kampagne kopieren — womöglich die gerade
+  // offene. Stattdessen "Name 2", "Name 3", …
+  const basis = sanitizeName(campaignName, 'Kampagnenname');
+  const vorhanden = new Set(await listCampaigns());
+  let safeName = basis;
+  for (let i = 2; vorhanden.has(safeName); i++) safeName = `${basis} ${i}`;
   const dir = getCampaignDir(safeName);
   await fs.mkdir(dir, { recursive: true });
 

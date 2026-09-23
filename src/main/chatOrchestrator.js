@@ -9,7 +9,7 @@ import { buildContext } from './database/context.js';
 import { executeTool } from './toolExecutor.js';
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
-import { MAX_TOOL_ITERATIONS } from '../shared/constants.js';
+import { MAX_TOOL_ITERATIONS, MAX_VERLAUF_NACHRICHTEN } from '../shared/constants.js';
 
 /**
  * @typedef {Object} ChatMessage
@@ -70,7 +70,7 @@ export function prepareChatRequest(payload) {
   const systemMessage = { role: 'system', content: systemPromptText };
 
   const userMessages = Array.isArray(input.messages)
-    ? input.messages.filter((m) => m?.role !== 'system')
+    ? input.messages.filter((m) => m?.role !== 'system').slice(-MAX_VERLAUF_NACHRICHTEN)
     : [];
   const messages = [systemMessage, ...userMessages];
 

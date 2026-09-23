@@ -619,10 +619,16 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('campaign:delete', async (_e, name) => {
-    // Vor dem Löschen auf 'default' wechseln, sonst läge die offene DB im gelöschten Verzeichnis
-    closeDatabase();
-    await deleteCampaign(name);
-    await activateCampaign('default');
+    // Nur die offene Kampagne muss vorher zu. Vorher wurde immer
+    // geschlossen und auf 'default' gewechselt — auch beim Löschen einer
+    // anderen, und nach einem Fehler blieb die Datenbank ganz zu.
+    const aktiv = sanitizeName(name, 'Kampagnenname') === getActiveCampaign();
+    if (aktiv) closeDatabase();
+    try {
+      await deleteCampaign(name);
+    } finally {
+      if (aktiv) await activateCampaign('default');
+    }
     return { ok: true };
   });
 
