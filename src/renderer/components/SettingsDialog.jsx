@@ -117,7 +117,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setStatus(`Konnte Einstellungen nicht laden: ${message}`);
+      setStatus(t('settingsLoadFailed', { msg: message }));
     } finally {
       setLoading(false);
     }
@@ -231,10 +231,10 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         setCustomSystemPrompt(res.systemPrompt || '');
         setUseCustomPrompt(Boolean(res.useCustomPrompt));
       }
-      setStatus('Auf Standardwerte zurückgesetzt.');
+      setStatus(t('settingsReset'));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setStatus(`Zurücksetzen fehlgeschlagen: ${message}`);
+      setStatus(t('settingsResetFailed', { msg: message }));
     }
   }, [ipc, t]);
 
@@ -414,7 +414,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 
                 <div className="settings-field">
                   <label className="settings-label" htmlFor="model">
-                    Modell
+                    {t('modelLabel')}
                   </label>
                   <select
                     id="model"
@@ -441,7 +441,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                 <div className="settings-field">
                   <div className="settings-row settings-row--between">
                     <label className="settings-label" htmlFor="temperature">
-                      Temperatur
+                      {t('temperatureLabel')}
                     </label>
                     <div className="settings-value">{temperature.toFixed(2)}</div>
                   </div>
@@ -461,7 +461,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 
                 <div className="settings-field">
                   <label className="settings-label" htmlFor="maxTokens">
-                    Max Token Limit
+                    {t('maxTokensLabel')}
                   </label>
                   <input
                     id="maxTokens"
@@ -527,9 +527,9 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                       onChange={e => setUseCustomPrompt(e.target.checked)}
                       style={{ marginRight: 8 }}
                     />
-                    Benutzerdefinierten System-Prompt verwenden
+                    {t('useCustomPrompt')}
                   </label>
-                  <div className="settings-help">Wenn aktiviert, ersetzt dieser Prompt den Standard-System-Prompt.</div>
+                  <div className="settings-help">{t('customPromptHelp')}</div>
                 </div>
 
                 <div className="settings-field">
@@ -540,7 +540,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     rows={12}
                     value={customSystemPrompt}
                     onChange={e => setCustomSystemPrompt(e.target.value)}
-                    placeholder="Du bist ein Spielleiter-Assistent für das HTBAH-System…"
+                    placeholder={t('promptPlaceholder')}
                     disabled={!useCustomPrompt}
                   />
                 </div>
@@ -557,14 +557,14 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     onClick={() => setCustomSystemPrompt(CUSTOM_PROMPT_TEMPLATE)}
                     disabled={!useCustomPrompt}
                   >
-                    Vorlage einfügen
+                    {t('insertTemplate')}
                   </button>
                   <button
                     type="button"
                     className="settings-button settings-button--secondary"
                     onClick={() => { setCustomSystemPrompt(''); setUseCustomPrompt(false); }}
                   >
-                    Zurücksetzen
+                    {t('reset')}
                   </button>
                   <button
                     type="button"
@@ -690,9 +690,9 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     type="button"
                     className="settings-button settings-button--secondary"
                     onClick={handleReset}
-                    title="Setzt alle Einstellungen auf Standardwerte zurueck (API-Key bleibt erhalten)"
+                    title={t('settingsResetHint')}
                   >
-                    ↺ Zurücksetzen
+                    ↺ {t('reset')}
                   </button>
                 </div>
                 {status && <div className="settings-status">{status}</div>}
@@ -703,7 +703,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 
         <footer className="settings-footer">
           <button type="button" className="settings-button" onClick={onClose}>
-            Schließen
+            {t('close')}
           </button>
         </footer>
       </div>
@@ -712,14 +712,14 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
 }
 
 function LanguageSwitcher() {
-  const { locale, setLocale, supported } = useLocale();
+  const { locale, setLocale, supported, t } = useLocale();
   // Locale-Labels sind selbst übersetzbar: "Deutsch" auf Deutsch,
   // "German" auf Englisch etc. Wir nutzen einen einfachen Mapping-
   // Ansatz, der später durch eine vollständige UI-Strings-Erweiterung
   // ersetzt werden kann.
   const labels = { de: { de: 'Deutsch', en: 'German' }, en: { de: 'Englisch', en: 'English' } };
   return (
-    <div className="settings-theme-row" role="radiogroup" aria-label="Sprache">
+    <div className="settings-theme-row" role="radiogroup" aria-label={t('language')}>
       {supported.map((code) => (
         <label key={code} className="settings-theme-option">
           <input

@@ -269,7 +269,7 @@ function SkillCategory({ category, skills, onChange }) {
         </div>
       ) : (
         <button className="char-add-skill-btn" onClick={() => setAdding(true)}>
-          + Skill hinzufügen
+          {t('skillAddLong')}
         </button>
       )}
     </div>
@@ -380,7 +380,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
-      showToast('Bitte einen Namen eingeben.', 'error');
+      showToast(t('charNameRequired'), 'error');
       return;
     }
     setSaving(true);
@@ -406,7 +406,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
     } finally {
       setSaving(false);
     }
-  }, [form, isNew, onCreate, onUpdate, onBack]);
+  }, [form, isNew, onCreate, onUpdate, onBack, t]);
 
   const handleDelete = useCallback(async () => {
     const ok = await confirmDialog({
@@ -434,11 +434,11 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
             {saving ? t('saving') : t('save')}
           </button>
           <button className="char-btn" onClick={() => openPrintableHtml(exportCharacter(form))}>
-            🖨 Drucken
+            🖨 {t('print')}
           </button>
           {!isNew && (
             <button className="char-btn char-btn--danger" onClick={handleDelete} disabled={saving}>
-              Löschen
+              {t('delete')}
             </button>
           )}
         </div>
@@ -593,7 +593,7 @@ export default function CharacterTab() {
     return (
       <section className="tab-page">
         <div className="tab-page-placeholder tab-page-placeholder--error">
-          Fehler: {error}
+          {t('errorPrefix', { message: error })}
         </div>
       </section>
     );

@@ -60,8 +60,8 @@ export default function MapTab() {
     if (!ipc?.invoke) return;
     try {
       const filePath = await ipc.invoke('dialog:openFile', {
-        title: 'Kartenbild öffnen',
-        filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+        title: t('titleLoadMap'),
+        filters: [{ name: t('fileFilterImages'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
       });
       if (filePath) {
         setMapImage(`file://${filePath}`);

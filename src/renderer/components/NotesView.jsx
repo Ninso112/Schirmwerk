@@ -73,10 +73,10 @@ export default function NotesView({
         {local ? (
           <div className="log-editor">
             <div className="log-editor-header">
-              <h2 className="log-section-title">{local.id ? 'Notiz bearbeiten' : 'Neue Notiz'}</h2>
+              <h2 className="log-section-title">{local.id ? t('noteEdit') : t('noteNew')}</h2>
               {local.id && (
                 <span className="log-autosave-status" aria-live="polite">
-                  {savingNote ? 'Speichere…' : 'Auto-Save aktiv'}
+                  {savingNote ? t('saving') : t('autoSaveActive')}
                 </span>
               )}
               <div className="log-editor-actions">

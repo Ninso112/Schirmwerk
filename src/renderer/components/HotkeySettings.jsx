@@ -36,7 +36,7 @@ export default function HotkeySettings({ hotkeys, onChange }) {
   return (
     <div className="settings-field">
       <label className="settings-label">
-        Tastenkürzel
+        {t('hotkeyTitle')}
         {isModified && (
           <button
             type="button"
@@ -45,12 +45,12 @@ export default function HotkeySettings({ hotkeys, onChange }) {
             title={t('hotkeyReset')}
             style={{ marginLeft: 8, fontSize: 11 }}
           >
-            ↺ Auf Standard
+            {t('resetToDefault')}
           </button>
         )}
       </label>
       <div className="settings-help" style={{ marginBottom: 8 }}>
-        Klicke auf ein Feld und drücke die gewünschte Taste. Mit Escape brichst du ab.
+        {t('hotkeyHelp')}
       </div>
       {Object.keys(HOTKEY_LABELS).map((key) => (
         <HotkeyRow

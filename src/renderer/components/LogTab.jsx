@@ -145,7 +145,7 @@ export default function LogTab() {
       const requestId = `recap-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       await ipc.invoke('chat:sendMessage', { requestId, messages: [{ role: 'user', content: prompt }] });
       // User informieren, dass die Antwort im Chat-Panel erscheint
-      showToast(`Recap (${style}) wird im Chat generiert…`, 'info');
+      showToast(t('recapStarted', { style }), 'info');
     } finally {
       setGeneratingRecap(false);
     }

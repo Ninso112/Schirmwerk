@@ -13,7 +13,7 @@ export default function EditorKopf({ bearbeitung, titelNeu, titelBearbeiten }) {
       <h2 className="story-section-title">{edit.id ? titelBearbeiten : titelNeu}</h2>
       {edit.id && (
         <span className="log-autosave-status" aria-live="polite">
-          {saving ? 'Speichere…' : 'Auto-Save aktiv'}
+          {saving ? t('saving') : t('autoSaveActive')}
         </span>
       )}
       <div className="story-editor-actions">

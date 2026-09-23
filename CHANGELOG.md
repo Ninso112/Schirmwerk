@@ -74,6 +74,22 @@ Alle nennenswerten Änderungen an Schirmwerk.
   sieht das Modell die letzten 40 (`MAX_VERLAUF_NACHRICHTEN`).
 - Gelöschte Bestiarium-Vorlagen liessen ihr Porträt in der Datei zurück.
 
+- **Rund 50 Texte standen fest auf Deutsch im Code** — Editor-Titel,
+  Auto-Save-Hinweis, Zähler in den Seitenleisten, Statusmeldungen in
+  Einstellungen und Kampagnendialog, Hotkey- und Freigabe-Dialog. In der
+  englischen Oberfläche erschienen sie weiter deutsch. Für die meisten
+  gab es den Schlüssel sogar schon, er wurde nur nicht benutzt.
+- **Die Änderungshistorie zeigte bei Plot-Hooks und Gegenständen den
+  rohen Schlüsselnamen** statt des Typs: der Schlüssel wurde aus dem
+  Datensatztyp zusammengesetzt (`changelogEntityPlot_hook`), für `item`
+  gab es keinen. Jetzt eine feste Zuordnung. Einträge vom Typ „Erstellt"
+  haben dort jetzt auch einen Rückgängig-Knopf.
+- „Kampagne gelöscht. Aktiv: default." stimmte nur, wenn die offene
+  Kampagne gelöscht wurde.
+- 175 ungenutzte Schlüssel aus beiden Wörterbüchern entfernt (770 → 621),
+  darunter viele Doppelungen wie `btnSave`/`save` oder `errPrefix`/
+  `errorPrefix`.
+
 ### Aufgeräumt (zehnter Durchgang, Editoren)
 - Szenen, Quests, Fraktionen, Sitzungen und Notizen teilen sich den Hook
   `useEintragBearbeiten` (Auswahl, Bearbeitungsstand, Speichern,

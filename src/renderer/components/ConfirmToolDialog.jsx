@@ -122,7 +122,7 @@ export default function ConfirmToolDialog() {
               checked={autoApprove}
               onChange={handleAutoApproveChange}
             />
-            Schreib-Tools automatisch genehmigen
+            {t('confirmAutoApprove')}
           </label>
           <label className="confirm-auto-label confirm-auto-label--secondary">
             <input
@@ -130,7 +130,7 @@ export default function ConfirmToolDialog() {
               checked={autoApproveDefault}
               onChange={handleAutoApproveDefaultChange}
             />
-            Als Standard aktiviert (bleibt nach Neustart gesetzt)
+            {t('confirmAutoApproveDefault')}
           </label>
         </div>
 

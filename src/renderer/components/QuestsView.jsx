@@ -15,7 +15,7 @@ export default function QuestsView({ quests, bearbeitung, onNewQuest, onReorderQ
       <aside className="story-sidebar">
         <div className="story-sidebar-section">
           <div className="story-sidebar-header">
-            <span>Quests ({quests.length})</span>
+            <span>{t('questsCount', { n: quests.length })}</span>
             <button type="button" className="story-add-btn" onClick={onNewQuest} title={t('questNew')}>+</button>
           </div>
           <div className="story-tree">
@@ -49,7 +49,7 @@ export default function QuestsView({ quests, bearbeitung, onNewQuest, onReorderQ
       <main className="story-main">
         {local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu="Neue Quest" titelBearbeiten="Quest bearbeiten" />
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('questNew')} titelBearbeiten={t('questEdit')} />
             <div className="story-editor-form">
               <div className="story-field">
                 <label className="story-label">{t('questTitle')}</label>

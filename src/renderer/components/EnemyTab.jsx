@@ -422,7 +422,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               placeholder={t('placeholderSkillNew')}
             />
             <button className="npc-btn" onClick={addSkill}>
-              + Skill
+              {t('skillAddShort')}
             </button>
           </div>
         </div>
@@ -478,7 +478,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               placeholder={t('placeholderAttackFormulaOptional')}
             />
             <button className="npc-btn" onClick={addAttack}>
-              + Angriff
+              {t('attackAdd')}
             </button>
           </div>
         </div>

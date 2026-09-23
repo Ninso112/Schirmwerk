@@ -39,7 +39,11 @@ test('übernimmt geänderte Hotkeys ohne Neustart', async ({ page }) => {
   await page.evaluate(() => window.__schirmwerkEmit('app:openSettings'));
   await expect(page.locator('.settings-dialog, [role="dialog"]').first()).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('Control+j');
-  await expect(page.locator('.search-modal, .search-overlay').first()).toBeVisible();
+  // Die Einstellungen werden nach dem Schliessen asynchron neu gelesen:
+  // so lange drücken, bis das neue Kürzel greift.
+  const suche = page.locator('.search-modal, .search-overlay').first();
+  await expect(async () => {
+    await page.keyboard.press('Control+j');
+    await expect(suche).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 5000 });
 });

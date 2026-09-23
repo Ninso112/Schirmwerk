@@ -80,14 +80,14 @@ export default function ScenesView({
       <aside className="story-sidebar">
         <div className="story-sidebar-section">
           <div className="story-sidebar-header">
-            <span>Szenen ({scenes.length})</span>
-            <button type="button" className="story-add-btn" onClick={onNewScene} title="Neue Szene">+</button>
+            <span>{t('scenesCount', { n: scenes.length })}</span>
+            <button type="button" className="story-add-btn" onClick={onNewScene} title={t('titleNewScene')}>+</button>
           </div>
           <div className="story-filter-row">
             <span className="story-filter-label">
               Filter{statusFilters.size > 0 ? ` (${statusFilters.size})` : ''}:
             </span>
-            <div className="story-filter-checkboxes" role="group" aria-label="Szenen nach Status filtern">
+            <div className="story-filter-checkboxes" role="group" aria-label={t('titleFilterScenes')}>
               {STATUSES.map((s) => (
                 <label key={s} className="story-filter-checkbox">
                   <input
@@ -103,7 +103,7 @@ export default function ScenesView({
                   type="button"
                   className="story-filter-clear"
                   onClick={clearStatusFilters}
-                  title="Alle Filter entfernen"
+                  title={t('storyFilterClearTitle')}
                 >
 
                 </button>
@@ -113,10 +113,10 @@ export default function ScenesView({
           <div className="story-tree">
             {Object.keys(filteredTree).sort((a, b) => Number(a) - Number(b)).map((act) => (
               <div key={act} className="story-act">
-                <div className="story-act-header">Akt {act}</div>
+                <div className="story-act-header">{t('sceneAkt')} {act}</div>
                 {Object.keys(filteredTree[act]).sort((a, b) => Number(a) - Number(b)).map((chapter) => (
                   <div key={chapter} className="story-chapter">
-                    <div className="story-chapter-header">Kapitel {chapter}</div>
+                    <div className="story-chapter-header">{t('sceneChapter')} {chapter}</div>
                     {filteredTree[act][chapter]
                       .slice()
                       .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || (a.id - b.id))
@@ -137,7 +137,7 @@ export default function ScenesView({
             ))}
             {Object.keys(filteredTree).length === 0 && statusFilters.size > 0 && (
               <div className="story-empty">
-                Keine Szenen mit Status {Array.from(statusFilters).join(', ')}.
+                {t('sceneFilterEmpty', { list: Array.from(statusFilters).join(', ') })}
               </div>
             )}
             {scenes.length === 0 && (
@@ -148,8 +148,8 @@ export default function ScenesView({
 
         <div className="story-sidebar-section">
           <div className="story-sidebar-header">
-            <span>Plot-Hooks ({openHooks.length})</span>
-            <button type="button" className="story-add-btn" onClick={onNewHook} title="Neuer Plot-Hook">+</button>
+            <span>{t('hooksCount', { n: openHooks.length })}</span>
+            <button type="button" className="story-add-btn" onClick={onNewHook} title={t('titleNewPlotHook')}>+</button>
           </div>
           <div className="story-hooks">
             {openHooks.map((hook) => (
@@ -167,14 +167,14 @@ export default function ScenesView({
               >
                 <span className="story-hook-desc">{hook.description}</span>
                 <div className="story-hook-actions">
-                  <button type="button" className="story-hook-btn" onClick={() => onResolveHook(hook.id)} title="Aufgelöst markieren">✓</button>
-                  <button type="button" className="story-hook-btn story-hook-btn--danger" onClick={() => onDeleteHook(hook.id)} title="Löschen">✕</button>
+                  <button type="button" className="story-hook-btn" onClick={() => onResolveHook(hook.id)} title={t('titleResolve')}>✓</button>
+                  <button type="button" className="story-hook-btn story-hook-btn--danger" onClick={() => onDeleteHook(hook.id)} title={t('delete')}>✕</button>
                 </div>
               </div>
             ))}
             {closedHooks.length > 0 && (
               <details className="story-hooks-resolved">
-                <summary>{closedHooks.length} aufgelöst</summary>
+                <summary>{t('hooksResolvedCount', { n: closedHooks.length })}</summary>
                 {closedHooks.map((hook) => (
                   <div key={hook.id} className="story-hook-item is-resolved">
                     <span className="story-hook-desc">{hook.description}</span>
@@ -217,7 +217,7 @@ export default function ScenesView({
                   >
                     <div className="story-timeline-dot" />
                     <div className="story-timeline-content">
-                      <div className="story-timeline-meta">Akt {scene.act} · Kap {scene.chapter}</div>
+                      <div className="story-timeline-meta">{t('actChapter', { act: scene.act, chapter: scene.chapter })}</div>
                       <div className="story-timeline-title">{STATUS_ICONS[scene.status] || '○'} {scene.title}</div>
                       {scene.description && (
                         <div className="story-timeline-desc">{scene.description.slice(0, 120)}{scene.description.length > 120 ? '…' : ''}</div>
@@ -230,7 +230,7 @@ export default function ScenesView({
           </div>
         ) : local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu="Neue Szene" titelBearbeiten="Szene bearbeiten" />
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('titleNewScene')} titelBearbeiten={t('sceneEdit')} />
 
             <div className="story-editor-form">
               <div className="story-field">
@@ -278,7 +278,7 @@ export default function ScenesView({
                   value={local.linked_location_id || ''}
                   onChange={(e) => update({ linked_location_id: e.target.value ? Number(e.target.value) : null })}
                 >
-                  <option value="">— Kein Ort —</option>
+                  <option value="">{t('sceneNoLocation')}</option>
                   {locations.map((loc) => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
                 </select>
               </div>
@@ -313,7 +313,7 @@ export default function ScenesView({
           </div>
         ) : (
           <div className="story-placeholder">
-            <p>Wähle eine Szene aus dem Baum oder erstelle eine neue mit dem <strong>+</strong> Button.</p>
+            <p>{t('scenePick')}</p>
           </div>
         )}
       </main>

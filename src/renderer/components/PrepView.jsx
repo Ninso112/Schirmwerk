@@ -54,7 +54,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
     <div className="log-body prep-panel">
       <aside className="log-sidebar">
         <div className="log-sidebar-header">
-          <span>Checkliste ({prepNotes.length})</span>
+          <span>{t('checklistCount', { n: prepNotes.length })}</span>
           <button type="button" className="log-add-btn" onClick={handleNew}>+</button>
         </div>
         <div className="log-note-list">
@@ -104,7 +104,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
             <h3 className="prep-section-title">{t('prepCliffhanger')}</h3>
             {prepSession ? (
               <div className="prep-section-content">
-                <div className="prep-session-meta">Session #{prepSession.session_number} · {prepSession.date || '?'}</div>
+                <div className="prep-session-meta">{t('sessionTitle', { n: prepSession.session_number })} · {prepSession.date || '?'}</div>
                 <p className="prep-text">{prepSession.cliffhanger || <em>{t('noCliffhanger')}</em>}</p>
               </div>
             ) : (
@@ -139,7 +139,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
             <h3 className="prep-section-title">{t('prepNextScene')}</h3>
             {prepNextScene ? (
               <div className="prep-section-content">
-                <div className="prep-session-meta">Akt {prepNextScene.act} · Kapitel {prepNextScene.chapter}</div>
+                <div className="prep-session-meta">{t('actChapter', { act: prepNextScene.act, chapter: prepNextScene.chapter })}</div>
                 <p className="prep-item-title">{prepNextScene.title}</p>
                 {prepNextScene.description && <p className="prep-text">{prepNextScene.description}</p>}
                 {prepNextScene.dm_notes && <p className="prep-text prep-text--private">{prepNextScene.dm_notes}</p>}

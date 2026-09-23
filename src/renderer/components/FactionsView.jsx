@@ -15,7 +15,7 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
       <aside className="story-sidebar">
         <div className="story-sidebar-section">
           <div className="story-sidebar-header">
-            <span>Fraktionen ({factions.length})</span>
+            <span>{t('factionsCount', { n: factions.length })}</span>
             <button type="button" className="story-add-btn" onClick={onNewFaction} title={t('factionNew')}>+</button>
           </div>
           <div className="story-tree">
@@ -47,7 +47,7 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
       <main className="story-main">
         {local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu="Neue Fraktion" titelBearbeiten="Fraktion bearbeiten" />
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('factionNew')} titelBearbeiten={t('factionEdit')} />
             <div className="story-editor-form">
               <div className="story-field">
                 <label className="story-label">{t('factionName')}</label>

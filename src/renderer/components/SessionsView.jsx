@@ -48,7 +48,7 @@ export default function SessionsView({
                 onClick={() => onSelectSession(session.id)}
               >
                 <span className="log-session-number">#{session.session_number || '?'}</span>
-                <span className="log-session-date">{session.date || 'kein Datum'}</span>
+                <span className="log-session-date">{session.date || t('noDate')}</span>
                 {session.cliffhanger && <span className="log-session-cliff" title={session.cliffhanger}>&bull;</span>}
               </button>
             ))}
@@ -71,7 +71,7 @@ export default function SessionsView({
         {local ? (
           <div className="log-editor">
             <div className="log-editor-header">
-              <h2 className="log-section-title">{local.id ? `Session #${local.session_number}` : 'Neue Session'}</h2>
+              <h2 className="log-section-title">{local.id ? t('sessionTitle', { n: local.session_number }) : t('sessionNew')}</h2>
               <div className="log-editor-actions">
                 {local.id && (
                   <button type="button" className="log-btn log-btn--danger" onClick={onDeleteSession}>{t('delete')}</button>

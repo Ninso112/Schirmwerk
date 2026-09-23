@@ -82,3 +82,14 @@ test('schliesst den Orts-Editor mit Abbrechen', async ({ page }) => {
   await page.locator('.map-btn', { hasText: 'Abbrechen' }).click();
   await expect(page.locator('.map-loc-editor')).toHaveCount(0);
 });
+
+test('übersetzt den Editor-Kopf auf Englisch', async ({ page }) => {
+  // Titel und Auto-Save-Hinweis standen fest auf Deutsch im Code.
+  await page.evaluate(() => { localStorage.setItem('schirmwerk.locale', 'en'); });
+  await page.reload();
+  await page.locator('.tabbar-tab').nth(1).click();
+  await page.locator('.story-subtab').nth(1).click();
+  await page.locator('.story-tree .story-scene-item').first().click();
+  await expect(page.locator('.story-section-title')).toHaveText('Edit quest');
+  await expect(page.locator('.log-autosave-status')).toHaveText('Auto-Save active');
+});

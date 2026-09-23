@@ -55,7 +55,7 @@ export default function DashboardTab() {
           <div className="dashboard-card-title">{t('dashboardLastSession')}</div>
           {lastSession ? (
             <div className="dashboard-card-body">
-              <div className="dashboard-card-meta">Session #{lastSession.session_number} · {lastSession.date || '?'}</div>
+              <div className="dashboard-card-meta">{t('sessionTitle', { n: lastSession.session_number })} · {lastSession.date || '?'}</div>
               {lastSession.summary && (
                 <p className="dashboard-card-text">{lastSession.summary.slice(0, 200)}{lastSession.summary.length > 200 ? '…' : ''}</p>
               )}
@@ -109,7 +109,7 @@ export default function DashboardTab() {
           <div className="dashboard-card-title">{t('dashboardNextScene')}</div>
           {nextScene ? (
             <div className="dashboard-card-body">
-              <div className="dashboard-card-meta">Akt {nextScene.act} · Kapitel {nextScene.chapter} · {nextScene.status}</div>
+              <div className="dashboard-card-meta">{t('actChapter', { act: nextScene.act, chapter: nextScene.chapter })} · {nextScene.status}</div>
               <p className="dashboard-card-item-title">{nextScene.title}</p>
               {nextScene.description && (
                 <p className="dashboard-card-text">{nextScene.description.slice(0, 160)}{nextScene.description.length > 160 ? '…' : ''}</p>

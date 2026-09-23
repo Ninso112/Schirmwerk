@@ -74,7 +74,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       await load();
       setStatus(t('campaignCreated', { name: newName.trim() }));
     } catch (err) {
-      setStatus(`Fehler: ${err.message}`);
+      setStatus(t('errorPrefix', { message: err.message }));
     } finally {
       setLoading(false);
     }
@@ -87,7 +87,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       await ipc.invoke('campaign:switch', name);
       setStatus(t('campaignLoaded', { name }));
     } catch (err) {
-      setStatus(`Fehler: ${err.message}`);
+      setStatus(t('errorPrefix', { message: err.message }));
     } finally {
       setLoading(false);
     }
@@ -131,7 +131,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       await load();
       setStatus(t('campaignDeleted', { name }));
     } catch (err) {
-      setStatus(`Fehler: ${err.message}`);
+      setStatus(t('errorPrefix', { message: err.message }));
     } finally {
       setLoading(false);
     }
@@ -245,7 +245,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                           disabled={loading}
                           title={t('campaignExportTitle')}
                         >
-                          Export
+                          {t('exportShort')}
                         </button>
                         {name !== 'default' && (
                           <button

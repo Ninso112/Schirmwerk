@@ -18,7 +18,7 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
     <div className="map-locations-view">
       <aside className="map-loc-sidebar">
         <div className="map-loc-sidebar-header">
-          <span>Orte ({locations.length})</span>
+          <span>{t('locationsCount', { n: locations.length })}</span>
           <button type="button" className="map-add-btn" onClick={onNewLocation}>+</button>
         </div>
         <div className="map-loc-list">
@@ -42,7 +42,7 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
         {local ? (
           <div className="map-loc-editor">
             <div className="map-loc-editor-header">
-              <h2 className="map-section-title">{local.id ? 'Ort bearbeiten' : 'Neuer Ort'}</h2>
+              <h2 className="map-section-title">{local.id ? t('locationEdit') : t('titleNewLocation')}</h2>
               <div className="map-editor-actions">
                 {local.id && (
                   <button

@@ -3,24 +3,37 @@
 import React, { memo } from 'react';
 import { useT } from '../hooks/useT.js';
 
-const STATUS_TEXTS = {
-  pending: '…',
-  done: 'Rückgängig',
-  error: 'Fehler',
-  default: '↩ Rückgängig',
+const STATUS_KEYS = {
+  pending: 'changelogLoading',
+  done: 'changelogUndone',
+  error: 'changelogError',
 };
+
+// entity_type → Schlüssel. Vorher aus dem Typ zusammengesetzt: aus
+// 'plot_hook' wurde 'changelogEntityPlot_hook', und für 'item' gab es
+// gar keinen Schlüssel — angezeigt wurde dann der rohe Schlüsselname.
+const ENTITY_KEYS = {
+  character: 'changelogEntityCharacter', npc: 'changelogEntityNpc',
+  scene: 'changelogEntityScene', plot_hook: 'changelogEntityHook',
+  location: 'changelogEntityLocation', session: 'changelogEntitySession',
+  note: 'changelogEntityNote', quest: 'changelogEntityQuest',
+  faction: 'changelogEntityFaction', item: 'changelogEntityItem',
+};
+const ACTION_KEYS = { create: 'changelogCreate', update: 'changelogUpdate', delete: 'changelogDelete' };
 
 const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUndo }) {
   const t = useT();
-  const canUndo = (entry.action === 'update' || entry.action === 'delete') && entry.old_value;
+  // Ein Anlegen lässt sich ebenfalls zurücknehmen (der Datensatz wird
+  // gelöscht) — dafür braucht es keinen Vorher-Zustand.
+  const canUndo = entry.action === 'create' || Boolean(entry.old_value);
   return (
     <li className="changelog-entry">
       <div className="changelog-entry-main">
         <span className={`changelog-badge changelog-badge--${entry.action}`}>
-          {t(`changelog${entry.action.charAt(0).toUpperCase() + entry.action.slice(1)}`)}
+          {ACTION_KEYS[entry.action] ? t(ACTION_KEYS[entry.action]) : entry.action}
         </span>
         <span className="changelog-entry-entity">
-          {t(`changelogEntity${entry.entity_type.charAt(0).toUpperCase() + entry.entity_type.slice(1)}`)} #{entry.entity_id}
+          {ENTITY_KEYS[entry.entity_type] ? t(ENTITY_KEYS[entry.entity_type]) : entry.entity_type} #{entry.entity_id}
         </span>
         {entry.source === 'ai' && (
           <span className="changelog-badge changelog-badge--ai">{t('changelogAiBadge')}</span>
@@ -36,7 +49,7 @@ const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUnd
           disabled={status === 'pending' || status === 'done'}
           onClick={() => onUndo(entry.id)}
         >
-          {STATUS_TEXTS[status] || t('changelogUndo')}
+          {t(STATUS_KEYS[status] || 'changelogUndo')}
         </button>
       )}
     </li>
