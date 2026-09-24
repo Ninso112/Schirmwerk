@@ -30,7 +30,7 @@ describe('docs/ipc-channels.md', () => {
     // einer Sammelzeile (`characters:*`) beschrieben sind.
     const crudDomaenen = new Set([
       'characters', 'npcs', 'story', 'plotHooks', 'locations',
-      'sessions', 'notes', 'quests', 'factions', 'items', 'randomTables', 'maps', 'chronicle', 'handouts',
+      'sessions', 'notes', 'quests', 'factions', 'items', 'randomTables', 'maps', 'chronicle', 'handouts', 'clues',
     ]);
     const fehlend = kanaele.filter((k) => {
       const [domaene] = k.split(':');

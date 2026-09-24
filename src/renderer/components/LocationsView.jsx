@@ -6,6 +6,7 @@ import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
 import PinKnopf from './PinKnopf.jsx';
+import BegegnungenFeld from './BegegnungenFeld.jsx';
 import VerlaufKnopf from './VerlaufKnopf.jsx';
 import { LOCATION_TYPES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
@@ -127,6 +128,8 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
                   {npcs.length === 0 && <span className="map-hint">{t('noNpcsYet')}</span>}
                 </div>
               </div>
+
+              <BegegnungenFeld wert={local.encounters} onChange={(encounters) => update({ encounters })} />
             </div>
           </div>
         ) : (

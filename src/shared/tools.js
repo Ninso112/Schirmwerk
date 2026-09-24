@@ -174,6 +174,14 @@ export const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'read_clues',
+      description: 'Liest die Hinweise und Geheimnisse der Kampagne mit Status (enthüllt oder noch verborgen).',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'read_chronicle',
       description: 'Liest die Chronik der Spielwelt: was wann geschah, in Spielwelt-Zeit sortiert.',
       parameters: { type: 'object', properties: {}, required: [] },
@@ -233,6 +241,18 @@ export const TOOLS = [
           name: { type: 'string', description: 'Name der Tabelle' },
         },
         required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'reveal_clue',
+      description: 'Markiert einen Hinweis als enthüllt — die Spieler wissen jetzt davon.',
+      parameters: {
+        type: 'object',
+        properties: { title: { type: 'string', description: 'Titel des Hinweises' } },
+        required: ['title'],
       },
     },
   },
@@ -591,6 +611,7 @@ export const TOOLS = [
 export const WRITE_TOOLS = new Set([
   'create_item',
   'add_chronicle_entry',
+  'reveal_clue',
   'create_random_table',
   'create_enemy_template',
   'spawn_from_template',
@@ -631,6 +652,8 @@ export function getToolHumanDescription(name, args) {
       const menge = Math.max(1, Math.round(Number(args.quantity) || 1));
       return `Gegenstand "${args.name}"${menge > 1 ? ` (${menge}x)` : ''} im Katalog anlegen`;
     }
+    case 'reveal_clue':
+      return `Hinweis "${args.title}" als enthüllt markieren`;
     case 'add_chronicle_entry':
       return `In der Chronik festhalten: "${String(args.text ?? '').slice(0, 80)}"`;
     case 'create_random_table':

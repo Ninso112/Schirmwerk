@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { eintraegeSeit, fasseZusammen, entwurfAusChangelog, protokollGrenze } from './sessionRecap.js';
+import { eintraegeSeit, fasseZusammen, entwurfAusChangelog, protokollGrenze, abendEntwurf } from './sessionRecap.js';
 
 const eintrag = (id, typ, aktion, name, timestamp) => ({
   id, entity_type: typ, action: aktion, timestamp,
@@ -198,5 +198,30 @@ describe('Grenze in der Praxis', () => {
       { id: 1, entity_type: 'npc', action: 'create', new_value: '{"name":"Ghul"}' },
     ];
     expect(fasseZusammen(log).join(' ')).not.toMatch(/Sitzung/);
+  });
+});
+
+describe('abendEntwurf', () => {
+  const t = (k, p) => (p ? `${k}${JSON.stringify(p)}` : k);
+  it('ergänzt Chronik und Würfelbilanz des Abends, nicht die von früher', () => {
+    const entwurf = abendEntwurf({
+      sessions: [{ session_number: 3, created_at: '2026-09-01 22:00:00' }],
+      changelog: [],
+      chronik: [
+        { text: 'Alt', created_at: '2026-08-30 20:00:00' },
+        { text: 'Der Hafenmeister flieht.', created_at: '2026-09-24 20:00:00' },
+      ],
+      wuerfe: [
+        { outcome: 'Kritischer Erfolg (Goldzahl)', timestamp: '2026-09-24 20:10:00' },
+        { outcome: 'Erfolg', timestamp: '2026-09-24 20:20:00' },
+        { outcome: 'Kritischer Misserfolg (Schwarzzahl)', timestamp: '2026-08-01 20:00:00' },
+      ],
+      t,
+      heute: '2026-09-24',
+    });
+    expect(entwurf.session_number).toBe(4);
+    expect(entwurf.summary).toContain('- Der Hafenmeister flieht.');
+    expect(entwurf.summary).not.toContain('Alt');
+    expect(entwurf.summary).toContain('eveningDice{"n":2,"gold":1,"schwarz":0}');
   });
 });

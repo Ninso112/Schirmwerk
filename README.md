@@ -33,7 +33,11 @@ was seit der letzten tatsächlich passiert ist — Nummer und Runde inklusive.
 **Karte** — beliebig viele Karten je Kampagne (Stadt, Dungeon, Weltkarte), jede
 mit eigenen Markern und eigenem Nebel. Welche davon die Spieler sehen, legst du
 getrennt fest — so lässt sich der Dungeon vorbereiten, während am Tisch noch die
-Stadt liegt. Marker hängen an Orten aus der Datenbank. Auf Wunsch liegt **Nebel des Krieges** über der Karte: je Karte ein- und
+Stadt liegt. Marker hängen an Orten aus der Datenbank. Kartenbilder werden in die
+Kampagne übernommen und reisen mit Export und Sicherung mit. Ein Ort kann eine
+**Begegnungstabelle** haben — Vorlagen aus dem Bestiarium mit Anzahl („1W4“),
+Häufigkeit und Tageszeit; ein Klick würfelt passend zur Spielwelt-Zeit und
+öffnet den Kampf. Auf Wunsch liegt **Nebel des Krieges** über der Karte: je Karte ein- und
 ausschaltbar, mit dem Pinsel auf- und wieder zudecken. Die Spielleitung sieht
 durch den Nebel hindurch, die Spieleransicht nur das Aufgedeckte — auch Marker
 unter dem Nebel bleiben dort verborgen.
@@ -44,6 +48,9 @@ laufende Kampf übersteht einen Neustart; am Ende werden die LP zurückgeschrieb
 Statuseffekte lassen sich befristen („3 Runden“) und laufen beim Rundenwechsel
 von selbst ab. Nach dem Kampf verteilst du **Beute** — aus einer Zufallstabelle,
 dem Katalog oder frei — per Klick an die Charaktere; Neues landet im Katalog.
+Gleiche Gegner („Ork-Späher 1/2/3“) teilen sich auf Wunsch die Initiative,
+Schaden und Heilung gehen auf mehrere ausgewählte Teilnehmer auf einmal, die
+Reihenfolge lässt sich per Ziehen ändern und ein Zug aufschieben.
 
 **Gegenstände** — ein Katalog je Abenteuer: Art, Seltenheit, Wert, Anzahl,
 Beschreibung, Regelwirkung und optional der Fundort. Filterbar nach Art,
@@ -113,6 +120,7 @@ gerade erst angelegt hat; ein Klick öffnet den Eintrag. Es gibt **zwei getrennt
 Verläufe**, *Spielabend* und *Vorbereitung*, damit lange Planungsgespräche am
 Tisch nicht den Kontext füllen. Die KI kann im ganzen Regelwerk nachschlagen,
 auch in dem Teil, der nicht mehr in den Prompt passt.
+Die KI antwortet in der Sprache der Oberfläche.
 Der Knopf **Schnell-NSC** an Szenen und Orten lässt die KI einen passenden NSC
 improvisieren und — nach Bestätigung — anlegen und mit dem Ort verknüpfen.
 
@@ -137,6 +145,14 @@ Zähler zeigt, wer heute Abend zu kurz kommt.
 Skills, die seit dem letzten Sitzungsprotokoll geprobt wurden, mit Erfolgen und
 Pasch. Das Grundregelwerk kennt keine Steigerung: du vergibst die Punkte nach
 eurer Hausregel, die Werte werden bei 100 gedeckelt.
+
+**Hinweise** — im Story-Tab: was die Gruppe entdecken kann, mit Status
+*enthüllt / verborgen*, verknüpft mit Szene und Ort. Die Spielerfassung des
+Kompendiums nimmt nur Enthülltes auf; die KI kann Hinweise lesen und enthüllen.
+
+**Abend abschließen** — im Log-Tab oder in der Befehlspalette: Steigerung,
+Sitzungsprotokoll (mit der Chronik und einer Würfelbilanz des Abends), Spotlight
+und Sicherung in einem Ablauf.
 
 **Chronik** — im Log-Tab hältst du fest, was in der Spielwelt geschah; mit
 laufendem Kalender automatisch zur Spielwelt-Zeit. Die KI kann die Chronik lesen

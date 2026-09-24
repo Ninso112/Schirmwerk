@@ -1,6 +1,6 @@
 import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
-const LOCATION_JSON_FIELDS = ['linked_npc_ids'];
+const LOCATION_JSON_FIELDS = ['linked_npc_ids', 'encounters'];
 
 export function getAllLocations(filters = {}) {
   return dbGetAll('locations', filters, LOCATION_JSON_FIELDS);

@@ -23,6 +23,7 @@ import {
   getAllRandomTables, createRandomTable, updateRandomTable, deleteRandomTable,
   getAllChronicle, createChronicleEntry, updateChronicleEntry, deleteChronicleEntry,
   getAllHandouts, createHandout, updateHandout, deleteHandout,
+  getAllClues, createClue, updateClue, deleteClue,
   buildContext,
   globalSearch,
   getCombatState,
@@ -40,6 +41,10 @@ import {
   getMeta,
   setMeta,
   listMaps,
+  speichereBild,
+  holeBild,
+  bilderMitDateipfad,
+  bettePfadEin,
   createMap,
   updateMap,
   deleteMap,
@@ -63,6 +68,7 @@ import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop, apiOptionen } from './chatOrchestrator.js';
 import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, createBestiaryBackup, restoreBestiaryBackup, BESTIARY_BACKUP_NAME, sanitizeName } from './filemanager.js';
 import { swallowError } from './logger.js';
+import { BILD_KANTE, bildRef, bildId } from '../shared/bilder.js';
 import { registriereAnfrage, beendeAnfrage, brecheAnfrageAb, brecheAlleAnfragenAb } from './laufendeAnfragen.js';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -184,6 +190,26 @@ function createAppMenu() {
  * liefen vorher jeweils eigenständig — dabei fehlte überall das Merken
  * der Auswahl.
  */
+/**
+ * Karten und Handouts, die noch auf eine Datei zeigen, in die Kampagne
+ * übernehmen — sonst fehlen die Bilder nach Export oder Sicherung auf
+ * einem anderen Rechner. Fehlt die Datei, bleibt der Pfad stehen.
+ */
+async function bettetBilderEin() {
+  let offen = [];
+  try { offen = bilderMitDateipfad(); } catch (err) { swallowError(err, 'bilder:liste'); return; }
+  if (offen.length === 0) return;
+  const { importiereBild } = await import('./portraitImport.js');
+  for (const { tabelle, id, image_path: pfad } of offen) {
+    try {
+      const bild = await importiereBild(pfad, tabelle === 'maps' ? BILD_KANTE.karte : BILD_KANTE.handout);
+      bettePfadEin(tabelle, id, speichereBild(bild.dataUrl));
+    } catch (err) {
+      swallowError(err, `bilder:einbetten:${tabelle}:${id}`);
+    }
+  }
+}
+
 async function activateCampaign(name) {
   // Kein closeDatabase() vorab: initDatabase schliesst die alte Kampagne
   // erst, wenn die neue sicher offen ist. Scheitert sie, bleibt die alte.
@@ -191,6 +217,7 @@ async function activateCampaign(name) {
   // Laufende KI-Antworten gehören zur alten Kampagne: ihre Werkzeuge
   // schrieben sonst in die neue, und die Antwort landete in deren Verlauf.
   brecheAlleAnfragenAb();
+  await bettetBilderEin();
   try {
     await setLastCampaign(name);
   } catch (err) {
@@ -212,7 +239,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'settings:get', 'settings:testConnection', 'settings:getModels', 'rules:search',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
-  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll', 'handouts:getAll',
+  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll', 'handouts:getAll', 'clues:getAll',
   // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
   // Eintrag lud das Spielerfenster jedes Mal komplett neu.
   'context:build',
@@ -223,7 +250,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'campaign:list', 'campaign:getActive',
   'chat:history',
   'bestiary:list', 'bestiary:facets', 'bestiary:backups',
-  'portrait:get', 'portrait:getMany',
+  'portrait:get', 'portrait:getMany', 'images:get',
   'player:isOpen',
   'search:global',
   'backups:list',
@@ -414,6 +441,12 @@ function registerIpcHandlers() {
   ipcMain.handle('chronicle:update', (_e, { id, data }) => updateChronicleEntry(id, data));
   ipcMain.handle('chronicle:delete', (_e, id) => deleteChronicleEntry(id));
 
+  // Hinweis-Tracker
+  ipcMain.handle('clues:getAll', () => getAllClues());
+  ipcMain.handle('clues:create', (_e, data) => createClue(data));
+  ipcMain.handle('clues:update', (_e, { id, data }) => updateClue(id, data));
+  ipcMain.handle('clues:delete', (_e, id) => deleteClue(id));
+
   // Handout-Bibliothek
   ipcMain.handle('handouts:getAll', () => getAllHandouts());
   ipcMain.handle('handouts:create', (_e, data) => createHandout(data));
@@ -422,6 +455,28 @@ function registerIpcHandlers() {
 
   // Regelwerk-Suche (Text aus Regelwerk.pdf)
   ipcMain.handle('rules:search', (_e, anfrage) => sucheImRegelwerk(String(anfrage ?? '')));
+
+  // Eingebettete Bilder für Karten und Handouts (shared/bilder.js).
+  ipcMain.handle('images:choose', async (_e, { zweck } = {}) => {
+    const auswahl = await dialog.showOpenDialog(mainWindow, {
+      title: zweck === 'handout' ? 'Bild für das Handout wählen' : 'Karte wählen',
+      filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+      properties: ['openFile'],
+    });
+    if (auswahl.canceled || auswahl.filePaths.length === 0) return { ok: false, canceled: true };
+    try {
+      const pfad = auswahl.filePaths[0];
+      const { importiereBild } = await import('./portraitImport.js');
+      const bild = await importiereBild(pfad, BILD_KANTE[zweck] ?? BILD_KANTE.handout);
+      return { ok: true, ref: bildRef(speichereBild(bild.dataUrl)), name: path.basename(pfad, path.extname(pfad)) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('images:get', (_e, ref) => {
+    const id = bildId(ref);
+    return id === null ? null : holeBild(id);
+  });
 
   // Karten
   ipcMain.handle('maps:getAll', () => listMaps());
@@ -977,7 +1032,14 @@ app.whenReady().then(() => {
     } catch (err) {
       swallowError(err, 'startup:lastCampaign');
     }
-    initDatabase(start);
+    try {
+      initDatabase(start);
+    } catch (err) {
+      // Kaputte Kampagnendatei: lieber mit 'default' starten als gar nicht.
+      swallowError(err, 'startup:initDatabase');
+      initDatabase('default');
+    }
+    void bettetBilderEin();
     createAppMenu();
     registerIpcHandlers();
     createMainWindow();

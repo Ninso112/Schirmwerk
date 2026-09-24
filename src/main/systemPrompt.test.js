@@ -151,6 +151,13 @@ describe('buildSystemPrompt – Standard-Prompt', () => {
       .not.toContain('Zeit in der Spielwelt');
   });
 
+  it('antwortet in der Sprache der Oberfläche', () => {
+    expect(buildSystemPrompt(CONTEXT)).toContain('Antworte immer auf **Deutsch**');
+    expect(buildSystemPrompt(CONTEXT, { sprache: 'en' })).toContain('answer in English');
+    // Unbekannte Sprache: Deutsch statt "undefined".
+    expect(buildSystemPrompt(CONTEXT, { sprache: 'xx' })).toContain('Antworte immer auf **Deutsch**');
+  });
+
   it('fällt ohne Regelwerk auf die Kurzfassung zurück', () => {
     const prompt = buildSystemPrompt(CONTEXT);
     expect(prompt).toContain('HTBAH-Regelwerk (Kurzfassung)');

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getLocale } from '../../shared/uiStrings.js';
 
 function createMessage(role, content) {
   return {
@@ -177,6 +178,8 @@ export default function useChat(options = {}) {
         const result = await api.invoke('chat:sendMessage', {
           requestId,
           thread,
+          // Die KI antwortet in der Sprache der Oberfläche.
+          sprache: getLocale(),
           messages: historyForApi,
           tools: options.tools,
           model: options.model,

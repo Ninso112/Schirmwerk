@@ -14,7 +14,8 @@ import {
   TEMPLATE_DIFFICULTIES, SETTING_SUGGESTIONS, SPECIES_SUGGESTIONS,
   COMBAT_ROLE_SUGGESTIONS, ENVIRONMENT_SUGGESTIONS, OCCURRENCE_SUGGESTIONS,
 } from '../../shared/constants.js';
-import { templateToNpc, buildEncounter } from '../../shared/bestiary.js';
+import { templateToNpc } from '../../shared/bestiary.js';
+import { setzeEncounterEin } from '../utils/encounter.js';
 import '../styles/settings.css';
 import '../styles/bestiary.css';
 
@@ -251,23 +252,10 @@ export default function BestiaryDialog({ open, onClose, onInserted }) {
       .filter((e) => e.template);
 
     try {
-      const ids = [];
-      // Je Gegner merken, aus welcher Vorlage er stammt — für das Bild.
-      for (const eintrag of auswahl) {
-        for (const gegner of buildEncounter([eintrag])) {
-          const id = await ipc.invoke('npcs:create', gegner);
-          ids.push(id);
-          await ipc.invoke('portrait:copy', {
-            fromType: 'template', fromId: eintrag.template.id, toType: 'npc', toId: id,
-          }).catch(() => {});
-        }
-      }
+      const ids = await setzeEncounterEin(auswahl);
       setKorb({});
       onInserted?.();
       showToast(t('encounterCreated', { n: ids.length }), 'success');
-      // Der Kampf-Tracker hängt in App.jsx, nicht hier. Ein Event ist der
-      // kürzeste Weg dorthin — das Muster nutzt die App schon für Undo.
-      window.dispatchEvent(new CustomEvent('schirmwerk:encounter', { detail: { npcIds: ids } }));
       onClose?.();
     } catch (err) {
       showToast(t('errorPrefix', { message: err.message }), 'error');

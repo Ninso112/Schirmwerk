@@ -185,7 +185,11 @@ function applyTemplate(template, sections) {
 
 // ---- Standard-Prompt -----------------------------------------------------
 
-function buildDefaultPrompt(sections) {
+// Sprache der Antworten = Sprache der Oberfläche. Der Prompt selbst
+// bleibt deutsch; die Modelle folgen der Anweisung auch so.
+const ANTWORTSPRACHE = { de: 'Deutsch', en: 'Englisch (answer in English)' };
+
+function buildDefaultPrompt(sections, sprache = 'de') {
   const rulesSection = sections.rules
     ? `## HTBAH-Regelwerk (vollständig)\n\n${sections.rules}`
     : `## HTBAH-Regelwerk (Kurzfassung)\n\n${RULES_FALLBACK}`;
@@ -228,7 +232,7 @@ ${sections.lastSession}
 
 ## Verhaltensregeln
 
-- Antworte immer auf **Deutsch**.
+- Antworte immer auf **${ANTWORTSPRACHE[sprache] ?? ANTWORTSPRACHE.de}**.
 - Nutze den Kontext oben aktiv: Namen, LP-Stände und der Cliffhanger der
   letzten Sitzung sind dir bekannt — frag nicht danach.
 - Bleib konsistent mit dem Regelwerk und der bisherigen Story. Ignoriere keine
@@ -245,7 +249,8 @@ ${sections.lastSession}
 }
 
 // Kontext-Objekt → fertiger System-Prompt-String
-export function buildSystemPrompt(context = {}) {
+/** @param {{sprache?: string}} [optionen] sprache: Locale der Oberfläche */
+export function buildSystemPrompt(context = {}, { sprache = 'de' } = {}) {
   const sections = buildSections(context);
 
   try {
@@ -257,5 +262,5 @@ export function buildSystemPrompt(context = {}) {
     // Settings noch nicht geladen → Standard-Prompt
   }
 
-  return buildDefaultPrompt(sections);
+  return buildDefaultPrompt(sections, sprache);
 }

@@ -160,3 +160,12 @@
 .steigerung-tabelle th { text-align: left; font-weight: 500; color: var(--color-text-muted); padding: 2px 6px; }
 .steigerung-tabelle td { padding: 3px 6px; color: var(--color-text); border-top: 1px solid var(--color-border-subtle); font-variant-numeric: tabular-nums; }
 .steigerung-punkte { width: 4.5em; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--color-border-subtle); background: var(--color-bg); color: var(--color-text); }
+
+/* Abend abschliessen */
+.abend-dialog { max-width: 720px; }
+.abend-schritt { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.abend-schritt.is-erledigt { opacity: 0.7; }
+.abend-titel { margin: 0; font-size: 14px; color: var(--color-text); display: flex; align-items: center; gap: 8px; }
+.abend-nummer { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.25); font-size: 12px; }
+.abend-text, .abend-feld { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border-subtle); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 13px; }
+.abend-text { resize: vertical; }

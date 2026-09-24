@@ -16,6 +16,7 @@ const TYP_LABEL = {
   faction: 'Fraktion',
   item: 'Gegenstand',
   note: 'Notiz',
+  clue: 'Hinweis',
   plotHook: 'Plot-Hook',
 };
 
@@ -154,4 +155,32 @@ export function entwurfAusChangelog(sessions, changelog, heute) {
     // Protokoll liess sich nichts ableiten. Die Oberfläche sagt das.
     ausProtokoll: zeilen.length,
   };
+}
+
+/**
+ * Entwurf für "Abend abschliessen": der Protokollentwurf aus den
+ * Änderungen, ergänzt um die Chronik-Einträge und eine Würfelbilanz des
+ * Abends (alles seit der letzten Sitzung).
+ *
+ * @param {{sessions: object[], changelog: object[], chronik?: object[], wuerfe?: object[], t: Function, heute?: string}} daten
+ */
+export function abendEntwurf({ sessions, changelog, chronik = [], wuerfe = [], t, heute }) {
+  const { ausProtokoll, ...entwurf } = entwurfAusChangelog(sessions, changelog, heute);
+  const seit = (Array.isArray(sessions) ? sessions : [])
+    .map((s) => s?.created_at).filter(Boolean).sort().at(-1) ?? null;
+  const neu = (zeit) => !seit || String(zeit ?? '') > seit;
+
+  const teile = [];
+  if (entwurf.summary) teile.push(entwurf.summary);
+
+  const ereignisse = chronik.filter((e) => neu(e.created_at)).map((e) => `- ${e.text}`);
+  if (ereignisse.length) teile.push(`${t('eveningChronicle')}\n${ereignisse.join('\n')}`);
+
+  const abend = wuerfe.filter((w) => neu(w.timestamp));
+  if (abend.length) {
+    const zaehle = (anfang) => abend.filter((w) => String(w.outcome ?? '').startsWith(anfang)).length;
+    teile.push(t('eveningDice', { n: abend.length, gold: zaehle('Kritischer Erfolg'), schwarz: zaehle('Kritischer Misserfolg') }));
+  }
+
+  return { ...entwurf, summary: teile.join('\n\n'), ausProtokoll };
 }

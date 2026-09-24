@@ -220,6 +220,30 @@ CREATE TABLE IF NOT EXISTS maps (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Hinweise und Geheimnisse, die die Gruppe entdecken kann. revealed: 1,
+-- sobald die Spieler davon wissen (Datum in revealed_at).
+CREATE TABLE IF NOT EXISTS clues (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  text TEXT DEFAULT '',
+  revealed INTEGER DEFAULT 0,
+  revealed_at TEXT,
+  linked_scene_id INTEGER,
+  linked_location_id INTEGER,
+  notes TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Bilder von Karten und Handouts als Data-URL (siehe shared/bilder.js).
+-- In der Kampagne statt als Dateipfad, damit Export und Sicherung sie
+-- mitnehmen. Eigene Tabelle: die Listen laden sie nie mit.
+CREATE TABLE IF NOT EXISTS images (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  data_url TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
 -- Vorbereitete Handouts (Brief, Steckbrief, Bild mit Text), die mit einem
 -- Klick ins Spielerfenster gehen. image_path zeigt auf eine Datei.
 CREATE TABLE IF NOT EXISTS handouts (
@@ -427,6 +451,8 @@ export function initDatabase(campaignName = 'default') {
     'ALTER TABLE chat_messages ADD COLUMN request_id TEXT',
     // Frist einer Quest in Spielwelt-Minuten (shared/kalender.js), NULL = keine.
     'ALTER TABLE quests ADD COLUMN deadline_minutes INTEGER',
+    // Begegnungstabelle eines Ortes (JSON, siehe shared/begegnungen.js).
+    "ALTER TABLE locations ADD COLUMN encounters TEXT DEFAULT '[]'",
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
@@ -565,7 +591,7 @@ export function stringifyJsonFields(data, jsonFields) {
 
 const ALLOWED_TABLES = new Set([
   'characters', 'npcs', 'story_scenes', 'plot_hooks', 'locations',
-  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables', 'chronicle', 'handouts',
+  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables', 'chronicle', 'handouts', 'clues',
 ]);
 
 const ALLOWED_WHERE_COLUMNS = {
@@ -581,6 +607,7 @@ const ALLOWED_WHERE_COLUMNS = {
   items: new Set(['name', 'category', 'rarity', 'description', 'location_id']),
   random_tables: new Set(['name']),
   handouts: new Set(['title']),
+  clues: new Set(['title']),
 };
 
 export function assertTable(table) {
@@ -603,6 +630,7 @@ const ALLOWED_ORDER_COLUMNS = {
   items: new Set(['name', 'category', 'rarity', 'created_at', 'updated_at']),
   random_tables: new Set(['name']),
   handouts: new Set(['title']),
+  clues: new Set(['title', 'revealed']),
 };
 
 // Spalten, die nicht alphabetisch sortiert werden duerfen. 'Kritisch' <

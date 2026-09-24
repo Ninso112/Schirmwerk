@@ -44,6 +44,7 @@ test('übernimmt geänderte Hotkeys ohne Neustart', async ({ page }) => {
   const suche = page.locator('.search-modal, .search-overlay').first();
   await expect(async () => {
     await page.keyboard.press('Control+j');
-    await expect(suche).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 5000 });
+    await expect(suche).toBeVisible({ timeout: 500 });
+    // Unter Volllast (parallele Worker) reichten 5 s knapp nicht.
+  }).toPass({ timeout: 10_000 });
 });

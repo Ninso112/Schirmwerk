@@ -54,6 +54,10 @@ export {
 } from './items.js';
 
 export {
+  getAllClues, createClue, updateClue, deleteClue,
+} from './clues.js';
+
+export {
   getAllHandouts, createHandout, updateHandout, deleteHandout,
 } from './handouts.js';
 
@@ -68,6 +72,7 @@ export {
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
 export { getMeta, setMeta } from './meta.js';
 export { listMaps, createMap, updateMap, deleteMap } from './maps.js';
+export { speichereBild, holeBild, bilderMitDateipfad, bettePfadEin } from './images.js';
 export { listChatMessages, appendChatMessage, clearChatMessages } from './chat.js';
 export { getPortrait, setPortrait, deletePortrait, copyPortrait } from './portraits.js';
 export {

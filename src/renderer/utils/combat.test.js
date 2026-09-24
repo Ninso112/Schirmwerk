@@ -1,6 +1,6 @@
 // @ts-check
 import { describe, it, expect } from 'vitest';
-import { computeInitiativeBonus, rollInitiative, laufeEffekteAb, ohneEffekt } from './combat.js';
+import { computeInitiativeBonus, rollInitiative, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf } from './combat.js';
 
 describe('computeInitiativeBonus', () => {
   it('liefert 0 fuer unbekannten Teilnehmer', () => {
@@ -115,5 +115,31 @@ describe('laufeEffekteAb', () => {
 
   it('entfernt nur den genannten Effekt', () => {
     expect(ohneEffekt(['Vergiftet:2', 'Vergiftet X', 'Blutend'], 'Vergiftet')).toEqual(['Vergiftet X', 'Blutend']);
+  });
+});
+
+describe('Gruppen und Reihenfolge', () => {
+  const t = (name, id, isPlayer = false) => ({ id, isPlayer, name });
+  const reihe = [t('Alrik', 1, true), t('Ork-Späher 1', 2), t('Ork-Späher 2', 3), t('Bela', 4, true)];
+
+  it('erkennt Gruppen am nummerierten Namen', () => {
+    expect(gruppenName(reihe[1])).toBe('Ork-Späher');
+    expect(gruppenName(t('Wache #3', 9))).toBe('Wache');
+    expect(gruppenName(t('Einzelgänger', 9))).toBe('Einzelgänger');
+    expect(gruppenName(reihe[0])).toBeNull();
+  });
+
+  it('verschiebt und lässt den Aktiven am Zug', () => {
+    // Ork-Späher 2 (Index 2) ist dran; Bela wird ganz nach vorn gezogen.
+    const { participants, currentTurnIndex } = verschiebeTeilnehmer(reihe, 2, 'true-4', 'true-1');
+    expect(participants.map((p) => p.name)).toEqual(['Bela', 'Alrik', 'Ork-Späher 1', 'Ork-Späher 2']);
+    expect(participants[currentTurnIndex].name).toBe('Ork-Späher 2');
+  });
+
+  it('schiebt den Zug auf den Nächsten, aber nicht über das Rundenende', () => {
+    const r = schiebeZugAuf(reihe, 1);
+    expect(r.participants.map((p) => p.name)).toEqual(['Alrik', 'Ork-Späher 2', 'Ork-Späher 1', 'Bela']);
+    expect(r.participants[r.currentTurnIndex].name).toBe('Ork-Späher 2');
+    expect(schiebeZugAuf(reihe, 3)).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
-import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt } from '../utils/combat.js';
+import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf } from '../utils/combat.js';
 import BeuteSchritt from './BeuteSchritt.jsx';
 import '../styles/combat.css';
 
@@ -53,6 +53,11 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const [combatLog, setCombatLog] = useState([]);
   const [logRoundFilter, setLogRoundFilter] = useState(1);
   const [neueDauer, setNeueDauer] = useState(0);
+  // Gleiche Gegner ("Ork-Späher 1/2/3") würfeln einmal für alle.
+  const [gruppenInitiative, setGruppenInitiative] = useState(true);
+  // Ausgewählte Teilnehmer für Schaden/Heilung auf einmal (Flächenschaden).
+  const [auswahl, setAuswahl] = useState(() => new Set());
+  const [sammelWert, setSammelWert] = useState(5);
 
   // Benutzerdefinierte Buffs: werden im Combat-Log angezeigt.
   const [customBuffs, setCustomBuffs] = useState(() => {
@@ -182,19 +187,42 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
 
     const bonus = computeInitiativeBonus(participant, characters, npcs);
     const total = rollD10(10) + bonus;
+    // Gruppe: alle gleichen Gegner bekommen denselben Wurf.
+    const gruppe = gruppenInitiative ? gruppenName(participant) : null;
+    const betrifft = (p) => `${p.isPlayer}-${p.id}` === key || (gruppe !== null && gruppenName(p) === gruppe);
 
-    setParticipants((prev) => prev.map((p) => (
-      `${p.isPlayer}-${p.id}` === key ? { ...p, initiative: total } : p
-    )));
+    setParticipants((prev) => prev.map((p) => (betrifft(p) ? { ...p, initiative: total } : p)));
     setCombatLog((log) => [...log, {
       text: t('combatLogInitiative', {
-        name: participant.name,
+        name: gruppe && participants.filter(betrifft).length > 1 ? t('combatGroup', { name: gruppe }) : participant.name,
         total,
         bonus: bonus > 0 ? ` +${bonus}` : '',
       }),
       round,
     }]);
-  }, [participants, characters, npcs, round, t]);
+  }, [participants, characters, npcs, round, t, gruppenInitiative]);
+
+  /** Alle würfeln; eine Gruppe dabei nur einmal. */
+  const handleRollAll = useCallback(() => {
+    const neu = new Map();
+    const eintraege = [];
+    for (const p of participants) {
+      const key = `${p.isPlayer}-${p.id}`;
+      const gruppe = gruppenInitiative ? gruppenName(p) : null;
+      const schonGewuerfelt = gruppe !== null && participants.some((q) => neu.has(`${q.isPlayer}-${q.id}`) && gruppenName(q) === gruppe);
+      if (schonGewuerfelt) {
+        const vorbild = participants.find((q) => neu.has(`${q.isPlayer}-${q.id}`) && gruppenName(q) === gruppe);
+        neu.set(key, neu.get(`${vorbild.isPlayer}-${vorbild.id}`));
+        continue;
+      }
+      const bonus = computeInitiativeBonus(p, characters, npcs);
+      const total = rollD10(10) + bonus;
+      neu.set(key, total);
+      eintraege.push({ text: t('combatLogInitiative', { name: p.name, total, bonus: bonus > 0 ? ` +${bonus}` : '' }), round });
+    }
+    setParticipants((prev) => prev.map((p) => ({ ...p, initiative: neu.get(`${p.isPlayer}-${p.id}`) ?? p.initiative })));
+    setCombatLog((log) => [...log, ...eintraege]);
+  }, [participants, characters, npcs, round, t, gruppenInitiative]);
 
   const handleSetInitiative = useCallback((key, value) => {
     setParticipants(prev => prev.map(p =>
@@ -263,6 +291,42 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     }]);
   }, [participants, round, t]);
 
+  /** Schaden (negativ) oder Heilung auf alle Ausgewählten auf einmal. */
+  const changeHpAuswahl = useCallback((delta) => {
+    if (auswahl.size === 0 || !Number.isFinite(delta) || delta === 0) return;
+    const eintraege = [];
+    const neu = participants.map((p) => {
+      if (!auswahl.has(`${p.isPlayer}-${p.id}`)) return p;
+      const hp = Math.max(0, Math.min(p.hp_max, p.hp_current + delta));
+      eintraege.push({ text: t('combatLogHp', { name: p.name, from: p.hp_current, to: hp, delta: `${delta > 0 ? '+' : ''}${delta}` }), round });
+      return { ...p, hp_current: hp };
+    });
+    setParticipants(neu);
+    setCombatLog((prev) => [...prev, ...eintraege]);
+  }, [auswahl, participants, round, t]);
+
+  const toggleAuswahl = useCallback((key) => {
+    setAuswahl((alt) => {
+      const naechste = new Set(alt);
+      if (naechste.has(key)) naechste.delete(key); else naechste.add(key);
+      return naechste;
+    });
+  }, []);
+
+  const handleVerschieben = useCallback((vonKey, vorKey) => {
+    const r = verschiebeTeilnehmer(participants, currentTurnIndex, vonKey, vorKey);
+    setParticipants(r.participants);
+    setCurrentTurnIndex(r.currentTurnIndex);
+  }, [participants, currentTurnIndex]);
+
+  const handleAufschieben = useCallback(() => {
+    const r = schiebeZugAuf(participants, currentTurnIndex);
+    if (!r) return;
+    const wer = participants[currentTurnIndex];
+    setParticipants(r.participants);
+    setCombatLog((prev) => [...prev, { text: t('combatLogDelay', { name: wer.name }), round }]);
+  }, [participants, currentTurnIndex, round, t]);
+
   const toggleStatus = useCallback((key, effect) => {
     setParticipants(prev => prev.map(p => {
       if (`${p.isPlayer}-${p.id}` !== key) return p;
@@ -300,6 +364,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     }
     // Weiter zur Beute statt gleich zu schliessen.
     setPhase('beute');
+    setAuswahl(new Set());
     setParticipants([]);
     setRound(1);
     setCombatLog([]);
@@ -365,6 +430,15 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
               {/* Initiative */}
               <div className="combat-initiative-setup">
                 <div className="combat-selector-title">{t('combatInitiative')}</div>
+                {participants.length > 0 && (
+                  <div className="combat-init-tools">
+                    <label className="combat-init-gruppe" title={t('combatGroupInitTitle')}>
+                      <input type="checkbox" checked={gruppenInitiative} onChange={(e) => setGruppenInitiative(e.target.checked)} />
+                      {t('combatGroupInit')}
+                    </label>
+                    <button type="button" className="combat-btn" onClick={handleRollAll}>{t('combatRollAll')}</button>
+                  </div>
+                )}
                 {participants.map(p => {
                   const key = `${p.isPlayer}-${p.id}`;
                   return (
@@ -399,6 +473,22 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
             <div className="combat-active-cols">
               {/* Initiative list */}
               <div className="combat-initiative-list">
+                {auswahl.size > 0 && (
+                  <div className="combat-sammel">
+                    <span>{t('combatSelected', { n: auswahl.size })}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      className="combat-input combat-sammel-wert"
+                      value={sammelWert}
+                      onChange={(e) => setSammelWert(Math.max(1, Math.round(Number(e.target.value) || 1)))}
+                      aria-label={t('combatAmount')}
+                    />
+                    <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHpAuswahl(-sammelWert)}>{t('combatDamageSelected')}</button>
+                    <button type="button" className="combat-hp-btn combat-hp-btn--heal" onClick={() => changeHpAuswahl(sammelWert)}>{t('combatHealSelected')}</button>
+                    <button type="button" className="combat-btn" onClick={() => setAuswahl(new Set())}>{t('combatClearSelection')}</button>
+                  </div>
+                )}
                 {participants.map((p, idx) => {
                   const key = `${p.isPlayer}-${p.id}`;
                   const isActive = idx === currentTurnIndex;
@@ -406,8 +496,22 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                   const hpColor = hpPct > 60 ? '#2ecc71' : hpPct > 30 ? '#f39c12' : '#e74c3c';
 
                   return (
-                    <div key={key} className={`combat-participant ${isActive ? 'is-active' : ''} ${p.hp_current <= 0 ? 'is-dead' : ''}`}>
+                    <div
+                      key={key}
+                      className={`combat-participant ${isActive ? 'is-active' : ''} ${p.hp_current <= 0 ? 'is-dead' : ''} ${auswahl.has(key) ? 'is-ausgewaehlt' : ''}`}
+                      draggable
+                      onDragStart={(e) => { e.dataTransfer.setData('text/plain', key); e.dataTransfer.effectAllowed = 'move'; }}
+                      onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                      onDrop={(e) => { e.preventDefault(); handleVerschieben(e.dataTransfer.getData('text/plain'), key); }}
+                    >
                       <div className="combat-participant-header">
+                        <input
+                          type="checkbox"
+                          className="combat-auswahl"
+                          checked={auswahl.has(key)}
+                          onChange={() => toggleAuswahl(key)}
+                          aria-label={t('combatSelectFor', { name: p.name })}
+                        />
                         <div className="combat-participant-name">
                           {isActive && <span className="combat-active-arrow">▶ </span>}
                           {p.name}
@@ -578,6 +682,15 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                   ))}
                 </select>
               </label>
+              <button
+                type="button"
+                className="combat-btn"
+                onClick={handleAufschieben}
+                disabled={currentTurnIndex >= participants.length - 1}
+                title={t('combatDelayTitle')}
+              >
+                {t('combatDelay')}
+              </button>
               <button type="button" className="combat-btn combat-btn--primary" onClick={nextTurn}>
                 {t('combatNext')}
               </button>

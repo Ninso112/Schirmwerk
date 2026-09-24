@@ -342,3 +342,14 @@
 .handouts-pfad { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .handouts-vorschau { padding: 12px; border-radius: var(--radius-sm); border: 1px dashed var(--color-border-subtle); }
 .handouts-bild { max-width: 100%; max-height: 260px; display: block; margin-bottom: 8px; border-radius: 6px; }
+.log-abend-btn {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--accent-soft-rgb), 0.4);
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--color-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.log-abend-btn:hover { background: rgba(var(--accent-rgb), 0.24); }

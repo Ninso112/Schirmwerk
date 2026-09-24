@@ -7,6 +7,9 @@ import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import EditorKopf from './EditorKopf.jsx';
 import SafeMarkdown from './SafeMarkdown.jsx';
+import { showToast } from '../hooks/useToast.js';
+import { useBildUrl } from '../hooks/useBildUrl.js';
+import { istBildRef } from '../../shared/bilder.js';
 
 export default function HandoutsView({ oeffneId = null, onGeoeffnet }) {
   const t = useT();
@@ -41,13 +44,13 @@ export default function HandoutsView({ oeffneId = null, onGeoeffnet }) {
     onGeoeffnet?.();
   }, [oeffneId, handouts, waehle, onGeoeffnet]);
 
+  // In die Kampagne übernommen, damit Export und Sicherung es mitnehmen.
   const bildWaehlen = async () => {
-    const pfad = await ipc?.invoke('dialog:openFile', {
-      title: t('handoutLibImage'),
-      filters: [{ name: t('fileFilterImages'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
-    }).catch(() => null);
-    if (pfad) aendern({ image_path: pfad });
+    const res = await ipc?.invoke('images:choose', { zweck: 'handout' }).catch((err) => ({ error: err.message }));
+    if (res?.ok) aendern({ image_path: res.ref });
+    else if (res?.error) showToast(t('errorPrefix', { message: res.error }), 'error');
   };
+  const vorschau = useBildUrl(local?.image_path);
 
   return (
     <div className="handouts-view">
@@ -90,7 +93,7 @@ export default function HandoutsView({ oeffneId = null, onGeoeffnet }) {
                   <button type="button" className="story-btn" onClick={bildWaehlen}>{local.image_path ? t('mapReplaceImage') : t('handoutLibImagePick')}</button>
                   {local.image_path && (
                     <>
-                      <span className="handouts-pfad" title={local.image_path}>{local.image_path.split(/[\\/]/).pop()}</span>
+                      <span className="handouts-pfad">{istBildRef(local.image_path) ? t('handoutLibImageStored') : local.image_path.split(/[\\/]/).pop()}</span>
                       <button type="button" className="story-btn" onClick={() => aendern({ image_path: '' })}>{t('remove')}</button>
                     </>
                   )}
@@ -99,7 +102,7 @@ export default function HandoutsView({ oeffneId = null, onGeoeffnet }) {
               <div className="story-field">
                 <span className="story-label">{t('handoutLibPreview')}</span>
                 <div className="handouts-vorschau">
-                  {local.image_path && <img src={`file://${local.image_path}`} alt="" className="handouts-bild" />}
+                  {vorschau && <img src={vorschau} alt="" className="handouts-bild" />}
                   <SafeMarkdown>{local.text || ''}</SafeMarkdown>
                 </div>
               </div>

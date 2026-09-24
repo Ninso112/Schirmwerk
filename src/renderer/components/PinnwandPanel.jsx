@@ -18,6 +18,7 @@ const QUELLEN = {
   factions: { kanal: 'factions:getAll', titel: 'name', kurz: (e) => [e.alignment, e.goals] },
   items: { kanal: 'items:getAll', titel: 'name', kurz: (e) => [e.category, e.effect] },
   notes: { kanal: 'notes:getAll', titel: 'title', kurz: (e) => [e.content] },
+  clues: { kanal: 'clues:getAll', titel: 'title', kurz: (e, t) => [e.revealed ? t('clueRevealed') : t('clueHidden'), e.text] },
   handouts: { kanal: 'handouts:getAll', titel: 'title', kurz: (e) => [e.text] },
   random_tables: { kanal: 'randomTables:getAll', titel: 'name', kurz: (e, t) => [t('pinboardEntries', { n: e.entries?.length ?? 0 })] },
 };

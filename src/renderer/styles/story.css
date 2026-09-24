@@ -565,3 +565,9 @@
 .netz-knoten.is-blass { opacity: 0.25; }
 
 .netz-hint { font-size: 11px; color: var(--color-text-muted); }
+
+/* Hinweis-Tracker */
+.clue-item { display: flex; align-items: center; gap: 8px; }
+.clue-item.is-revealed .clue-name { color: var(--color-text-muted); text-decoration: line-through; }
+.clue-name { flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 0; color: var(--color-text); cursor: pointer; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clue-status { display: inline-flex; align-items: center; gap: 8px; }

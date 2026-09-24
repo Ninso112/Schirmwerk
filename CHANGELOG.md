@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (fünfte Runde)
+- **Bilder in der Kampagne**: Karten- und Handout-Bilder liegen als Data-URL
+  in der Kampagne (Tabelle `images`) und reisen mit Export und Sicherung;
+  vorhandene Dateipfade werden beim Öffnen eingebettet.
+- **KI antwortet in der Sprache der Oberfläche** (Standard-Prompt).
+- **Hinweis-Tracker** im Story-Tab, mit Enthüllungsdatum; `read_clues`,
+  `reveal_clue`; Spielerfassung nur mit Enthülltem.
+- **Abend abschließen**: Steigerung, Protokoll mit Chronik und
+  Würfelbilanz, Spotlight, Sicherung.
+- **Kampf**: Gruppen-Initiative für gleiche Gegner, „Alle würfeln“,
+  Schaden/Heilung auf mehrere, Umsortieren per Ziehen, Zug aufschieben.
+- **Begegnungstabellen je Ort**, gewichtet und nach Tageszeit.
+- Behoben: Eine kaputte zuletzt geöffnete Kampagne liess die App beim
+  Start nicht hochkommen — sie startet jetzt mit `default`.
+
 ### Behoben (Fehlersuche)
 - **KI-Antworten schrieben nach einem Kampagnenwechsel in die neue
   Kampagne**: laufende Anfragen werden beim Wechsel jetzt abgebrochen.

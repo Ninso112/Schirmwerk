@@ -126,6 +126,48 @@ describe('Datenbank-Integration', () => {
     expect(db.getAllHandouts().find((h) => h.id === id).image_path).toBe('');
   });
 
+  it('bettet Bilder ein und findet noch nicht eingebettete Dateipfade', () => {
+    const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    expect(() => db.speichereBild('data:text/html;base64,PHNjcmlwdD4=')).toThrow();
+    const karte = db.createMap({ name: 'Alt', image_path: '/karten/alt.png' });
+    const handout = Number(db.createHandout({ title: 'Brief', image_path: '/bilder/brief.jpg' }));
+    db.createHandout({ title: 'Ohne Bild' });
+
+    const offen = db.bilderMitDateipfad();
+    expect(offen).toEqual(expect.arrayContaining([
+      { tabelle: 'maps', id: karte, image_path: '/karten/alt.png' },
+      { tabelle: 'handouts', id: handout, image_path: '/bilder/brief.jpg' },
+    ]));
+
+    const bild = db.speichereBild(PNG);
+    db.bettePfadEin('maps', karte, bild);
+    expect(db.listMaps().find((m) => m.id === karte).image_path).toBe(`bild:${bild}`);
+    expect(db.holeBild(bild)).toBe(PNG);
+    expect(db.holeBild(99999)).toBeNull();
+    expect(db.bilderMitDateipfad().some((e) => e.tabelle === 'maps' && e.id === karte)).toBe(false);
+  });
+
+  it('führt Hinweise mit Enthüllungsdatum, das beim Speichern stehen bleibt', () => {
+    const id = Number(db.createClue({ title: 'Blutiger Handschuh', text: 'Im Hafenbecken', linked_location_id: 'x' }));
+    let hinweis = db.getAllClues().find((c) => c.id === id);
+    expect(hinweis).toMatchObject({ revealed: 0, revealed_at: null, linked_location_id: null });
+
+    db.updateClue(id, { revealed: true });
+    hinweis = db.getAllClues().find((c) => c.id === id);
+    expect(hinweis.revealed).toBe(1);
+    const datum = hinweis.revealed_at;
+    expect(datum).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    // Auto-Save mit allen Feldern: das Datum bleibt.
+    db.getDb().prepare('UPDATE clues SET revealed_at = ? WHERE id = ?').run('2026-01-01', id);
+    db.updateClue(id, { ...hinweis, text: 'geändert' });
+    expect(db.getAllClues().find((c) => c.id === id).revealed_at).toBe('2026-01-01');
+
+    db.updateClue(id, { revealed: false });
+    expect(db.getAllClues().find((c) => c.id === id).revealed_at).toBeNull();
+    expect(datum).toBeTruthy();
+  });
+
   it('schreibt nichts, wenn der Changelog-Eintrag scheitert', () => {
     const vorher = db.getAllQuests().length;
     db.getDb().exec('ALTER TABLE changelog RENAME TO changelog_weg');

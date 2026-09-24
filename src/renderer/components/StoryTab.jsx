@@ -6,8 +6,10 @@ import { useSprungziel } from '../hooks/useSprungziel.js';
 import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
 import NetzView from './NetzView.jsx';
+import CluesView from './CluesView.jsx';
 import ScenesView, { szenenReihenfolge } from './ScenesView.jsx';
 import '../styles/story.css';
+import { zeigeFehler } from '../hooks/useToast.js';
 
 function SubtabButton({ id, active, setActive, i18nKey, t, n }) {
   return (
@@ -44,6 +46,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
   const [quests, setQuests] = useState([]);
   const [factions, setFactions] = useState([]);
   const [characters, setCharacters] = useState([]);
+  const [clues, setClues] = useState([]);
 
   const szene = useEintragBearbeiten({
     domaene: 'story', liste: scenes, setListe: setScenes, aktiv: activeSubTab === 'szenen',
@@ -58,6 +61,11 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
     loeschDialog: { title: t('dialogDeleteFaction'), message: t('dialogDeleteFactionMsg'), confirmLabel: t('delete') },
   });
 
+  const hinweis = useEintragBearbeiten({
+    domaene: 'clues', liste: clues, setListe: setClues, aktiv: activeSubTab === 'hinweise',
+    loeschDialog: { title: t('clueDelete'), message: t('clueDeleteMsg'), confirmLabel: t('delete') },
+  });
+
   // Suchtreffer öffnen: passenden Unterreiter zeigen, Eintrag auswählen.
   const oeffneIn = (reiter, bearbeitung) => (eintrag) => {
     setActiveSubTab(reiter);
@@ -68,13 +76,14 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
   useSprungziel(sprungziel, 'plot_hooks', plotHooks, oeffneIn('szenen'), onSprungzielErledigt);
   useSprungziel(sprungziel, 'quests', quests, oeffneIn('quests', quest), onSprungzielErledigt);
   useSprungziel(sprungziel, 'factions', factions, oeffneIn('fraktionen', fraktion), onSprungzielErledigt);
+  useSprungziel(sprungziel, 'clues', clues, oeffneIn('hinweise', hinweis), onSprungzielErledigt);
 
   const ipc = window?.electron?.ipc;
 
   const loadData = useCallback(async () => {
     if (!ipc?.invoke) return;
     try {
-      const [s, ph, n, l, q, f, c] = await Promise.all([
+      const [s, ph, n, l, q, f, c, h] = await Promise.all([
         ipc.invoke('story:getAll').catch(() => []),
         ipc.invoke('plotHooks:getAll').catch(() => []),
         ipc.invoke('npcs:getAll').catch(() => []),
@@ -82,6 +91,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
         ipc.invoke('quests:getAll').catch(() => []),
         ipc.invoke('factions:getAll').catch(() => []),
         ipc.invoke('characters:getAll').catch(() => []),
+        ipc.invoke('clues:getAll').catch(() => []),
       ]);
       setScenes(s || []);
       setPlotHooks(ph || []);
@@ -90,6 +100,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
       setQuests(q || []);
       setFactions(f || []);
       setCharacters(c || []);
+      setClues(h || []);
     } catch (e) {
       console.error('StoryTab load error:', e);
     }
@@ -189,6 +200,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
           <SubtabButton id="szenen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subScenes" t={t} n={scenes.length} />
           <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} n={questCount} />
           <SubtabButton id="fraktionen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subFactionsBtn" t={t} n={factionCount} />
+          <SubtabButton id="hinweise" active={activeSubTab} setActive={setActiveSubTab} i18nKey="cluesTab" t={t} n={clues.filter((c) => !c.revealed).length} />
           <SubtabButton id="netz" active={activeSubTab} setActive={setActiveSubTab} i18nKey="netzTitle" t={t} />
         </div>
         {activeSubTab === 'szenen' && (
@@ -238,6 +250,23 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
           onNewFaction={() => fraktion.neu({ name: '', description: '', alignment: 'Unbekannt', goals: '', secrets: '', related_npc_ids: [] })}
           onToggleFactionNpc={toggleId(fraktion, 'related_npc_ids')}
           onReorderFaction={handleReorderFaction}
+        />
+      )}
+      {activeSubTab === 'hinweise' && (
+        <CluesView
+          clues={clues}
+          scenes={scenes}
+          locations={locations}
+          bearbeitung={hinweis}
+          onNewClue={() => hinweis.neu({ title: '', text: '', revealed: 0, linked_scene_id: null, linked_location_id: null, notes: '' })}
+          onToggleRevealed={async (clue) => {
+            // Direkt aus der Liste: ohne Editor, sofort gespeichert.
+            const revealed = clue.revealed ? 0 : 1;
+            try {
+              await ipc.invoke('clues:update', { id: clue.id, data: { revealed } });
+              await loadData();
+            } catch (err) { zeigeFehler(err); }
+          }}
         />
       )}
       {activeSubTab === 'netz' && (

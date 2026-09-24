@@ -13,6 +13,7 @@ import {
   getAllItems, createItem,
   getAllRandomTables, createRandomTable,
   getAllChronicle, createChronicleEntry, getMeta,
+  getAllClues, updateClue,
   listTemplates, createTemplate,
   copyPortrait,
 } from './database/index.js';
@@ -272,6 +273,12 @@ export function executeTool(toolName, toolArgs = {}) {
         return eintraege.map((e) => `- ${e.world_minutes != null ? `${chronikZeit(e.world_minutes)}: ` : ''}${e.text}`).join('\n');
       }
 
+      case 'read_clues': {
+        const hinweise = getAllClues();
+        if (!hinweise.length) return 'Noch keine Hinweise angelegt.';
+        return hinweise.map((h) => `- [${h.revealed ? 'enthüllt' : 'verborgen'}] ${h.title}${h.text ? `: ${h.text}` : ''}`).join('\n');
+      }
+
       case 'search_rules': {
         const { verfuegbar, treffer } = sucheImRegelwerk(String(toolArgs.query || ''), { max: 5, umfeld: 500 });
         if (!verfuegbar) return toolError(toolName, 'NOT_FOUND', 'Kein Regelwerk.pdf geladen.');
@@ -297,6 +304,15 @@ export function executeTool(toolName, toolArgs = {}) {
       }
 
       // --- SCHREIB-TOOLS ---
+
+      case 'reveal_clue': {
+        const gesucht = String(toolArgs.title || '').trim().toLowerCase();
+        const hinweis = getAllClues().find((h) => h.title.toLowerCase() === gesucht);
+        if (!hinweis) return toolError(toolName, 'NOT_FOUND', `Hinweis "${toolArgs.title}" nicht gefunden.`);
+        if (hinweis.revealed) return `"${hinweis.title}" war schon enthüllt.`;
+        updateClue(hinweis.id, { revealed: true });
+        return `Hinweis "${hinweis.title}" als enthüllt markiert.`;
+      }
 
       case 'add_chronicle_entry': {
         const text = String(toolArgs.text || '').trim();

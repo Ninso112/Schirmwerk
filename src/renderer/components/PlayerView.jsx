@@ -20,6 +20,7 @@ import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { leseHandout } from '../utils/handout.js';
 import { leseNebel, istAufgedeckt } from '../../shared/fog.js';
 import { zeichneNebel } from '../utils/fogCanvas.js';
+import { useBildUrl } from '../hooks/useBildUrl.js';
 import { KALENDER_META_KEY, leseKalender, beschreibeZeit } from '../../shared/kalender.js';
 import '../styles/player.css';
 
@@ -50,6 +51,9 @@ export default function PlayerView() {
   const [kalender, setKalender] = useState(null);
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
   const nebelCanvasRef = useRef(null);
+  // Verweise ("bild:<id>") oder ältere Dateipfade; siehe useBildUrl.
+  const kartenBildUrl = useBildUrl(kartenBild);
+  const handoutBild = useBildUrl(handout?.imagePath || null);
   // Porträts sind optional (Einstellungen → Darstellung). Sie werden je
   // Teilnehmer nur einmal geholt und gemerkt — die Ansicht fragt im
   // Sekundentakt ab, ein Bild je Runde wäre Unfug.
@@ -81,7 +85,7 @@ export default function PlayerView() {
       ? orte.filter((o) => o.map_id === karte.id && o.marker_x != null && o.marker_y != null)
       : []);
     setKampf(kampfStand?.phase === 'combat' ? kampfStand : null);
-    setKartenBild(karte?.image_path ? `file://${karte.image_path}` : null);
+    setKartenBild(karte?.image_path || null);
     setKampagne(typeof name === 'string' ? name : '');
     setHandout(leseHandout(blatt));
     setNebel(leseNebel(karte?.fog));
@@ -90,7 +94,7 @@ export default function PlayerView() {
 
   useEffect(() => {
     if (nebel.enabled) zeichneNebel(nebelCanvasRef.current, nebel.ops, seitenverhaeltnis);
-  }, [nebel, seitenverhaeltnis, kartenBild]);
+  }, [nebel, seitenverhaeltnis, kartenBildUrl]);
 
   // Unter dem Nebel liegende Orte verraten sich sonst durch ihren Marker.
   // Solange das Bild nicht geladen ist, fehlt das Seitenverhältnis — dann
@@ -183,9 +187,9 @@ export default function PlayerView() {
           {handout ? (
             <>
               {handout.title && <h1 className="player-scene-title">{handout.title}</h1>}
-              {handout.imagePath && (
+              {handoutBild && (
                 <img
-                  src={`file://${handout.imagePath}`}
+                  src={handoutBild}
                   alt={handout.title || t('playerHandoutAlt')}
                   className="player-handout-image"
                 />
@@ -213,10 +217,10 @@ export default function PlayerView() {
         </section>
 
         <aside className="player-side">
-          {kartenBild && (
+          {kartenBildUrl && (
             <div className="player-map">
               <img
-                src={kartenBild}
+                src={kartenBildUrl}
                 alt={t('playerMapAlt')}
                 className="player-map-image"
                 onLoad={(e) => {

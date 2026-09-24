@@ -9,6 +9,7 @@ const QUELLEN = [
   ['quests:getAll', 'quests', 'title'],
   ['factions:getAll', 'factions', 'name'],
   ['items:getAll', 'items', 'name'],
+  ['clues:getAll', 'clues', 'title'],
 ];
 
 /**

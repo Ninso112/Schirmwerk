@@ -88,3 +88,42 @@ export function laufeEffekteAb(participants) {
   });
   return { participants: naechste, beendet };
 }
+
+const schluessel = (p) => `${p.isPlayer}-${p.id}`;
+
+/**
+ * Gruppe gleicher Gegner: "Ork-Späher 3" gehört zu "Ork-Späher" (so
+ * nummeriert der Encounter-Baukasten). Spielerfiguren sind nie Gruppe.
+ */
+export function gruppenName(teilnehmer) {
+  if (teilnehmer.isPlayer) return null;
+  return String(teilnehmer.name ?? '').replace(/\s+#?\d+$/, '').trim() || null;
+}
+
+/**
+ * Verschiebt einen Teilnehmer vor einen anderen (Ziehen in der Liste).
+ * Wer gerade am Zug ist, bleibt am Zug — sein Index wird nachgeführt.
+ * @returns {{participants: object[], currentTurnIndex: number}}
+ */
+export function verschiebeTeilnehmer(participants, currentTurnIndex, vonKey, vorKey) {
+  const von = participants.findIndex((p) => schluessel(p) === vonKey);
+  const vor = participants.findIndex((p) => schluessel(p) === vorKey);
+  if (von < 0 || vor < 0 || von === vor) return { participants, currentTurnIndex };
+  const amZug = participants[currentTurnIndex];
+  const naechste = [...participants];
+  const [bewegt] = naechste.splice(von, 1);
+  naechste.splice(naechste.findIndex((p) => schluessel(p) === vorKey), 0, bewegt);
+  return { participants: naechste, currentTurnIndex: Math.max(0, naechste.indexOf(amZug)) };
+}
+
+/**
+ * Zug aufschieben: der Aktive tauscht mit dem Nächsten, der damit sofort
+ * dran ist. Der Letzte der Runde kann nicht mehr aufschieben.
+ * @returns {{participants: object[], currentTurnIndex: number}|null}
+ */
+export function schiebeZugAuf(participants, currentTurnIndex) {
+  if (currentTurnIndex < 0 || currentTurnIndex >= participants.length - 1) return null;
+  const naechste = [...participants];
+  [naechste[currentTurnIndex], naechste[currentTurnIndex + 1]] = [naechste[currentTurnIndex + 1], naechste[currentTurnIndex]];
+  return { participants: naechste, currentTurnIndex };
+}

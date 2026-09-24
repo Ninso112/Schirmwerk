@@ -51,3 +51,11 @@ describe('Kompendium – Beziehungen', () => {
     expect(alrik.felder).toContainEqual(['charRelations', 'Bela — schuldet ihr Geld']);
   });
 });
+
+describe('Kompendium – Hinweise', () => {
+  it('zeigt Spielern nur enthüllte Hinweise', () => {
+    const daten = { clues: [{ title: 'Offen', text: 'a', revealed: 1 }, { title: 'GEHEIM-HINWEIS', text: 'b', revealed: 0, notes: 'x' }] };
+    expect(kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t, fuerSpieler: true }))).not.toContain('GEHEIM-HINWEIS');
+    expect(kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t }))).toContain('GEHEIM-HINWEIS');
+  });
+});

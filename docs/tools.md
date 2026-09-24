@@ -48,6 +48,10 @@ Würfelt eine Formel (z.B. `3W6+5`).
 - **Args:** `formula: string`
 - **Unterstützt:** `D` und `W`, Modifier `+/-`
 
+### read_clues
+Liest die Hinweise und Geheimnisse mit Status (enthüllt oder verborgen).
+- **Args:** —
+
 ### read_chronicle
 Liest die Chronik der Spielwelt, sortiert nach Spielwelt-Zeit.
 - **Args:** —
@@ -80,6 +84,10 @@ Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
   - `skill: string` – Name des Skills
 
 ## Schreib-Tools (Bestätigung erforderlich)
+
+### reveal_clue
+Markiert einen Hinweis als enthüllt; das Datum wird festgehalten.
+- **Args:** `title: string`
 
 ### add_chronicle_entry
 Hält ein Ereignis in der Chronik fest — mit der aktuellen Zeit des

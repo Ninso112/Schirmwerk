@@ -65,11 +65,12 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `plotHooks:delete`   | R → M    | `id`           | —                 |
 | `plotHooks:reorder`  | R → M    | `id[]`         | —                 |
 
-## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen, Karten, Chronik, Handouts
+## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen, Karten, Chronik, Handouts, Hinweise
 
 Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
-`quests:`, `factions:`, `items:`, `randomTables:`, `maps:`, `chronicle:` und `handouts:`.
+`quests:`, `factions:`, `items:`, `randomTables:`, `maps:`, `chronicle:`, `handouts:` und `clues:`.
+`clues:*` führt Hinweise (`title`, `text`, `revealed`, `linked_scene_id`, `linked_location_id`, `notes`); `revealed_at` setzt der Hauptprozess, wenn sich `revealed` ändert. Orte tragen `encounters` (Begegnungstabelle, JSON).
 `handouts:*` verwaltet vorbereitete Handouts (`title`, `text`, `image_path`) mit Changelog.
 Quests tragen optional `deadline_minutes` (Frist in Spielwelt-Zeit).
 `randomTables:*` speichert `entries` als Liste von Texten.
@@ -83,6 +84,17 @@ verweisen über `map_id` auf ihre Karte.
 `chronicle:*` hält Ereignisse der Spielwelt fest (`text`, `world_minutes` als
 Zeit des Spielwelt-Kalenders oder `null`); `chronicle:getAll` sortiert nach
 Spielwelt-Zeit, Einträge ohne Zeit hinten.
+
+## Bilder
+
+| Channel         | Richtung | Payload                         | Rückgabe |
+|-----------------|----------|---------------------------------|----------|
+| `images:choose` | R → M    | `{ zweck: 'karte' \| 'handout' }` | `{ ok, ref: 'bild:<id>', name }` oder `{ ok: false, canceled? , error? }` |
+| `images:get`    | R → M    | `ref: 'bild:<id>'`              | Data-URL oder `null` |
+
+Karten- und Handout-Bilder liegen als Data-URL in der Kampagne (Tabelle
+`images`), damit Export und Sicherung sie mitnehmen. Ältere Dateipfade werden
+beim Öffnen einer Kampagne eingebettet, sofern die Datei noch existiert.
 
 ## Regelwerk
 

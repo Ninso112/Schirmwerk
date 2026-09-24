@@ -7,7 +7,8 @@ import MapView from './MapView.jsx';
 import { leseNebel, schreibeNebel } from '../../shared/fog.js';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
-import { zeigeFehler } from '../hooks/useToast.js';
+import { zeigeFehler, showToast } from '../hooks/useToast.js';
+import { useBildUrl } from '../hooks/useBildUrl.js';
 
 export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
@@ -52,6 +53,7 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
     ?? null;
   // Gemerkt: ein frisch geparster Nebel je Rendern liess MapView das Canvas
   // bei jedem Klick mit allen Pinselstrichen neu zeichnen.
+  const kartenBild = useBildUrl(karte?.image_path);
   const nebel = useMemo(() => leseNebel(karte?.fog), [karte?.fog]);
   const markers = karte
     ? locations.filter((loc) => loc.map_id === karte.id && loc.marker_x != null && loc.marker_y != null)
@@ -66,24 +68,24 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
     if (karte) void aendereKarte(karte.id, { fog: schreibeNebel(naechster) });
   }, [karte, aendereKarte]);
 
+  // Das Bild wird in die Kampagne übernommen (images:choose), damit
+  // Export und Sicherung es mitnehmen.
   const waehleBild = useCallback(async () => {
     try {
-      return await ipc.invoke('dialog:openFile', {
-        title: t('titleLoadMap'),
-        filters: [{ name: t('fileFilterImages'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
-      });
-    } catch { return null; /* Dialog abgebrochen */ }
+      const res = await ipc.invoke('images:choose', { zweck: 'karte' });
+      if (res?.error) showToast(t('errorPrefix', { message: res.error }), 'error');
+      return res?.ok ? res : null;
+    } catch (err) { zeigeFehler(err); return null; }
   }, [ipc, t]);
 
   const handleNeueKarte = async () => {
     if (!ipc?.invoke) return;
-    const pfad = await waehleBild();
-    if (!pfad) return;
-    const vorschlag = String(pfad).split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
-    const name = await promptDialog({ title: t('mapNew'), label: t('mapNameLabel'), defaultValue: vorschlag, confirmLabel: t('create') });
+    const bild = await waehleBild();
+    if (!bild) return;
+    const name = await promptDialog({ title: t('mapNew'), label: t('mapNameLabel'), defaultValue: bild.name, confirmLabel: t('create') });
     if (!name?.trim()) return;
     try {
-      setKartenId(await ipc.invoke('maps:create', { name: name.trim(), image_path: pfad }));
+      setKartenId(await ipc.invoke('maps:create', { name: name.trim(), image_path: bild.ref }));
       await loadData();
     } catch (err) {
       zeigeFehler(err);
@@ -92,9 +94,9 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
 
   const handleBildErsetzen = async () => {
     if (!karte) return;
-    const pfad = await waehleBild();
+    const bild = await waehleBild();
     // Aufgedecktes gehört zum alten Bild; auf dem neuen passt es nicht.
-    if (pfad) await aendereKarte(karte.id, { image_path: pfad, fog: schreibeNebel({ ...nebel, ops: [] }) });
+    if (bild) await aendereKarte(karte.id, { image_path: bild.ref, fog: schreibeNebel({ ...nebel, ops: [] }) });
   };
 
   const handleUmbenennen = async () => {
@@ -195,7 +197,7 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
           </div>
           <MapView
             key={karte?.id ?? 'leer'}
-            mapImage={karte?.image_path ? `file://${karte.image_path}` : null}
+            mapImage={kartenBild}
             mapId={karte?.id ?? null}
             markers={markers}
             selectedMarker={selectedMarker}

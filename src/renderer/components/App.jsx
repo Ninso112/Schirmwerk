@@ -11,6 +11,7 @@ import { usePinnwand } from '../hooks/usePinnwand.js';
 import PinnwandPanel from './PinnwandPanel.jsx';
 import { HOTKEY_DEFAULTS } from '../../shared/constants.js';
 import CommandPalette from './CommandPalette.jsx';
+import AbendAbschluss from './AbendAbschluss.jsx';
 import { vorstellen, naechsterMorgen } from '../../shared/kalender.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
@@ -104,6 +105,7 @@ export default function App() {
   // Suchbegriff, mit dem die Suche öffnet (aus der Befehlspalette).
   const [suchStart, setSuchStart] = useState('');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [abschlussOffen, setAbschlussOffen] = useState(false);
   const [playerOpen, setPlayerOpen] = useState(false);
   // Gegner-IDs eines frisch gebauten Encounters, die der Kampf-Tracker
   // beim Öffnen gleich als Teilnehmer übernehmen soll.
@@ -200,6 +202,13 @@ export default function App() {
     };
     window.addEventListener(SPRUNG_EVENT, beiSprung);
     return () => window.removeEventListener(SPRUNG_EVENT, beiSprung);
+  }, []);
+
+  // "Abend abschliessen" lässt sich aus dem Log-Tab und der Palette öffnen.
+  useEffect(() => {
+    const oeffnen = () => setAbschlussOffen(true);
+    window.addEventListener('schirmwerk:abendAbschluss', oeffnen);
+    return () => window.removeEventListener('schirmwerk:abendAbschluss', oeffnen);
   }, []);
 
   // Ein Auftrag an die KI braucht ein sichtbares Chatfenster.
@@ -374,6 +383,7 @@ export default function App() {
       { id: 'suche', titel: t('paletteSearch'), stichwoerter: 'suche finden', run: () => { setSuchStart(''); setSearchOpen(true); } },
       { id: 'chat', titel: t('paletteChat'), stichwoerter: 'ki chat', run: () => setChatCollapsed((c) => !c) },
       { id: 'kampagne', titel: t('paletteCampaign'), stichwoerter: 'kampagne backup export', run: () => setCampaignOpen(true) },
+      { id: 'abend', titel: t('eveningButton'), stichwoerter: 'abend abschliessen sitzung ende protokoll', run: () => setAbschlussOffen(true) },
       { id: 'einstellungen', titel: t('paletteSettings'), stichwoerter: 'einstellungen settings', run: () => setSettingsOpen(true) },
     );
     if (pins.length > 0) liste.push({ id: 'pinnwand', titel: t('palettePinboard'), stichwoerter: 'pinnwand', run: togglePinnwand });
@@ -532,6 +542,7 @@ export default function App() {
       />
       <Toast />
       <ConfirmDialogHost />
+      {abschlussOffen && <AbendAbschluss onClose={() => setAbschlussOffen(false)} />}
       {paletteOpen && (
         <CommandPalette
           aktionen={paletteAktionen}

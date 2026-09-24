@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [],
   figuren: [], charUpdates: [], letzterFilter: null,
   tabellen: [], angelegteTabellen: [], wuerfe: [], chronik: [], meta: {},
-  ortUpdates: [], npcUpdates: [], orte: [], npcs: [],
+  ortUpdates: [], npcUpdates: [], orte: [], npcs: [], hinweise: [], hinweisUpdates: [],
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
@@ -70,6 +70,8 @@ vi.mock('./database/index.js', () => ({
   getAllChronicle: () => mocks.chronik,
   createChronicleEntry: (daten) => { mocks.chronik.push(daten); return mocks.chronik.length; },
   getMeta: (key) => mocks.meta[key] ?? null,
+  getAllClues: () => mocks.hinweise ?? [],
+  updateClue: (id, data) => { mocks.hinweisUpdates.push({ id, data }); },
   createRandomTable: (daten) => { mocks.angelegteTabellen.push(daten); return 1; },
 }));
 
@@ -402,5 +404,16 @@ describe('generate_recap', () => {
     expect(text.indexOf('S2')).toBeLessThan(text.indexOf('S3'));
     expect(text).not.toContain('S1');
     mocks.sitzungen = [];
+  });
+});
+
+describe('Hinweise', () => {
+  it('enthüllt einen Hinweis beim Titel, egal wie geschrieben, und nur einmal', () => {
+    mocks.hinweise = [{ id: 4, title: 'Blutiger Handschuh', revealed: 0 }, { id: 5, title: 'Alter Brief', revealed: 1 }];
+    mocks.hinweisUpdates = [];
+    expect(executeTool('reveal_clue', { title: 'blutiger handschuh' })).toContain('als enthüllt markiert');
+    expect(mocks.hinweisUpdates).toEqual([{ id: 4, data: { revealed: true } }]);
+    expect(executeTool('reveal_clue', { title: 'Alter Brief' })).toContain('schon enthüllt');
+    expect(executeTool('read_clues')).toBe('- [verborgen] Blutiger Handschuh\n- [enthüllt] Alter Brief');
   });
 });

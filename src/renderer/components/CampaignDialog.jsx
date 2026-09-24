@@ -107,7 +107,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
         scenes: 'story:getAll', plotHooks: 'plotHooks:getAll', characters: 'characters:getAll',
         npcs: 'npcs:getAll', locations: 'locations:getAll', factions: 'factions:getAll',
         quests: 'quests:getAll', items: 'items:getAll', sessions: 'sessions:getAll',
-        notes: 'notes:getAll', randomTables: 'randomTables:getAll', chronicle: 'chronicle:getAll',
+        notes: 'notes:getAll', randomTables: 'randomTables:getAll', chronicle: 'chronicle:getAll', clues: 'clues:getAll',
       };
       const werte = await Promise.all(Object.values(kanaele).map((k) => ipc.invoke(k)));
       const daten = Object.fromEntries(Object.keys(kanaele).map((k, i) => [k, werte[i] || []]));

@@ -6,7 +6,7 @@ export const PINNWAND_META_KEY = 'pinboard';
 
 export const PIN_TYPEN = [
   'characters', 'npcs', 'locations', 'story_scenes', 'quests',
-  'factions', 'items', 'notes', 'random_tables', 'handouts',
+  'factions', 'items', 'notes', 'random_tables', 'handouts', 'clues',
 ];
 
 // Mehr passt ohnehin nicht sinnvoll auf einen Spickzettel.

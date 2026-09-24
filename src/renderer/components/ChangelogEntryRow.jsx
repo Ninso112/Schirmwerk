@@ -20,6 +20,7 @@ const ENTITY_KEYS = {
   faction: 'changelogEntityFaction', item: 'changelogEntityItem',
   random_table: 'changelogEntityRandomTable',
   chronicle_entry: 'changelogEntityChronicle',
+  clue: 'changelogEntityClue',
 };
 const ACTION_KEYS = { create: 'changelogCreate', update: 'changelogUpdate', delete: 'changelogDelete' };
 

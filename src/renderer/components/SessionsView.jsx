@@ -36,6 +36,14 @@ export default function SessionsView({
             <button type="button" className="log-add-btn" onClick={onNewSession} title={t('sessionNew')}>+</button>
           </div>
         </div>
+        <button
+          type="button"
+          className="log-abend-btn"
+          onClick={() => window.dispatchEvent(new CustomEvent('schirmwerk:abendAbschluss'))}
+          title={t('eveningButtonTitle')}
+        >
+          {t('eveningButton')}
+        </button>
         <div className="log-session-list">
           {[...sessions]
             .sort((a, b) => (b.session_number || 0) - (a.session_number || 0))

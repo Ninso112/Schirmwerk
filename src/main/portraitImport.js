@@ -36,3 +36,27 @@ export async function importierePortrait(pfad) {
 
   return { ...kleinereVariante({ png: fertig.toPNG(), jpeg: fertig.toJPEG(82) }), quelle };
 }
+
+/**
+ * Liest ein Karten- oder Handout-Bild für die Kampagne. Anders als beim
+ * Porträt nur auf eine längste Kante begrenzt: eine Karte soll gezoomt
+ * lesbar bleiben.
+ *
+ * @param {string} pfad
+ * @param {number} maxKante längste Kante in Pixeln
+ * @returns {Promise<{dataUrl: string, format: string, bytes: number}>}
+ */
+export async function importiereBild(pfad, maxKante) {
+  const stat = await fs.stat(pfad);
+  if (stat.size > MAX_QUELLE_BYTES * 2) {
+    throw new Error(`Die Datei ist ${Math.round(stat.size / 1024 / 1024)} MB gross. `
+      + `Bitte ein Bild unter ${(MAX_QUELLE_BYTES * 2) / 1024 / 1024} MB wählen.`);
+  }
+  const bild = nativeImage.createFromPath(pfad);
+  if (bild.isEmpty()) throw new Error('Die Datei liess sich nicht als Bild lesen.');
+  const { width, height } = bild.getSize();
+  const fertig = Math.max(width, height) > maxKante
+    ? bild.resize(width >= height ? { width: maxKante, quality: 'good' } : { height: maxKante, quality: 'good' })
+    : bild;
+  return kleinereVariante({ png: fertig.toPNG(), jpeg: fertig.toJPEG(85) });
+}

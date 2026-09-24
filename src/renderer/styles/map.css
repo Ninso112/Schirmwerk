@@ -344,3 +344,7 @@
 
 .map-loc-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-md); height: 100%; color: var(--color-text-muted); text-align: center; }
 .map-empty-msg { font-size: 11px; color: color-mix(in srgb, var(--color-text) 35%, transparent); padding: 8px; }
+
+/* Begegnungstabelle eines Ortes */
+.begegnung-zeile { display: grid; grid-template-columns: 1fr 5em 4em 7em auto; gap: 6px; margin-bottom: 4px; }
+.begegnung-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }

@@ -67,7 +67,7 @@ export function prepareChatRequest(payload) {
     // DB noch nicht bereit (z.B. beim ersten Start)
   }
 
-  const systemPromptText = buildSystemPrompt(context);
+  const systemPromptText = buildSystemPrompt(context, { sprache: typeof input.sprache === 'string' ? input.sprache : 'de' });
   const systemMessage = { role: 'system', content: systemPromptText };
 
   const userMessages = Array.isArray(input.messages)

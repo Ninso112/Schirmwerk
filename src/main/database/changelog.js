@@ -23,6 +23,7 @@ const ENTITY_TABLE_MAP = Object.freeze({
   random_table: 'random_tables',
   chronicle_entry: 'chronicle',
   handout: 'handouts',
+  clue: 'clues',
 });
 
 export function getTableForEntity(entityType) {

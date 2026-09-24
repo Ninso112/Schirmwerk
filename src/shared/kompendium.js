@@ -132,6 +132,18 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
     ]),
   })));
 
+  // Hinweise: die Spielerfassung nimmt nur, was die Gruppe schon weiss.
+  kapitelMit(t('cluesTitle'), (d.clues || [])
+    .filter((h) => !sp || h.revealed)
+    .map((h) => ({
+      titel: text(h.title),
+      untertitel: sp ? '' : (h.revealed ? t('clueRevealed') : t('clueHidden')),
+      felder: felder(sp, [
+        [t('kompContent'), h.text],
+        [t('kompNotes'), h.notes, true],
+      ]),
+    })));
+
   // Was in der Spielwelt geschah, ist auch für die Spieler Geschichte.
   kapitelMit(t('chronikTitle'), (d.chronicle || []).map((e) => ({
     titel: text(e.text),
