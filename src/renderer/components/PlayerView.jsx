@@ -22,6 +22,7 @@ import { leseNebel, istAufgedeckt } from '../../shared/fog.js';
 import { zeichneNebel } from '../utils/fogCanvas.js';
 import { useBildUrl } from '../hooks/useBildUrl.js';
 import { KALENDER_META_KEY, leseKalender, beschreibeZeit } from '../../shared/kalender.js';
+import { BEGABUNGEN, geistesblitzMax, geistesblitzRest } from '../../shared/regelwerk.js';
 import '../styles/player.css';
 
 // Nur noch Sicherheitsnetz: der Normalfall ist die Benachrichtigung.
@@ -49,6 +50,7 @@ export default function PlayerView() {
   const [handout, setHandout] = useState(null);
   const [nebel, setNebel] = useState({ enabled: false, ops: [] });
   const [kalender, setKalender] = useState(null);
+  const [gruppe, setGruppe] = useState([]);
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
   const nebelCanvasRef = useRef(null);
   // Verweise ("bild:<id>") oder ältere Dateipfade; siehe useBildUrl.
@@ -65,7 +67,7 @@ export default function PlayerView() {
     if (!api?.invoke) return;
     const hole = (kanal, ...args) => api.invoke(kanal, ...args).catch(() => null);
 
-    const [szenen, orte, kampfStand, karten, aktiveKarte, name, blatt, kalenderRoh] = await Promise.all([
+    const [szenen, orte, kampfStand, karten, aktiveKarte, name, blatt, kalenderRoh, chars] = await Promise.all([
       hole('story:getAll'),
       hole('locations:getAll'),
       hole('combat:load'),
@@ -74,6 +76,7 @@ export default function PlayerView() {
       hole('campaign:getActive'),
       hole('meta:get', 'playerHandout'),
       hole('meta:get', KALENDER_META_KEY),
+      hole('characters:getAll'),
     ]);
     // Die Karte, die die Spielleitung freigegeben hat — nie eine andere,
     // auch wenn sie gerade eine zweite vorbereitet.
@@ -90,6 +93,11 @@ export default function PlayerView() {
     setHandout(leseHandout(blatt));
     setNebel(leseNebel(karte?.fog));
     setKalender(leseKalender(kalenderRoh));
+    // Nur Spielercharaktere, die überhaupt Geistesblitzpunkte haben.
+    setGruppe((Array.isArray(chars) ? chars : [])
+      .filter((c) => c.is_player_character !== 0)
+      .map((c) => ({ id: c.id, name: c.name, max: geistesblitzMax(c.begabungen), rest: geistesblitzRest(c.begabungen, c.geistesblitz_verbraucht) }))
+      .filter((c) => BEGABUNGEN.some((b) => c.max[b] > 0)));
   }, []);
 
   useEffect(() => {
@@ -237,6 +245,22 @@ export default function PlayerView() {
                   title={m.name}
                 />
               ))}
+            </div>
+          )}
+
+          {gruppe.length > 0 && (
+            <div className="player-combat player-gbp">
+              <h2 className="player-combat-title">{t('playerGbpTitle')}</h2>
+              <ul className="player-combat-list">
+                {gruppe.map((c) => (
+                  <li key={c.id} className="player-combat-row">
+                    <span className="player-combat-name">{c.name}</span>
+                    <span className="player-combat-hp">
+                      {BEGABUNGEN.filter((b) => c.max[b] > 0).map((b) => `${t(`skill${b}`)} ${c.rest[b]}/${c.max[b]}`).join(' · ')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

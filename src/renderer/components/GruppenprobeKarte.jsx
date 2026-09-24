@@ -1,9 +1,13 @@
 // Gruppenprobe im Würfel-Tab: alle Spielercharaktere würfeln W100 auf
-// denselben Skill, jeder gegen seinen eigenen Wert.
+// denselben Skill, jeder gegen seinen eigenen Wert. Eine verpatzte Probe
+// (kein kritischer Misserfolg) darf per Geistesblitzpunkt der passenden
+// Begabung neu gewürfelt werden.
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useT } from '../hooks/useT.js';
-import { alleSkillNamen, gruppenprobe, evaluateW100 } from '../../shared/dice.js';
+import { alleSkillNamen, gruppenprobe, evaluateW100, evaluateW100Detailed, rollDie } from '../../shared/dice.js';
+import { begabungVon, geistesblitzRest } from '../../shared/regelwerk.js';
+import { zeigeFehler } from '../hooks/useToast.js';
 
 export default function GruppenprobeKarte({ onRolled }) {
   const t = useT();
@@ -13,12 +17,46 @@ export default function GruppenprobeKarte({ onRolled }) {
 
   const ipc = window?.electron?.ipc;
 
-  useEffect(() => {
+  const laden = useCallback(() => {
     if (!ipc?.invoke) return;
     ipc.invoke('characters:getAll')
       .then((liste) => setCharaktere((Array.isArray(liste) ? liste : []).filter((c) => c.is_player_character !== 0)))
       .catch(() => {});
   }, [ipc]);
+  useEffect(() => { laden(); }, [laden]);
+  useEffect(() => {
+    window.addEventListener('schirmwerk:undo', laden);
+    return () => window.removeEventListener('schirmwerk:undo', laden);
+  }, [laden]);
+
+  /** Begabung und verbleibende Geistesblitzpunkte für diesen Wurf. */
+  const geistesblitz = (w) => {
+    const c = charaktere.find((x) => x.id === w.id);
+    const begabung = c && begabungVon(c.skills, ergebnis?.skill);
+    if (!begabung) return null;
+    return { c, begabung, rest: geistesblitzRest(c.begabungen, c.geistesblitz_verbraucht)[begabung] };
+  };
+
+  const neuWuerfeln = async (w) => {
+    const gb = geistesblitz(w);
+    if (!gb || gb.rest <= 0 || w.kind !== 'failure') return;
+    const verbraucht = { ...(gb.c.geistesblitz_verbraucht || {}) };
+    verbraucht[gb.begabung] = (Number(verbraucht[gb.begabung]) || 0) + 1;
+    try {
+      await ipc.invoke('characters:update', { id: gb.c.id, data: { geistesblitz_verbraucht: verbraucht } });
+    } catch (err) {
+      zeigeFehler(err);
+      return;
+    }
+    const wurf = rollDie(100);
+    const neu = { ...w, wurf, kind: evaluateW100Detailed(wurf, w.wert).kind, geistesblitz: true };
+    setErgebnis((e) => ({ ...e, wuerfe: e.wuerfe.map((x) => (x.id === w.id ? neu : x)) }));
+    setCharaktere((l) => l.map((x) => (x.id === gb.c.id ? { ...x, geistesblitz_verbraucht: verbraucht } : x)));
+    ipc.invoke('diceLog:append', {
+      character_name: w.name, skill_name: ergebnis.skill, skill_value: w.wert,
+      roll_result: wurf, formula: 'W100', outcome: `${evaluateW100(wurf, w.wert)} (${t('gbpReroll')})`,
+    }).then(onRolled).catch(() => {});
+  };
 
   const wuerfeln = useCallback(() => {
     const name = skill.trim();
@@ -64,7 +102,20 @@ export default function GruppenprobeKarte({ onRolled }) {
                 <td>{w.name}</td>
                 <td className="dice-mono-zelle">{w.wert ?? '—'}</td>
                 <td className="dice-mono-zelle">{w.wurf ?? ''}</td>
-                <td>{w.kind ? t(`groupCheck_${w.kind}`) : t('groupCheckNoSkill')}</td>
+                <td>
+                  {w.kind ? t(`groupCheck_${w.kind}`) : t('groupCheckNoSkill')}
+                  {w.geistesblitz && ` (${t('gbpReroll')})`}
+                </td>
+                <td>
+                  {w.kind === 'failure' && !w.geistesblitz && (() => {
+                    const gb = geistesblitz(w);
+                    return gb && gb.rest > 0 && (
+                      <button type="button" className="dice-button dice-button--small" onClick={() => neuWuerfeln(w)} title={t('gbpUseTitle', { begabung: t(`skill${gb.begabung}`), rest: gb.rest })}>
+                        {t('gbpUse', { rest: gb.rest })}
+                      </button>
+                    );
+                  })()}
+                </td>
               </tr>
             ))}
           </tbody>

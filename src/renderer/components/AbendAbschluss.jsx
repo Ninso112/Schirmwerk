@@ -1,5 +1,5 @@
-// "Abend abschliessen": die vier Handgriffe am Sitzungsende an einer
-// Stelle — Steigerung, Sitzungsprotokoll, Spotlight, Sicherung. Die
+// "Abend abschliessen": die Handgriffe am Sitzungsende an einer Stelle —
+// Steigerung, Sitzungsprotokoll, Spotlight, Geistesblitze, Sicherung. Die
 // Steigerung steht zuerst: sie zählt Proben seit dem letzten Protokoll,
 // nach dem Speichern wären die dieses Abends nicht mehr dabei.
 
@@ -70,6 +70,15 @@ export default function AbendAbschluss({ onClose }) {
     } catch (err) { zeigeFehler(err); }
   };
 
+  // Geistesblitzpunkte regenerieren laut Regelwerk zu jedem Spielabend.
+  const geistesblitzeErneuern = async () => {
+    try {
+      await Promise.all(charaktere.map((c) => ipc.invoke('characters:update', { id: c.id, data: { geistesblitz_verbraucht: {} } })));
+      window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
+      fertig('geistesblitz');
+    } catch (err) { zeigeFehler(err); }
+  };
+
   const spot = spotlight && charaktere.length ? auswertung(spotlight, charaktere) : null;
 
   return createPortal(
@@ -125,7 +134,14 @@ export default function AbendAbschluss({ onClose }) {
             </button>
           </Schritt>
 
-          <Schritt fertig={erledigt.sicherung} nummer="4" titel={t('eveningStepBackup')}>
+          <Schritt fertig={erledigt.geistesblitz} nummer="4" titel={t('eveningStepGbp')}>
+            <p className="steigerung-hinweis">{t('eveningGbpHint')}</p>
+            <button type="button" className="confirm-btn" onClick={geistesblitzeErneuern} disabled={erledigt.geistesblitz || charaktere.length === 0}>
+              {t('eveningGbpReset')}
+            </button>
+          </Schritt>
+
+          <Schritt fertig={erledigt.sicherung} nummer="5" titel={t('eveningStepBackup')}>
             <button type="button" className="confirm-btn" onClick={sichern} disabled={erledigt.sicherung}>{t('backupNow')}</button>
           </Schritt>
         </div>

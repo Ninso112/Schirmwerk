@@ -105,7 +105,7 @@ Legt eine Zufallstabelle an. Leere Einträge fallen weg, höchstens 1000.
   - `name: string` (Pflicht)
   - `profession?: string`
   - `background?: string`
-  - `hp?: number` (default 10)
+  - `hp?: number` (default 100, wie im Regelwerk)
   - `skills?: { Wissen?: {}, Soziales?: {}, Handeln?: {} }`
 
 ### update_character_hp

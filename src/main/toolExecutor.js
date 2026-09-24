@@ -22,6 +22,7 @@ import { buildEncounter } from '../shared/bestiary.js';
 import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js';
 import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
+import { START_LP } from '../shared/regelwerk.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
@@ -325,7 +326,8 @@ export function executeTool(toolName, toolArgs = {}) {
       }
       case 'create_character': {
         const skills = toolArgs.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
-        const hp = toolArgs.hp || 10;
+        // Regelwerk: jeder Charakter hat 100 Lebenspunkte.
+        const hp = toolArgs.hp || START_LP;
         const id = createCharacter({
           name: toolArgs.name,
           profession: toolArgs.profession || '',
@@ -483,7 +485,10 @@ export function executeTool(toolName, toolArgs = {}) {
           return toolError(toolName, 'INVALID_ARGS', `Unbekannter Status "${toolArgs.status}". Erlaubt: ${SCENE_STATUSES.join(', ')}`);
         }
         updateScene(scene.id, { status: toolArgs.status });
-        return `Status von Szene "${toolArgs.title}" auf "${toolArgs.status}" gesetzt.`;
+        // Die Erinnerung der Spielleitung gehört genau in diesen Moment.
+        const erinnerung = toolArgs.status === 'Aktiv' && scene.status !== 'Aktiv' && scene.reminder?.trim()
+          ? ` Erinnerung der Spielleitung für diese Szene: ${scene.reminder.trim()}` : '';
+        return `Status von Szene "${toolArgs.title}" auf "${toolArgs.status}" gesetzt.${erinnerung}`;
       }
 
       case 'add_plot_hook': {

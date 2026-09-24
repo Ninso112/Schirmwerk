@@ -45,8 +45,9 @@ CREATE TABLE IF NOT EXISTS characters (
   age INTEGER,
   profession TEXT,
   background TEXT,
-  hp_current INTEGER DEFAULT 10,
-  hp_max INTEGER DEFAULT 10,
+  -- Regelwerk: jeder Charakter hat 100 Lebenspunkte.
+  hp_current INTEGER DEFAULT 100,
+  hp_max INTEGER DEFAULT 100,
   skills TEXT DEFAULT '{}',
   inventory TEXT DEFAULT '[]',
   relationships TEXT DEFAULT '[]',
@@ -451,6 +452,13 @@ export function initDatabase(campaignName = 'default') {
     'ALTER TABLE chat_messages ADD COLUMN request_id TEXT',
     // Frist einer Quest in Spielwelt-Minuten (shared/kalender.js), NULL = keine.
     'ALTER TABLE quests ADD COLUMN deadline_minutes INTEGER',
+    // Regelwerk: Begabungswerte, verbrauchte Geistesblitzpunkte (je
+    // Begabung) und vereinbarte Vor-/Nachteile eines Charakters.
+    "ALTER TABLE characters ADD COLUMN begabungen TEXT DEFAULT '{}'",
+    "ALTER TABLE characters ADD COLUMN geistesblitz_verbraucht TEXT DEFAULT '{}'",
+    "ALTER TABLE characters ADD COLUMN vor_nachteile TEXT DEFAULT '[]'",
+    // Erinnerung, die beim Aktivieren einer Szene erscheint.
+    "ALTER TABLE story_scenes ADD COLUMN reminder TEXT DEFAULT ''",
     // Begegnungstabelle eines Ortes (JSON, siehe shared/begegnungen.js).
     "ALTER TABLE locations ADD COLUMN encounters TEXT DEFAULT '[]'",
   ];

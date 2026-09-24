@@ -5,6 +5,7 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
 import EditorKopf from './EditorKopf.jsx';
+import { confirmDialog } from './ConfirmDialog.jsx';
 import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
 import { SCENE_STATUSES as STATUSES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
@@ -269,7 +270,18 @@ export default function ScenesView({
                 </div>
                 <div className="story-field">
                   <label className="story-label">{t('sceneStatus')}</label>
-                  <select className="story-select" value={local.status || 'Geplant'} onChange={(e) => update({ status: e.target.value })}>
+                  <select
+                    className="story-select"
+                    value={local.status || 'Geplant'}
+                    onChange={(e) => {
+                      const status = e.target.value;
+                      update({ status });
+                      // Die Erinnerung genau dann, wenn die Szene losgeht.
+                      if (status === 'Aktiv' && local.status !== 'Aktiv' && local.reminder?.trim()) {
+                        confirmDialog({ title: t('sceneReminderTitle', { title: local.title }), message: local.reminder, confirmLabel: t('ok'), cancelLabel: t('close') });
+                      }
+                    }}
+                  >
                     {STATUSES.map((s) => <option key={s} value={s}>{t(enumKey(s))}</option>)}
                   </select>
                 </div>
@@ -322,6 +334,17 @@ export default function ScenesView({
                   value={local.dm_notes || ''}
                   onChange={(e) => update({ dm_notes: e.target.value })}
                   placeholder={t('placeholderSceneDMNotes')}
+                />
+              </div>
+
+              <div className="story-field">
+                <label className="story-label">{t('sceneReminder')}</label>
+                <textarea
+                  className="story-textarea"
+                  rows={2}
+                  value={local.reminder || ''}
+                  onChange={(e) => update({ reminder: e.target.value })}
+                  placeholder={t('sceneReminderPlaceholder')}
                 />
               </div>
             </div>

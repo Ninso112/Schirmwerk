@@ -50,7 +50,20 @@ von selbst ab. Nach dem Kampf verteilst du **Beute** — aus einer Zufallstabell
 dem Katalog oder frei — per Klick an die Charaktere; Neues landet im Katalog.
 Gleiche Gegner („Ork-Späher 1/2/3“) teilen sich auf Wunsch die Initiative,
 Schaden und Heilung gehen auf mehrere ausgewählte Teilnehmer auf einmal, die
-Reihenfolge lässt sich per Ziehen ändern und ein Zug aufschieben.
+Reihenfolge lässt sich per Ziehen ändern und ein Zug aufschieben. Würfeln die
+Spieler selbst, tippst du ihre Initiative in einem Rutsch ein (Enter springt
+weiter) und lässt die App nur die Gegner würfeln. Neben den festen LP-Knöpfen
+nimmt ein Feld beliebige Werte („-23“). Nach Regelwerk wird ein Spielercharakter
+bewusstlos, wenn er mehr als 60 LP auf einmal verliert oder unter 10 LP fällt —
+der Tracker setzt dann „Bewusstlos“ und sagt es an.
+
+**Charaktere nach Regelwerk** — der Assistent verteilt 400 Fähigkeitspunkte auf
+Handeln, Wissen und Soziales, verrechnet Vor- und Nachteile und rechnet
+Begabungswerte, Geistesblitzpunkte und die fertigen Werte (höchstens 100). Der
+Charakterbogen führt die **Geistesblitzpunkte** je Begabung; in der
+Gruppenprobe setzt ein Klick einen ein und würfelt eine verpatzte Probe neu
+(nicht nach einem kritischen Misserfolg), die Spieleransicht zeigt, was übrig
+ist, und „Abend abschließen“ füllt sie wieder auf.
 
 **Gegenstände** — ein Katalog je Abenteuer: Art, Seltenheit, Wert, Anzahl,
 Beschreibung, Regelwirkung und optional der Fundort. Filterbar nach Art,
@@ -132,6 +145,11 @@ bleiben liegen. Unter *Kampagne* stehen sie mit Datum zur Auswahl und lassen sic
 zurückspielen; vom überschriebenen Stand entsteht dabei vorher eine
 Sicherheitskopie.
 
+**Übernehmen und Aufräumen** — unter *Kampagne* lassen sich Zufallstabellen,
+Handouts (mit Bild), NSCs (mit Porträt) und Hinweise aus einer anderen Kampagne
+kopieren. Dort steht auch, wie gross die Kampagne ist; *Aufräumen* entfernt
+ersetzte Bilder, auf die nichts mehr zeigt — auch kein Rückgängig.
+
 **Handouts** — Briefe, Steckbriefe, Bilder mit Text im Log-Tab vorbereiten und am
 Abend mit einem Klick ins Spielerfenster schicken (auch von Pinnwand und Palette).
 
@@ -150,7 +168,7 @@ eurer Hausregel, die Werte werden bei 100 gedeckelt.
 *enthüllt / verborgen*, verknüpft mit Szene und Ort. Die Spielerfassung des
 Kompendiums nimmt nur Enthülltes auf; die KI kann Hinweise lesen und enthüllen.
 
-**Abend abschließen** — im Log-Tab oder in der Befehlspalette: Steigerung,
+**Abend abschließen** — im Log-Tab oder in der Befehlspalette: Steigerung, Geistesblitze,
 Sitzungsprotokoll (mit der Chronik und einer Würfelbilanz des Abends), Spotlight
 und Sicherung in einem Ablauf.
 

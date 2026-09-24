@@ -216,3 +216,4 @@
   display: block;
   background: rgba(var(--accent-rgb), 0.1);
 }
+.player-gbp { margin-bottom: 16px; }

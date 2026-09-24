@@ -1,6 +1,6 @@
 // @ts-check
 import { describe, it, expect } from 'vitest';
-import { computeInitiativeBonus, rollInitiative, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf } from './combat.js';
+import { computeInitiativeBonus, rollInitiative, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf, aendereLp } from './combat.js';
 
 describe('computeInitiativeBonus', () => {
   it('liefert 0 fuer unbekannten Teilnehmer', () => {
@@ -141,5 +141,24 @@ describe('Gruppen und Reihenfolge', () => {
     expect(r.participants.map((p) => p.name)).toEqual(['Alrik', 'Ork-Späher 2', 'Ork-Späher 1', 'Bela']);
     expect(r.participants[r.currentTurnIndex].name).toBe('Ork-Späher 2');
     expect(schiebeZugAuf(reihe, 3)).toBeNull();
+  });
+});
+
+describe('aendereLp (Regelwerk)', () => {
+  const sc = { isPlayer: true, name: 'Ada', hp_current: 100, hp_max: 100, statusEffects: [] };
+  it('mehr als 60 LP auf einmal → bewusstlos', () => {
+    const { p, grund } = aendereLp(sc, -61);
+    expect(grund).toBe('schwer');
+    expect(p.statusEffects).toEqual(['Bewusstlos']);
+  });
+  it('genau 60 auf einmal ist noch kein Umfallen', () => {
+    expect(aendereLp(sc, -60).grund).toBeNull();
+  });
+  it('unter 10 → bewusstlos, 0 → tot', () => {
+    expect(aendereLp({ ...sc, hp_current: 15 }, -6).grund).toBe('unter10');
+    expect(aendereLp({ ...sc, hp_current: 5 }, -9)).toMatchObject({ grund: 'tot', p: { hp_current: 0 } });
+  });
+  it('Gegner bekommen keinen automatischen Hinweis', () => {
+    expect(aendereLp({ ...sc, isPlayer: false }, -80).grund).toBeNull();
   });
 });

@@ -314,7 +314,7 @@ export const TOOLS = [
           name: { type: 'string', description: 'Name des Charakters' },
           profession: { type: 'string', description: 'Beruf' },
           background: { type: 'string', description: 'Hintergrundgeschichte' },
-          hp: { type: 'number', description: 'Maximale Lebenspunkte' },
+          hp: { type: 'number', description: 'Maximale Lebenspunkte (Regelwerk: 100)' },
           skills: {
             type: 'object',
             description: 'Skills als { "Wissen": { "SkillName": Wert }, "Soziales": {}, "Handeln": {} }',

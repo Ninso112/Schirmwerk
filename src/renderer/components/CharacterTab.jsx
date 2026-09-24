@@ -9,10 +9,13 @@ import PortraitPicker from './PortraitPicker.jsx';
 import PinKnopf from './PinKnopf.jsx';
 import VerlaufKnopf from './VerlaufKnopf.jsx';
 import SteigerungDialog from './SteigerungDialog.jsx';
+import CharakterAssistent, { VorNachteilZeile } from './CharakterAssistent.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
 import { leseBeziehungen, beziehungsZielName } from '../../shared/beziehungsnetz.js';
+import { BEGABUNGEN, START_LP, geistesblitzMax, geistesblitzRest } from '../../shared/regelwerk.js';
+import { enumKey } from '../../shared/uiStrings.js';
 import '../styles/characters.css';
 
 function emptySkills() {
@@ -26,11 +29,15 @@ function emptyCharacter() {
     age: '',
     profession: '',
     background: '',
-    hp_current: 10,
-    hp_max: 10,
+    // Regelwerk: jeder Charakter hat 100 Lebenspunkte.
+    hp_current: START_LP,
+    hp_max: START_LP,
     skills: emptySkills(),
     inventory: [],
     relationships: [],
+    begabungen: {},
+    geistesblitz_verbraucht: {},
+    vor_nachteile: [],
     notes: '',
     is_player_character: 1,
   };
@@ -65,8 +72,73 @@ function parseCharacter(char) {
     skills,
     inventory,
     relationships: leseBeziehungen(char.relationships),
+    begabungen: alsObjekt(char.begabungen),
+    geistesblitz_verbraucht: alsObjekt(char.geistesblitz_verbraucht),
+    vor_nachteile: Array.isArray(char.vor_nachteile) ? char.vor_nachteile : [],
   };
 }
+
+function alsObjekt(wert) {
+  let o = wert;
+  if (typeof o === 'string') {
+    try { o = JSON.parse(o); } catch { o = {}; }
+  }
+  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+}
+
+/**
+ * Begabungen, Geistesblitze und Vor-/Nachteile nach Regelwerk. Die
+ * Begabungswerte sind editierbar (für Charaktere von vor dem Assistenten);
+ * die Geistesblitzpunkte ergeben sich daraus.
+ */
+function RegelwerkSection({ form, setField }) {
+  const t = useT();
+  const max = geistesblitzMax(form.begabungen);
+  const rest = geistesblitzRest(form.begabungen, form.geistesblitz_verbraucht);
+  const setzeVerbraucht = (b, n) => setField('geistesblitz_verbraucht', { ...form.geistesblitz_verbraucht, [b]: Math.max(0, Math.min(max[b], n)) });
+  const vn = form.vor_nachteile;
+  return (
+    <div className="char-sheet-section">
+      <div className="char-sheet-section-title">{t('charTalents')}</div>
+      <div className="char-begabungen">
+        {BEGABUNGEN.map((b) => (
+          <div key={b} className="char-begabung">
+            <label className="char-label" htmlFor={`begabung-${b}`}>{t(enumKey(b))}</label>
+            <input
+              id={`begabung-${b}`}
+              type="number"
+              min="0"
+              className="char-input"
+              value={form.begabungen[b] ?? ''}
+              onChange={(e) => setField('begabungen', { ...form.begabungen, [b]: e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+            />
+            <div className="char-gbp" title={t('charGbpTitle')}>
+              <span>{t('charGbp', { rest: rest[b], max: max[b] })}</span>
+              <button type="button" className="char-btn char-btn--small" disabled={rest[b] <= 0} onClick={() => setzeVerbraucht(b, (Number(form.geistesblitz_verbraucht[b]) || 0) + 1)}>
+                {t('charGbpUse')}
+              </button>
+              <button type="button" className="char-btn char-btn--small" disabled={rest[b] >= max[b]} onClick={() => setzeVerbraucht(b, (Number(form.geistesblitz_verbraucht[b]) || 0) - 1)} aria-label={t('charGbpBack')}>↺</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="char-help">{t('charTalentsHint')}</div>
+
+      <div className="char-sheet-section-title char-sheet-section-title--sub">{t('charPerks')}</div>
+      {vn.map((v, idx) => (
+        <div key={idx} className="char-relation-row">
+          <span>
+            <strong>{v.art === 'nachteil' ? t('charDisadvantage') : t('charAdvantage')}:</strong> {v.text}
+            <span className="char-relation-text"> ({v.art === 'nachteil' ? '+' : '−'}{v.punkte} {t('charPoints')})</span>
+          </span>
+          <button className="char-remove-btn" onClick={() => setField('vor_nachteile', vn.filter((_, i) => i !== idx))} title={t('remove')}>×</button>
+        </div>
+      ))}
+      <VorNachteilZeile onAdd={(eintrag) => setField('vor_nachteile', [...vn, eintrag])} />
+    </div>
+  );
+}
+
 
 function hpBarClass(current, max) {
   if (max <= 0) return 'is-critical';
@@ -130,9 +202,10 @@ const CharacterCard = memo(function CharacterCard({ char, onClick }) {
 
 // Übersicht aller Charaktere
 
-function CharacterOverview({ characters, onSelect, onNew, onUpdate }) {
+function CharacterOverview({ characters, onSelect, onNew, onUpdate, onCreate }) {
   const t = useT();
   const [steigerungOffen, setSteigerungOffen] = useState(false);
+  const [assistentOffen, setAssistentOffen] = useState(false);
   return (
     <section className="tab-page">
       <header className="tab-page-header">
@@ -142,12 +215,16 @@ function CharacterOverview({ characters, onSelect, onNew, onUpdate }) {
             <button className="char-btn" onClick={() => setSteigerungOffen(true)} disabled={characters.length === 0} title={t('advanceButtonTitle')}>
               {t('advanceButton')}
             </button>
+            <button className="char-btn" onClick={() => setAssistentOffen(true)} title={t('wizButtonTitle')}>
+              {t('wizButton')}
+            </button>
             <button className="char-btn char-btn--primary char-btn--new" onClick={onNew}>
               {t('charNewButton')}
             </button>
           </div>
         </div>
       </header>
+      {assistentOffen && <CharakterAssistent onCreate={onCreate} onClose={() => setAssistentOffen(false)} />}
       {steigerungOffen && (
         <SteigerungDialog
           charaktere={characters.filter((c) => c.is_player_character !== 0)}
@@ -452,6 +529,9 @@ function alsDaten(form) {
     relationships: form.relationships,
     notes: form.notes,
     is_player_character: form.is_player_character,
+    begabungen: form.begabungen,
+    geistesblitz_verbraucht: form.geistesblitz_verbraucht,
+    vor_nachteile: form.vor_nachteile,
   };
 }
 
@@ -638,6 +718,8 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         />
       </div>
 
+      <RegelwerkSection form={form} setField={setField} />
+
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('skills')}</div>
         <div className="char-skills-grid">
@@ -754,6 +836,7 @@ export default function CharacterTab({ sprungziel = null, onSprungzielErledigt }
       onSelect={handleSelectChar}
       onNew={handleNewChar}
       onUpdate={updateCharacter}
+      onCreate={createCharacter}
     />
   );
 }

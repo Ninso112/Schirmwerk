@@ -1,6 +1,8 @@
 // Combat-Utilities: ausgelagert aus CombatTracker.jsx für
 // einfachere Testbarkeit.
 
+import { bewusstlosDurch } from '../../shared/regelwerk.js';
+
 /**
  * Berechnet den Initiative-Bonus für einen Teilnehmer basierend auf
  * dessen Charakter/NPC-Skills. Bevorzugt einen expliziten "Initiative"-
@@ -126,4 +128,22 @@ export function schiebeZugAuf(participants, currentTurnIndex) {
   const naechste = [...participants];
   [naechste[currentTurnIndex], naechste[currentTurnIndex + 1]] = [naechste[currentTurnIndex + 1], naechste[currentTurnIndex]];
   return { participants: naechste, currentTurnIndex };
+}
+
+/**
+ * LP-Änderung nach Regelwerk. Spielercharaktere werden bewusstlos, wenn sie
+ * mehr als 60 LP auf einmal verlieren oder unter 10 LP fallen, und sterben
+ * bei 0 — der Tracker setzt dann "Bewusstlos" und meldet den Grund.
+ * Gegner haben oft andere LP-Maxima; für sie gilt das nicht automatisch.
+ *
+ * @returns {{p: object, grund: 'schwer'|'unter10'|'tot'|null}}
+ */
+export function aendereLp(p, delta) {
+  const hp = Math.max(0, Math.min(p.hp_max, p.hp_current + delta));
+  const neu = { ...p, hp_current: hp };
+  if (!p.isPlayer) return { p: neu, grund: null };
+  if (hp <= 0 && p.hp_current > 0) return { p: neu, grund: 'tot' };
+  const grund = bewusstlosDurch(p.hp_current, hp);
+  if (grund) neu.statusEffects = [...ohneEffekt(p.statusEffects, 'Bewusstlos'), 'Bewusstlos'];
+  return { p: neu, grund };
 }

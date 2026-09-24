@@ -439,3 +439,5 @@
 .combat-auswahl { margin-right: 6px; }
 .combat-participant.is-ausgewaehlt { outline: 2px solid rgba(var(--accent-soft-rgb), 0.6); outline-offset: -2px; }
 .combat-participant[draggable='true'] { cursor: grab; }
+
+.combat-hp-frei { width: 5.5em; padding: 2px 6px; font-size: 12px; }

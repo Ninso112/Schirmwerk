@@ -2,15 +2,16 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
-import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf } from '../utils/combat.js';
+import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf, aendereLp } from '../utils/combat.js';
+import { showToast } from '../hooks/useToast.js';
 import BeuteSchritt from './BeuteSchritt.jsx';
 import '../styles/combat.css';
 
-const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
+const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet', 'Bewusstlos'];
 // Typografische Zeichen statt Emoji — wie im Rest der Oberflaeche.
 // Sie skalieren mit der Schrift und sehen auf jedem System gleich aus.
 const STATUS_ICONS = {
-  Vergiftet: '†', Betäubt: '∗', Blutend: '•', Verlangsamt: '≡', Geblendet: '◌',
+  Vergiftet: '†', Betäubt: '∗', Blutend: '•', Verlangsamt: '≡', Geblendet: '◌', Bewusstlos: 'z',
 };
 const BUFF_STANDARD_ICON = '◆';
 // Wählbare Dauer neuer Effekte in Runden; 0 = bis man ihn abschaltet.
@@ -21,6 +22,7 @@ const STATUS_DESCRIPTIONS = {
   Blutend: 'Verliert 1 LP pro Zug. Bei 3 Stacks kritische Blutung.',
   Verlangsamt: 'Bewegung halbiert. Initiative -2 pro Stack.',
   Geblendet: 'Angriffe haben Nachteil. Fernkampf nicht möglich.',
+  Bewusstlos: 'Handlungsunfähig. Regelwerk: unter 10 LP oder mehr als 60 LP Verlust auf einmal.',
 };
 
 /**
@@ -202,11 +204,15 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     }]);
   }, [participants, characters, npcs, round, t, gruppenInitiative]);
 
-  /** Alle würfeln; eine Gruppe dabei nur einmal. */
-  const handleRollAll = useCallback(() => {
+  /**
+   * Alle würfeln; eine Gruppe dabei nur einmal. `nurGegner`: die Spieler
+   * würfeln selbst und tippen ihre Werte ein, die App würfelt den Rest.
+   */
+  const handleRollAll = useCallback((nurGegner = false) => {
     const neu = new Map();
     const eintraege = [];
     for (const p of participants) {
+      if (nurGegner && p.isPlayer) continue;
       const key = `${p.isPlayer}-${p.id}`;
       const gruppe = gruppenInitiative ? gruppenName(p) : null;
       const schonGewuerfelt = gruppe !== null && participants.some((q) => neu.has(`${q.isPlayer}-${q.id}`) && gruppenName(q) === gruppe);
@@ -272,38 +278,32 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     setCombatLog((prev) => [...prev, ...eintraege]);
   }, [currentTurnIndex, participants, round, t]);
 
-  const changeHp = useCallback((key, delta) => {
-    const participant = participants.find((p) => `${p.isPlayer}-${p.id}` === key);
-    if (!participant) return;
-    const newHp = Math.max(0, Math.min(participant.hp_max, participant.hp_current + delta));
-
-    setParticipants(prev => prev.map(p => (
-      `${p.isPlayer}-${p.id}` === key ? { ...p, hp_current: newHp } : p
-    )));
-    setCombatLog(prev => [...prev, {
-      text: t('combatLogHp', {
-        name: participant.name,
-        from: participant.hp_current,
-        to: newHp,
-        delta: `${delta > 0 ? '+' : ''}${delta}`,
-      }),
-      round,
-    }]);
-  }, [participants, round, t]);
-
-  /** Schaden (negativ) oder Heilung auf alle Ausgewählten auf einmal. */
-  const changeHpAuswahl = useCallback((delta) => {
-    if (auswahl.size === 0 || !Number.isFinite(delta) || delta === 0) return;
+  /** LP-Änderung auf die Teilnehmer, für die `trifft(key)` gilt — mit Regelwerk-Hinweisen. */
+  const aendereLpVon = useCallback((trifft, delta) => {
+    if (!Number.isFinite(delta) || delta === 0) return;
     const eintraege = [];
     const neu = participants.map((p) => {
-      if (!auswahl.has(`${p.isPlayer}-${p.id}`)) return p;
-      const hp = Math.max(0, Math.min(p.hp_max, p.hp_current + delta));
-      eintraege.push({ text: t('combatLogHp', { name: p.name, from: p.hp_current, to: hp, delta: `${delta > 0 ? '+' : ''}${delta}` }), round });
-      return { ...p, hp_current: hp };
+      if (!trifft(`${p.isPlayer}-${p.id}`)) return p;
+      const { p: danach, grund } = aendereLp(p, delta);
+      eintraege.push({ text: t('combatLogHp', { name: p.name, from: p.hp_current, to: danach.hp_current, delta: `${delta > 0 ? '+' : ''}${delta}` }), round });
+      if (grund) {
+        const hinweis = t(`combatDown_${grund}`, { name: p.name });
+        eintraege.push({ text: hinweis, round });
+        showToast(hinweis, grund === 'tot' ? 'error' : 'info');
+      }
+      return danach;
     });
     setParticipants(neu);
     setCombatLog((prev) => [...prev, ...eintraege]);
-  }, [auswahl, participants, round, t]);
+  }, [participants, round, t]);
+
+  const changeHp = useCallback((key, delta) => aendereLpVon((k) => k === key, delta), [aendereLpVon]);
+
+  /** Schaden (negativ) oder Heilung auf alle Ausgewählten auf einmal. */
+  const changeHpAuswahl = useCallback((delta) => {
+    if (auswahl.size === 0) return;
+    aendereLpVon((k) => auswahl.has(k), delta);
+  }, [auswahl, aendereLpVon]);
 
   const toggleAuswahl = useCallback((key) => {
     setAuswahl((alt) => {
@@ -436,7 +436,8 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                       <input type="checkbox" checked={gruppenInitiative} onChange={(e) => setGruppenInitiative(e.target.checked)} />
                       {t('combatGroupInit')}
                     </label>
-                    <button type="button" className="combat-btn" onClick={handleRollAll}>{t('combatRollAll')}</button>
+                    <button type="button" className="combat-btn" onClick={() => handleRollAll(false)}>{t('combatRollAll')}</button>
+                    <button type="button" className="combat-btn" onClick={() => handleRollAll(true)} title={t('combatRollEnemiesTitle')}>{t('combatRollEnemies')}</button>
                   </div>
                 )}
                 {participants.map(p => {
@@ -449,6 +450,16 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                         className="combat-init-input"
                         value={p.initiative}
                         onChange={e => handleSetInitiative(key, e.target.value)}
+                        onFocus={(e) => e.target.select()}
+                        aria-label={t('combatInitFor', { name: p.name })}
+                        // Enter springt zum nächsten Feld: die Spieler rufen
+                        // ihre Würfe der Reihe nach, man tippt in einem Rutsch.
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return;
+                          const felder = [...document.querySelectorAll('.combat-init-input')];
+                          const naechstes = felder[felder.indexOf(e.currentTarget) + 1];
+                          if (naechstes) naechstes.focus(); else e.currentTarget.blur();
+                        }}
                         min={0}
                         max={20}
                       />
@@ -533,6 +544,19 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                         <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHp(key, -1)} title="-1 LP">-1</button>
                         <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHp(key, -5)} title="-5 LP">-5</button>
                         <button type="button" className="combat-hp-btn combat-hp-btn--dmg" onClick={() => changeHp(key, -10)} title="-10 LP">-10</button>
+                        <input
+                          type="number"
+                          className="combat-input combat-hp-frei"
+                          placeholder="±LP"
+                          title={t('combatHpFreeTitle')}
+                          aria-label={t('combatHpFreeLabel', { name: p.name })}
+                          onKeyDown={(e) => {
+                            if (e.key !== 'Enter') return;
+                            const wert = Math.round(Number(e.currentTarget.value));
+                            if (Number.isFinite(wert) && wert !== 0) changeHp(key, wert);
+                            e.currentTarget.value = '';
+                          }}
+                        />
                       </div>
 
                       <div className="combat-status-effects">

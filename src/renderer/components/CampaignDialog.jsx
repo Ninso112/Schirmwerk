@@ -6,6 +6,7 @@ import { exportKompendium, openPrintableHtml, speichereTextdatei } from '../util
 import '../styles/settings.css';
 import '../styles/campaign.css';
 import { fehlerText } from '../hooks/useToast.js';
+import { InhalteUebernehmen, KampagneAufraeumen } from './KampagnenWerkzeuge.jsx';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
   const t = useT();
@@ -344,6 +345,9 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                   </button>
                 </div>
               </div>
+
+              {activeName && <InhalteUebernehmen kampagnen={campaigns} aktiv={activeName} onStatus={setStatus} />}
+              {activeName && <KampagneAufraeumen aktiv={activeName} onStatus={setStatus} />}
 
               {/* Sicherungen */}
               <div className="settings-field">

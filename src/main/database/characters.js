@@ -1,6 +1,6 @@
 import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
-const CHAR_JSON_FIELDS = ['skills', 'inventory', 'relationships'];
+const CHAR_JSON_FIELDS = ['skills', 'inventory', 'relationships', 'begabungen', 'geistesblitz_verbraucht', 'vor_nachteile'];
 
 export function getAllCharacters() {
   return dbGetAll('characters', {}, CHAR_JSON_FIELDS);

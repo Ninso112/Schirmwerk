@@ -45,6 +45,10 @@ import {
   holeBild,
   bilderMitDateipfad,
   bettePfadEin,
+  bildStatistik,
+  entferneVerwaisteBilder,
+  listeAusKampagne,
+  kopiereAusKampagne,
   createMap,
   updateMap,
   deleteMap,
@@ -66,7 +70,7 @@ import {
 } from './database/index.js';
 import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop, apiOptionen } from './chatOrchestrator.js';
-import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, createBestiaryBackup, restoreBestiaryBackup, BESTIARY_BACKUP_NAME, sanitizeName } from './filemanager.js';
+import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, createBestiaryBackup, restoreBestiaryBackup, BESTIARY_BACKUP_NAME, sanitizeName, oeffneKampagneLesend, kampagnenGroesse } from './filemanager.js';
 import { swallowError } from './logger.js';
 import { BILD_KANTE, bildRef, bildId } from '../shared/bilder.js';
 import { registriereAnfrage, beendeAnfrage, brecheAnfrageAb, brecheAlleAnfragenAb } from './laufendeAnfragen.js';
@@ -247,7 +251,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'meta:get',
   'diceLog:list',
   'changelog:getAll', 'changelog:forEntry',
-  'campaign:list', 'campaign:getActive',
+  'campaign:list', 'campaign:getActive', 'campaign:stats', 'campaign:listFrom',
   'chat:history',
   'bestiary:list', 'bestiary:facets', 'bestiary:backups',
   'portrait:get', 'portrait:getMany', 'images:get',
@@ -691,6 +695,30 @@ function registerIpcHandlers() {
   // Der Renderer kennt die aktive Kampagne sonst nicht und zeigt im
   // Kopfbereich stur 'default' an, egal was tatsächlich offen ist.
   ipcMain.handle('campaign:getActive', () => getActiveCampaign());
+
+  // Grösse der offenen Kampagne und was "Aufräumen" freigäbe.
+  ipcMain.handle('campaign:stats', async () => ({
+    groesse: await kampagnenGroesse(getActiveCampaign()),
+    ...bildStatistik(),
+  }));
+
+  ipcMain.handle('campaign:cleanup', async () => {
+    const vorher = await kampagnenGroesse(getActiveCampaign());
+    const { entfernt } = entferneVerwaisteBilder();
+    const nachher = await kampagnenGroesse(getActiveCampaign());
+    return { entfernt, frei: Math.max(0, vorher - nachher) };
+  });
+
+  /** Andere Kampagne kurz lesend öffnen; nie die offene selbst. */
+  const mitQuellKampagne = (name, fn) => {
+    if (sanitizeName(name, 'Kampagnenname') === getActiveCampaign()) throw new Error('Das ist die geöffnete Kampagne.');
+    const quelle = oeffneKampagneLesend(name);
+    try { return fn(quelle); } finally { quelle.close(); }
+  };
+
+  ipcMain.handle('campaign:listFrom', (_e, { quelle, typ } = {}) => mitQuellKampagne(quelle, (db) => listeAusKampagne(db, typ)));
+
+  ipcMain.handle('campaign:copyFrom', (_e, { quelle, typ, ids } = {}) => mitQuellKampagne(quelle, (db) => kopiereAusKampagne(db, typ, ids)));
 
   ipcMain.handle('campaign:create', async (_e, name) => {
     const safeName = await createCampaign(name);

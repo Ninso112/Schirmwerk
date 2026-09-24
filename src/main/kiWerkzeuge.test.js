@@ -21,6 +21,7 @@ vi.mock('./database/index.js', () => ({
       all: () => (sql.includes('FROM npcs') ? [{ id: 2, name: 'Bela Krämer' }] : []),
       // Nach Tabelle der Abfrage; gesucht wird nach Name oder ID.
       get: (wert) => {
+        if (sql.includes('FROM story_scenes')) return mocks.szenen?.find((sz) => sz.title.toLowerCase() === String(wert).toLowerCase());
         if (sql.includes('FROM npcs') || sql.includes('FROM locations')) {
           const liste = sql.includes('FROM npcs') ? mocks.npcs : mocks.orte;
           const treffer = liste.find((e) => (typeof wert === 'number'
@@ -415,5 +416,13 @@ describe('Hinweise', () => {
     expect(mocks.hinweisUpdates).toEqual([{ id: 4, data: { revealed: true } }]);
     expect(executeTool('reveal_clue', { title: 'Alter Brief' })).toContain('schon enthüllt');
     expect(executeTool('read_clues')).toBe('- [verborgen] Blutiger Handschuh\n- [enthüllt] Alter Brief');
+  });
+});
+
+describe('update_scene_status', () => {
+  it('reicht die Erinnerung beim Aktivieren an die KI weiter', () => {
+    mocks.szenen = [{ id: 1, title: 'Der Überfall', status: 'Geplant', reminder: 'Musik wechseln' }];
+    expect(executeTool('update_scene_status', { title: 'Der Überfall', status: 'Aktiv' })).toContain('Musik wechseln');
+    expect(executeTool('update_scene_status', { title: 'Der Überfall', status: 'Abgeschlossen' })).not.toContain('Musik');
   });
 });

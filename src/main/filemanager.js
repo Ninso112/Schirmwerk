@@ -133,6 +133,26 @@ function pruefeKampagnenDatei(pfad) {
   }
 }
 
+/**
+ * Öffnet eine andere Kampagne nur lesend, um Inhalte daraus zu übernehmen.
+ * Der Aufrufer schliesst sie wieder.
+ */
+export function oeffneKampagneLesend(name) {
+  const pfad = getDbPath(sanitizeName(name, 'Kampagnenname'));
+  pruefeKampagnenDatei(pfad);
+  return new Database(pfad, { readonly: true, fileMustExist: true });
+}
+
+/** Grösse der Kampagnendatei samt WAL in Bytes. */
+export async function kampagnenGroesse(name) {
+  const pfad = getDbPath(sanitizeName(name, 'Kampagnenname'));
+  let summe = 0;
+  for (const datei of [pfad, `${pfad}-wal`]) {
+    summe += await fs.stat(datei).then((s) => s.size, () => 0);
+  }
+  return summe;
+}
+
 export async function importCampaign(srcPath, campaignName) {
   // Der Dialog erlaubt "Alle Dateien": ohne Prüfung wurde alles kopiert
   // und geöffnet, und die App stand ohne brauchbare Datenbank da.

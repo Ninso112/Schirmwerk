@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (sechste Runde)
+- **Charaktererschaffung nach Regelwerk**: 400 Fähigkeitspunkte, Begabungs-
+  werte (Summe ÷ 10), Geistesblitzpunkte (Begabungswert ÷ 10), Obergrenze
+  100, Vor-/Nachteile verrechnen Punkte, Verzicht auf den Begabungsbonus.
+  Das Beispiel im Regelwerk verrechnet sich bei Medienmarketing (55 + 17 ist
+  72, nicht 67) — die App rechnet richtig.
+- **Geistesblitzpunkte** am Charakterbogen, als Neuwurf in der Gruppenprobe,
+  in der Spieleransicht und als Schritt in „Abend abschließen“.
+- **Schwere Verwundung**: mehr als 60 LP auf einmal oder unter 10 LP macht
+  Spielercharaktere bewusstlos, 0 LP heisst tot; freies LP-Feld je Teilnehmer.
+- **Spieler-Initiative eintippen**: Enter springt weiter, „Nur Gegner würfeln“.
+- **Erinnerung beim Aktivieren** einer Szene (Dialog, auch im Ergebnis von
+  `update_scene_status`).
+- **Inhalte aus einer anderen Kampagne übernehmen** und **Kampagne aufräumen**
+  (`campaign:listFrom`, `campaign:copyFrom`, `campaign:stats`, `campaign:cleanup`).
+- Neue Charaktere starten wie im Regelwerk mit 100 LP (vorher 10).
+
 ### Neu (fünfte Runde)
 - **Bilder in der Kampagne**: Karten- und Handout-Bilder liegen als Data-URL
   in der Kampagne (Tabelle `images`) und reisen mit Export und Sicherung;

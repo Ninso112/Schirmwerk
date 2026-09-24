@@ -169,3 +169,16 @@
 .abend-nummer { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.25); font-size: 12px; }
 .abend-text, .abend-feld { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border-subtle); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 13px; }
 .abend-text { resize: vertical; }
+
+/* Charaktererschaffung nach Regelwerk */
+.assistent-dialog { max-width: 1000px; width: 95%; }
+.assistent-kopf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.assistent-spalten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.assistent-spalte { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--radius-sm); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); }
+.assistent-wert { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--color-text-muted); }
+.assistent-zeile { display: grid; grid-template-columns: 1fr 4.5em 3.2em; gap: 4px; align-items: center; }
+.assistent-zeile .assistent-bonus { grid-column: 1 / -1; font-size: 11px; color: var(--color-text-muted); display: inline-flex; gap: 4px; align-items: center; }
+.assistent-ergebnis { font-size: 12px; color: var(--color-text); font-variant-numeric: tabular-nums; }
+.assistent-ergebnis.is-fehler, .assistent-bilanz.is-fehler, .assistent-fehler { color: #ff6b6b; }
+.assistent-bilanz { margin-top: 8px; font-size: 13px; color: var(--color-text); }
+.assistent-fehler { font-size: 12px; }

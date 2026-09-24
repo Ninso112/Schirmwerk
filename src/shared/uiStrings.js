@@ -110,6 +110,7 @@ const ENUM_KEYS = {
   Blutend: 'buffBlutend',
   Verlangsamt: 'buffVerlangsamt',
   Geblendet: 'buffGeblendet',
+  Bewusstlos: 'buffBewusstlos',
   // Skill-Kategorien
   Wissen: 'skillWissen',
   Soziales: 'skillSoziales',

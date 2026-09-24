@@ -29,6 +29,10 @@ registriert. Auf der Renderer-Seite erreichbar via
 | `campaign:export`    | R → M      | `name: string`    | `{ ok, canceled?, path? }`        |
 | `campaign:import`    | R → M      | —                 | `{ ok, canceled?, name? }`        |
 | `campaign:delete`    | R → M      | `name: string`    | `{ ok }`                          |
+| `campaign:stats`     | R → M      | —                 | `{ groesse, bilder, bilderBytes, verwaist, verwaistBytes }` (offene Kampagne) |
+| `campaign:cleanup`   | R → M      | —                 | `{ entfernt, frei }` — löscht Bilder ohne Verweis (auch keinen im Änderungsprotokoll), dann VACUUM |
+| `campaign:listFrom`  | R → M      | `{ quelle, typ }` | `{ id, titel }[]` aus einer anderen Kampagne (nur lesend); `typ`: `random_tables`, `handouts`, `npcs`, `clues` |
+| `campaign:copyFrom`  | R → M      | `{ quelle, typ, ids }` | `number` (übernommene Einträge; mit Bild bzw. Porträt, ohne Orts-/Szenenverweise) |
 
 Events: `campaign:switched` (M → R, payload: `name`)
 

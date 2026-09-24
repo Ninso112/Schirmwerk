@@ -67,3 +67,4 @@
 }
 
 .campaign-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.campaign-uebernahme { max-height: 180px; overflow-y: auto; margin: 6px 0; }
