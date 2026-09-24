@@ -209,6 +209,17 @@ CREATE TABLE IF NOT EXISTS items (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Zufallstabellen (Beute, Wetter, Gerüchte …). entries ist eine
+-- JSON-Liste von Texten; jeder Eintrag ist gleich wahrscheinlich, ein
+-- doppelter zählt entsprechend doppelt.
+CREATE TABLE IF NOT EXISTS random_tables (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  entries TEXT DEFAULT '[]',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 -- KI-Chat pro Kampagne. Ohne diese Tabelle begann jeder App-Start mit
 -- einem leeren Verlauf: der über einen Spielabend aufgebaute Kontext war
 -- am nächsten Abend weg.
@@ -477,7 +488,7 @@ export function stringifyJsonFields(data, jsonFields) {
 
 const ALLOWED_TABLES = new Set([
   'characters', 'npcs', 'story_scenes', 'plot_hooks', 'locations',
-  'sessions', 'notes', 'quests', 'factions', 'items',
+  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables',
 ]);
 
 const ALLOWED_WHERE_COLUMNS = {
@@ -491,6 +502,7 @@ const ALLOWED_WHERE_COLUMNS = {
   quests: new Set(['title', 'status', 'priority']),
   factions: new Set(['name', 'alignment', 'description']),
   items: new Set(['name', 'category', 'rarity', 'description', 'location_id']),
+  random_tables: new Set(['name']),
 };
 
 export function assertTable(table) {
@@ -511,6 +523,7 @@ const ALLOWED_ORDER_COLUMNS = {
   quests: new Set(['sort_order', 'title', 'priority', 'created_at']),
   factions: new Set(['sort_order', 'name', 'created_at']),
   items: new Set(['name', 'category', 'rarity', 'created_at', 'updated_at']),
+  random_tables: new Set(['name']),
 };
 
 // Spalten, die nicht alphabetisch sortiert werden duerfen. 'Kritisch' <

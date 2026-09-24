@@ -19,6 +19,7 @@ import {
   getAllQuests, createQuest, updateQuest, deleteQuest, reorderQuests,
   getAllFactions, createFaction, updateFaction, deleteFaction, reorderFactions,
   getAllItems, createItem, updateItem, deleteItem,
+  getAllRandomTables, createRandomTable, updateRandomTable, deleteRandomTable,
   buildContext,
   globalSearch,
   getCombatState,
@@ -196,7 +197,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'settings:get', 'settings:testConnection', 'settings:getModels',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
-  'factions:getAll', 'items:getAll',
+  'factions:getAll', 'items:getAll', 'randomTables:getAll',
   // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
   // Eintrag lud das Spielerfenster jedes Mal komplett neu.
   'context:build',
@@ -381,6 +382,12 @@ function registerIpcHandlers() {
   ipcMain.handle('items:create', (_e, data) => createItem(data));
   ipcMain.handle('items:update', (_e, { id, data }) => updateItem(id, data));
   ipcMain.handle('items:delete', (_e, id) => deleteItem(id));
+
+  // Zufallstabellen
+  ipcMain.handle('randomTables:getAll', () => getAllRandomTables());
+  ipcMain.handle('randomTables:create', (_e, data) => createRandomTable(data));
+  ipcMain.handle('randomTables:update', (_e, { id, data }) => updateRandomTable(id, data));
+  ipcMain.handle('randomTables:delete', (_e, id) => deleteRandomTable(id));
 
   // --- Context-Handler ---
   ipcMain.handle('context:build', () => buildContext());

@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import { baueKompendium, kompendiumAlsMarkdown } from './kompendium.js';
+
+const t = (key, p) => (p ? `${key}${JSON.stringify(p)}` : key);
+
+const daten = {
+  scenes: [
+    { id: 2, title: 'Später', act: 1, chapter: 2, status: 'Geplant', description: 'GEPLANT' },
+    { id: 1, title: 'Hafen', act: 1, chapter: 1, status: 'Aktiv', description: 'Nebel.', dm_notes: 'GEHEIM-SZENE' },
+  ],
+  plotHooks: [{ id: 1, description: 'GEHEIM-HOOK', resolved: 0 }],
+  npcs: [{ id: 1, name: 'Bela', role: 'Händlerin', description: 'Freundlich.', motivation: 'GEHEIM-MOTIV', notes: 'GEHEIM-NPC' }],
+  locations: [{ id: 1, name: 'Ravenna', type: 'Stadt', secrets: 'GEHEIM-ORT' }],
+  factions: [{ id: 1, name: 'Gilde', goals: 'GEHEIM-ZIEL', secrets: 'GEHEIM-FRAKTION' }],
+  items: [{ id: 1, name: 'Laterne', quantity: 2, notes: 'GEHEIM-ITEM' }],
+  notes: [{ id: 1, title: 'GEHEIM-NOTIZ', content: 'x' }],
+  randomTables: [{ id: 1, name: 'GEHEIM-TABELLE', entries: ['a'] }],
+  sessions: [{ id: 1, session_number: 2, summary: 'Zweite' }, { id: 2, session_number: 1, summary: 'Erste' }],
+};
+
+describe('Kompendium', () => {
+  it('nimmt für die Spielleitung alles mit, in Spielreihenfolge', () => {
+    const md = kompendiumAlsMarkdown('Ravenna', 'Stand', baueKompendium(daten, { t }));
+    for (const geheim of ['GEHEIM-SZENE', 'GEHEIM-HOOK', 'GEHEIM-MOTIV', 'GEHEIM-ORT', 'GEHEIM-FRAKTION', 'GEHEIM-ITEM', 'GEHEIM-NOTIZ', 'GEHEIM-TABELLE', 'GEPLANT']) {
+      expect(md).toContain(geheim);
+    }
+    expect(md.indexOf('### Hafen')).toBeLessThan(md.indexOf('### Später'));
+    expect(md.indexOf('Erste')).toBeLessThan(md.indexOf('Zweite'));
+  });
+
+  it('lässt in der Spielerfassung alles hinter dem Schirm weg', () => {
+    const md = kompendiumAlsMarkdown('Ravenna', 'Stand', baueKompendium(daten, { t, fuerSpieler: true }));
+    expect(md).not.toMatch(/GEHEIM|GEPLANT/);
+    expect(md).toContain('### Hafen');
+    expect(md).toContain('Freundlich.');
+  });
+
+  it('lässt leere Felder und leere Kapitel weg', () => {
+    const kapitel = baueKompendium({ locations: [{ id: 1, name: 'Leer', description: '  ' }] }, { t });
+    expect(kapitel).toEqual([{ titel: 'netzLocations', eintraege: [{ titel: 'Leer', untertitel: '', felder: [] }] }]);
+  });
+});

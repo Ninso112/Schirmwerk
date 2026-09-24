@@ -3,6 +3,7 @@ import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import MapView from './MapView.jsx';
+import { FOG_META_KEY, leseNebel, schreibeNebel } from '../../shared/fog.js';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
 
@@ -12,6 +13,7 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
   const [mapImage, setMapImage] = useState(null);
   const [markers, setMarkers] = useState([]);
   const [selectedMarker, setSelectedMarker] = useState(null);
+  const [nebel, setNebel] = useState({ enabled: false, ops: [] });
 
   const [locations, setLocations] = useState([]);
   const [npcs, setNpcs] = useState([]);
@@ -36,12 +38,18 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Gemerktes Kartenbild zurückholen (siehe handleUploadMap).
+  // Gemerktes Kartenbild und Nebel zurückholen (siehe handleUploadMap).
   useEffect(() => {
     if (!ipc?.invoke) return;
     ipc.invoke('meta:get', 'mapImagePath')
       .then((pfad) => { if (typeof pfad === 'string' && pfad) setMapImage(`file://${pfad}`); })
       .catch(() => {});
+    ipc.invoke('meta:get', FOG_META_KEY).then((roh) => setNebel(leseNebel(roh))).catch(() => {});
+  }, [ipc]);
+
+  const speichereNebel = useCallback((naechster) => {
+    setNebel(naechster);
+    ipc?.invoke('meta:set', { key: FOG_META_KEY, value: schreibeNebel(naechster) }).catch(() => {});
   }, [ipc]);
 
   useEffect(() => {
@@ -70,6 +78,8 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
         // Component-State: ein Tab-Wechsel baut MapTab ab, danach war
         // das Bild weg und musste neu ausgewählt werden.
         await ipc.invoke('meta:set', { key: 'mapImagePath', value: filePath }).catch(() => {});
+        // Aufgedecktes gehört zur alten Karte; auf der neuen passt es nicht.
+        speichereNebel({ ...nebel, ops: [] });
       }
     } catch { /* Dialog abgebrochen oder Datei unlesbar: Karte unverändert lassen */ }
   };
@@ -110,6 +120,8 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
             onSelectMarker={setSelectedMarker}
             ipc={ipc}
             reloadData={loadData}
+            nebel={nebel}
+            onNebelChange={speichereNebel}
           />
         </div>
       ) : (

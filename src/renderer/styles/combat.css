@@ -151,7 +151,7 @@
 .combat-init-roll:hover { color: var(--color-text); border-color: rgba(255, 255, 255, 0.3); }
 .combat-init-remove:hover { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.5); }
 
-.combat-empty { font-size: 11px; color: rgba(245, 245, 255, 0.3); }
+.combat-empty { font-size: 11px; color: color-mix(in srgb, var(--color-text) 30%, transparent); }
 
 .combat-setup-footer {
   display: flex;

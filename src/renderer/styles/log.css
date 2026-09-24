@@ -157,7 +157,7 @@
 
 .log-label {
   font-size: 11px;
-  color: rgba(245, 245, 255, 0.6);
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
 }
 
 .log-input {
@@ -210,7 +210,7 @@
 .log-btn--danger:hover:not(:disabled) { background: rgba(255, 60, 60, 0.15); color: #ff6b6b; }
 .log-btn--active { border-color: rgba(var(--accent-soft-rgb), 0.4); background: rgba(var(--accent-rgb), 0.22); color: var(--color-text); }
 
-.log-empty { font-size: 11px; color: rgba(245, 245, 255, 0.35); padding: 8px; }
+.log-empty { font-size: 11px; color: color-mix(in srgb, var(--color-text) 35%, transparent); padding: 8px; }
 
 .log-placeholder {
   display: flex;

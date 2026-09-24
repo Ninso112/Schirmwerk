@@ -10,11 +10,13 @@ import {
   createNote,
   createLocation, updateLocation,
   getAllItems, createItem,
+  getAllRandomTables, createRandomTable,
   listTemplates, createTemplate,
   copyPortrait,
 } from './database/index.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
+import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
 
@@ -185,6 +187,38 @@ export function executeTool(toolName, toolArgs = {}) {
           });
         } catch (err) { swallowError(err, 'roll_dice:append'); }
         return `Würfelwurf ${result.formula}: [${details}]${result.modifier !== 0 ? ` ${result.modifier > 0 ? '+' : ''}${result.modifier}` : ''} = **${result.total}**`;
+      }
+
+      case 'read_random_tables': {
+        const tabellen = getAllRandomTables();
+        if (!tabellen.length) return 'Keine Zufallstabellen vorhanden.';
+        const gesucht = String(toolArgs.name || '').trim().toLowerCase();
+        if (!gesucht) {
+          return tabellen.map((t) => `${t.name} (${gueltigeEintraege(t.entries).length} Einträge)`).join('\n');
+        }
+        const tabelle = tabellen.find((t) => t.name.toLowerCase() === gesucht);
+        if (!tabelle) return toolError(toolName, 'NOT_FOUND', `Zufallstabelle "${toolArgs.name}" nicht gefunden.`);
+        return `**${tabelle.name}**\n` + gueltigeEintraege(tabelle.entries).map((e, i) => `${i + 1}. ${e}`).join('\n');
+      }
+
+      case 'roll_random_table': {
+        const gesucht = String(toolArgs.name || '').trim().toLowerCase();
+        const tabelle = getAllRandomTables().find((t) => t.name.toLowerCase() === gesucht);
+        if (!tabelle) return toolError(toolName, 'NOT_FOUND', `Zufallstabelle "${toolArgs.name}" nicht gefunden.`);
+        const ergebnis = wuerfleTabelle(tabelle.entries);
+        if (!ergebnis) return toolError(toolName, 'EMPTY', `Die Tabelle "${tabelle.name}" hat keine Einträge.`);
+        try { appendDiceLog(tabellenLogEintrag(tabelle.name, ergebnis)); }
+        catch (err) { swallowError(err, 'roll_random_table:append'); }
+        return `${tabelle.name} (W${ergebnis.seiten} → ${ergebnis.wurf}): **${ergebnis.text}**`;
+      }
+
+      case 'create_random_table': {
+        const name = String(toolArgs.name || '').trim();
+        if (!name) return toolError(toolName, 'INVALID_ARGS', 'Die Tabelle braucht einen Namen.');
+        const entries = gueltigeEintraege(toolArgs.entries).slice(0, MAX_TABLE_ENTRIES);
+        if (!entries.length) return toolError(toolName, 'INVALID_ARGS', 'Die Tabelle braucht mindestens einen Eintrag.');
+        const id = createRandomTable({ name, entries });
+        return `Zufallstabelle "${name}" mit ${entries.length} Einträgen angelegt (ID: ${id}).`;
       }
 
       case 'roll_skill_check': {

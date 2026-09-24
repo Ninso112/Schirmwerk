@@ -1,6 +1,6 @@
 # KI-Tool-Referenz
 
-Schirmwerk exponiert eine Reihe von Tools an die KI (OpenRouter / Ollama).
+Schirmwerk exponiert eine Reihe von Tools an die KI (alle Anbieter).
 Die Tools sind in `src/shared/tools.js` als OpenAI-kompatibles
 `tools`-Array definiert. Jeder Tool-Aufruf wird im Main-Prozess in
 `src/main/toolExecutor.js` ausgeführt.
@@ -48,6 +48,16 @@ Würfelt eine Formel (z.B. `3W6+5`).
 - **Args:** `formula: string`
 - **Unterstützt:** `D` und `W`, Modifier `+/-`
 
+### read_random_tables
+Listet die Zufallstabellen der Kampagne mit der Zahl ihrer Einträge. Mit
+`name` stattdessen die nummerierten Einträge dieser einen Tabelle.
+- **Args:** `name?: string`
+
+### roll_random_table
+Zieht gleichverteilt einen Eintrag aus einer Zufallstabelle und schreibt
+den Wurf (verdeckt) ins Würfel-Log.
+- **Args:** `name: string`
+
 ### roll_skill_check
 Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
 - **Args:**
@@ -55,6 +65,12 @@ Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
   - `skill: string` – Name des Skills
 
 ## Schreib-Tools (Bestätigung erforderlich)
+
+### create_random_table
+Legt eine Zufallstabelle an. Leere Einträge fallen weg, höchstens 1000.
+- **Args:**
+  - `name: string`
+  - `entries: string[]` – jeder Eintrag gleich wahrscheinlich
 
 ### create_character
 - **Args:**

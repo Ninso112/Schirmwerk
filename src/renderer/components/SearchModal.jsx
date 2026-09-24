@@ -1,23 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { swallow } from '../hooks/useSwallowError.js';
 import { useT } from '../hooks/useT.js';
+import { TYPE_TABS } from '../utils/springe.js';
 import '../styles/search.css';
-
-const TYPE_TABS = {
-  characters: 'characters',
-  npcs: 'enemies',
-  story_scenes: 'story',
-  plot_hooks: 'story',
-  locations: 'map',
-  sessions: 'log',
-  notes: 'log',
-  quests: 'story',
-  factions: 'story',
-  items: 'items',
-  // Vorlagen aus dem globalen Bestiarium. Sie liegen nicht in der
-  // Kampagnen-Datenbank, werden aber im Gegner-Tab verwaltet.
-  enemy_templates: 'enemies',
-};
 
 export default function SearchModal({ open, onClose, onNavigate }) {
   const t = useT();

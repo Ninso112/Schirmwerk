@@ -79,13 +79,13 @@
   justify-content: space-between;
   gap: var(--space-sm);
   font-size: 11px;
-  color: rgba(245, 245, 255, 0.62);
+  color: color-mix(in srgb, var(--color-text) 62%, transparent);
 }
 .chat-message-role {
   font-weight: 600;
 }
 .chat-message-time {
-  color: rgba(245, 245, 255, 0.42);
+  color: color-mix(in srgb, var(--color-text) 42%, transparent);
 }
 .chat-bubble {
   border-radius: 14px;
@@ -114,7 +114,7 @@
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(245, 245, 255, 0.7);
+  background: color-mix(in srgb, var(--color-text) 70%, transparent);
   animation: chatDotPulse 1.05s infinite ease-in-out;
 }
 @keyframes chatDotPulse {
@@ -189,7 +189,7 @@
 }
 .chat-hint {
   font-size: 11px;
-  color: rgba(245, 245, 255, 0.45);
+  color: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
 .chat-panel-header-actions {
   display: flex;

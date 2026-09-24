@@ -110,7 +110,7 @@
 
 .story-chapter-header {
   font-size: 10px;
-  color: rgba(245, 245, 255, 0.4);
+  color: color-mix(in srgb, var(--color-text) 40%, transparent);
   padding: 2px 6px;
 }
 
@@ -187,7 +187,7 @@
 .story-hooks-resolved { font-size: 11px; color: var(--color-text-muted); padding: 4px 0; }
 .story-hooks-resolved summary { cursor: pointer; }
 
-.story-empty { font-size: 11px; color: rgba(245, 245, 255, 0.35); padding: 8px 0; }
+.story-empty { font-size: 11px; color: color-mix(in srgb, var(--color-text) 35%, transparent); padding: 8px 0; }
 .story-hint { font-size: 11px; color: var(--color-text-muted); }
 
 .story-main {
@@ -225,7 +225,7 @@
 
 .story-label {
   font-size: 11px;
-  color: rgba(245, 245, 255, 0.6);
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
 }
 
 .story-input {
@@ -516,3 +516,51 @@
   cursor: pointer;
 }
 .story-filter-clear:hover { color: #ff6b6b; border-color: rgba(255, 100, 100, 0.4); }
+
+/* Beziehungsnetz. Feste Farbtöne je Typ, mittelhell genug für beide
+   Helligkeiten; die Paletten kennen nur einen Akzent. */
+.netz-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 1;
+  min-height: 0;
+}
+
+.netz-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.netz-filter { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+.netz-punkt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.netz-punkt--npc, .netz-knoten--npc circle { background: rgb(var(--accent-rgb)); fill: rgb(var(--accent-rgb)); }
+.netz-punkt--location, .netz-knoten--location circle { background: #4a90a4; fill: #4a90a4; }
+.netz-punkt--faction, .netz-knoten--faction circle { background: #9b6bb3; fill: #9b6bb3; }
+.netz-punkt--scene, .netz-knoten--scene circle { background: #5a9e5a; fill: #5a9e5a; }
+
+.netz-svg {
+  width: 100%;
+  flex: 1;
+  min-height: 360px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.netz-kante { stroke: var(--color-border-strong); stroke-width: 1.5; transition: opacity 0.15s; }
+.netz-kante.is-blass { opacity: 0.12; }
+
+.netz-knoten { cursor: pointer; transition: opacity 0.15s; }
+.netz-knoten circle { stroke: var(--color-bg); stroke-width: 2; }
+.netz-knoten text { font-size: 13px; fill: var(--color-text); pointer-events: none; }
+.netz-knoten:hover circle,
+.netz-knoten:focus-visible circle { stroke: var(--color-text); }
+.netz-knoten:focus { outline: none; }
+.netz-knoten.is-blass { opacity: 0.25; }
+
+.netz-hint { font-size: 11px; color: var(--color-text-muted); }

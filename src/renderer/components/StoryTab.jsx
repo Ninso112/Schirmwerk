@@ -5,6 +5,7 @@ import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import FactionsView from './FactionsView.jsx';
 import QuestsView from './QuestsView.jsx';
+import NetzView from './NetzView.jsx';
 import ScenesView, { szenenReihenfolge } from './ScenesView.jsx';
 import '../styles/story.css';
 
@@ -185,6 +186,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
           <SubtabButton id="szenen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subScenes" t={t} n={scenes.length} />
           <SubtabButton id="quests" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subQuestsBtn" t={t} n={questCount} />
           <SubtabButton id="fraktionen" active={activeSubTab} setActive={setActiveSubTab} i18nKey="subFactionsBtn" t={t} n={factionCount} />
+          <SubtabButton id="netz" active={activeSubTab} setActive={setActiveSubTab} i18nKey="netzTitle" t={t} />
         </div>
         {activeSubTab === 'szenen' && (
           <div className="story-view-toggle">
@@ -234,6 +236,9 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
           onToggleFactionNpc={toggleId(fraktion, 'related_npc_ids')}
           onReorderFaction={handleReorderFaction}
         />
+      )}
+      {activeSubTab === 'netz' && (
+        <NetzView npcs={npcs} locations={locations} factions={factions} scenes={scenes} />
       )}
     </section>
   );

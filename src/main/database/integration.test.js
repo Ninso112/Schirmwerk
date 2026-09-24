@@ -35,6 +35,16 @@ describe('Datenbank-Integration', () => {
     expect(db.getAllPlotHooks().find((h) => h.id === id).resolved).toBe(0);
   });
 
+  it('speichert Zufallstabellen als Liste und macht das Löschen rückgängig', () => {
+    const id = Number(db.createRandomTable({ name: 'Wetter', entries: ['Regen', 'Nebel'] }));
+    expect(db.getAllRandomTables().find((r) => r.id === id).entries).toEqual(['Regen', 'Nebel']);
+    db.deleteRandomTable(id);
+    const eintrag = db.listChangelog(1)[0];
+    expect(eintrag.entity_type).toBe('random_table');
+    expect(db.undoChangelogEntry(eintrag.id)).toEqual({ ok: true });
+    expect(db.getAllRandomTables().find((r) => r.id === id)?.entries).toEqual(['Regen', 'Nebel']);
+  });
+
   it('schreibt nichts, wenn der Changelog-Eintrag scheitert', () => {
     const vorher = db.getAllQuests().length;
     db.getDb().exec('ALTER TABLE changelog RENAME TO changelog_weg');

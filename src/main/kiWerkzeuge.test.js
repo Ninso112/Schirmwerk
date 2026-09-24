@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
   vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [],
   figuren: [], charUpdates: [], letzterFilter: null,
+  tabellen: [], angelegteTabellen: [], wuerfe: [],
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
@@ -23,7 +24,7 @@ vi.mock('./database/index.js', () => ({
       },
     }),
   }),
-  appendDiceLog: () => {},
+  appendDiceLog: (eintrag) => { mocks.wuerfe.push(eintrag); },
   parseJsonFields: (row, felder) => {
     const ergebnis = { ...row };
     for (const f of felder) if (typeof ergebnis[f] === 'string') ergebnis[f] = JSON.parse(ergebnis[f]);
@@ -54,6 +55,8 @@ vi.mock('./database/index.js', () => ({
     return mocks.vorlagen.filter((v) => v.name.toLowerCase().includes(q));
   },
   createTemplate: (daten) => { mocks.angelegteVorlagen.push(daten); return 1; },
+  getAllRandomTables: () => mocks.tabellen,
+  createRandomTable: (daten) => { mocks.angelegteTabellen.push(daten); return 1; },
 }));
 
 const { executeTool } = await import('./toolExecutor.js');
@@ -261,5 +264,31 @@ describe('add_to_inventory', () => {
     expect(executeTool('add_to_inventory', { character: 'Alrik', item: '  ' }))
       .toMatch(/INVALID_ARGS/);
     expect(mocks.charUpdates).toHaveLength(0);
+  });
+});
+
+describe('Zufallstabellen', () => {
+  beforeEach(() => {
+    mocks.tabellen = [{ id: 1, name: 'Wetter', entries: ['Regen', 'Nebel'] }, { id: 2, name: 'Leer', entries: [] }];
+    mocks.angelegteTabellen = [];
+    mocks.wuerfe = [];
+  });
+
+  it('würfelt auf der Tabelle, auch bei anderer Schreibweise, und schreibt ins Log', () => {
+    const antwort = executeTool('roll_random_table', { name: 'wetter' });
+    expect(antwort).toMatch(/^Wetter \(W2 → [12]\): \*\*(Regen|Nebel)\*\*$/);
+    expect(mocks.wuerfe[0].formula).toBe('W2 · Wetter');
+  });
+
+  it('meldet unbekannte und leere Tabellen als Fehler', () => {
+    expect(executeTool('roll_random_table', { name: 'Beute' })).toMatch(/NOT_FOUND/);
+    expect(executeTool('roll_random_table', { name: 'Leer' })).toMatch(/EMPTY/);
+    expect(mocks.wuerfe).toHaveLength(0);
+  });
+
+  it('legt nur Tabellen mit Einträgen an und wirft leere Einträge weg', () => {
+    expect(executeTool('create_random_table', { name: 'X', entries: ['', '  '] })).toMatch(/INVALID_ARGS/);
+    executeTool('create_random_table', { name: ' Gerüchte ', entries: ['A', '', ' B '] });
+    expect(mocks.angelegteTabellen).toEqual([{ name: 'Gerüchte', entries: ['A', 'B'] }]);
   });
 });

@@ -29,7 +29,8 @@ const AKTION_LABEL = {
  * Die Sitzung selbst ist kein Ereignis des Abends — sie ist der Eintrag,
  * mit dem er festgehalten wird. Im Protokoll hat sie nichts zu suchen.
  */
-const NICHT_PROTOKOLLIEREN = new Set(['session']);
+// Zufallstabellen sind Vorbereitung, kein Geschehen am Spieltisch.
+const NICHT_PROTOKOLLIEREN = new Set(['session', 'random_table']);
 
 function alsObjekt(roh) {
   if (roh && typeof roh === 'object') return roh;

@@ -4,6 +4,8 @@ import useChat from '../hooks/useChat.js';
 import ChangelogViewer from './ChangelogViewer.jsx';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { useT } from '../hooks/useT.js';
+import { showToast } from '../hooks/useToast.js';
+import { KI_AUFTRAG_EVENT } from '../utils/kiAuftrag.js';
 import '../styles/chat.css';
 
 const QUICK_PROMPTS = [
@@ -77,6 +79,22 @@ export default function ChatPanel({ collapsed, onToggle }) {
     await sendMessage(text);
     queueMicrotask(() => inputRef.current?.focus());
   }, [inputValue, loading, sendMessage]);
+
+  // Aufträge aus anderen Tabs (z.B. Schnell-NSC). Läuft schon eine
+  // Antwort, geht der Auftrag nicht still verloren, sondern wird gemeldet.
+  useEffect(() => {
+    const beiAuftrag = (e) => {
+      const prompt = e.detail?.prompt;
+      if (typeof prompt !== 'string' || !prompt.trim()) return;
+      if (loading) {
+        showToast(t('chatBusy'), 'info');
+        return;
+      }
+      void handleSend(prompt);
+    };
+    window.addEventListener(KI_AUFTRAG_EVENT, beiAuftrag);
+    return () => window.removeEventListener(KI_AUFTRAG_EVENT, beiAuftrag);
+  }, [handleSend, loading, t]);
 
   const handleKeyDown = useCallback(
     (event) => {

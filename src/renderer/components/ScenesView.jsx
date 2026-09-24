@@ -5,6 +5,7 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
 import EditorKopf from './EditorKopf.jsx';
+import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
 import { SCENE_STATUSES as STATUSES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -230,7 +231,21 @@ export default function ScenesView({
           </div>
         ) : local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('titleNewScene')} titelBearbeiten={t('sceneEdit')} />
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('titleNewScene')} titelBearbeiten={t('sceneEdit')}>
+              {local.id && (
+                <button
+                  type="button"
+                  className="story-btn"
+                  title={t('quickNpcTitle')}
+                  onClick={() => frageKi(schnellNscAuftrag(t, {
+                    szene: local.title,
+                    ort: locations?.find((l) => l.id === local.linked_location_id)?.name,
+                  }))}
+                >
+                  {t('quickNpc')}
+                </button>
+              )}
+            </EditorKopf>
 
             <div className="story-editor-form">
               <div className="story-field">

@@ -15,6 +15,8 @@ export const META_KEYS = new Set([
   // Bewusst in der Kampagnen-DB: das Spieler-Fenster ist ein eigener
   // Renderer-Prozess und liest dieselbe Datenbank.
   'playerHandout',
+  // Nebel des Krieges über der Karte (JSON, siehe shared/fog.js).
+  'mapFog',
 ]);
 
 export function getMeta(key) {

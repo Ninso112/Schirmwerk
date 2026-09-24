@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import { baueKompendium, kompendiumAlsMarkdown } from '../../shared/kompendium.js';
+import { exportKompendium, openPrintableHtml, speichereTextdatei } from '../utils/export.js';
 import '../styles/settings.css';
 import '../styles/campaign.css';
 
@@ -12,6 +14,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [backups, setBackups] = useState([]);
+  const [fuerSpieler, setFuerSpieler] = useState(false);
 
   const ipc = window?.electron?.ipc;
 
@@ -92,6 +95,35 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       setLoading(false);
     }
   }, [ipc, t]);
+
+  // Kompendium der offenen Kampagne. Die getAll-Kanäle lesen immer die
+  // aktive Datenbank, deshalb gibt es das nur für sie.
+  const handleKompendium = useCallback(async (format) => {
+    if (!ipc?.invoke || !activeName) return;
+    setLoading(true);
+    try {
+      const kanaele = {
+        scenes: 'story:getAll', plotHooks: 'plotHooks:getAll', characters: 'characters:getAll',
+        npcs: 'npcs:getAll', locations: 'locations:getAll', factions: 'factions:getAll',
+        quests: 'quests:getAll', items: 'items:getAll', sessions: 'sessions:getAll',
+        notes: 'notes:getAll', randomTables: 'randomTables:getAll',
+      };
+      const werte = await Promise.all(Object.values(kanaele).map((k) => ipc.invoke(k)));
+      const daten = Object.fromEntries(Object.keys(kanaele).map((k, i) => [k, werte[i] || []]));
+      const titel = fuerSpieler ? t('kompTitlePlayers', { name: activeName }) : activeName;
+      const stand = t('kompAsOf', { datum: new Date().toLocaleDateString() });
+      const kapitel = baueKompendium(daten, { fuerSpieler, t });
+      if (format === 'markdown') {
+        speichereTextdatei(`${activeName}${fuerSpieler ? '-spieler' : ''}.md`, kompendiumAlsMarkdown(titel, stand, kapitel));
+      } else {
+        openPrintableHtml(exportKompendium(titel, stand, kapitel));
+      }
+    } catch (err) {
+      setStatus(t('errorPrefix', { message: err.message }));
+    } finally {
+      setLoading(false);
+    }
+  }, [ipc, activeName, fuerSpieler, t]);
 
   const handleExport = useCallback(async (name) => {
     setStatus('');
@@ -261,6 +293,34 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Kompendium */}
+              <div className="settings-field">
+                <label className="settings-label">{t('kompLabel', { name: activeName })}</label>
+                <div className="settings-help">{t('kompHint')}</div>
+                <label className="settings-help campaign-check">
+                  <input type="checkbox" checked={fuerSpieler} onChange={(e) => setFuerSpieler(e.target.checked)} />
+                  {t('kompForPlayers')}
+                </label>
+                <div className="settings-actions">
+                  <button
+                    type="button"
+                    className="settings-button settings-button--secondary"
+                    onClick={() => handleKompendium('druck')}
+                    disabled={loading || !activeName}
+                  >
+                    {t('kompPrint')}
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-button settings-button--secondary"
+                    onClick={() => handleKompendium('markdown')}
+                    disabled={loading || !activeName}
+                  >
+                    {t('kompMarkdown')}
+                  </button>
                 </div>
               </div>
 

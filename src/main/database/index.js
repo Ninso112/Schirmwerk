@@ -52,6 +52,10 @@ export {
   getAllItems, createItem, updateItem, deleteItem,
 } from './items.js';
 
+export {
+  getAllRandomTables, createRandomTable, updateRandomTable, deleteRandomTable,
+} from './randomTables.js';
+
 export { getCombatState, saveCombatState, deleteCombatState } from './combat.js';
 export { getMeta, setMeta } from './meta.js';
 export { listChatMessages, appendChatMessage, clearChatMessages } from './chat.js';

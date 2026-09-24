@@ -4,6 +4,7 @@
 import React from 'react';
 import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
+import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
 import { LOCATION_TYPES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -58,6 +59,16 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
                     title={t('handoutShowTitle')}
                   >
                     {t('handoutShow')}
+                  </button>
+                )}
+                {local.id && (
+                  <button
+                    type="button"
+                    className="map-btn"
+                    title={t('quickNpcTitle')}
+                    onClick={() => frageKi(schnellNscAuftrag(t, { ort: local.name }))}
+                  >
+                    {t('quickNpc')}
                   </button>
                 )}
                 {local.id && <button type="button" className="map-btn map-btn--danger" onClick={onDeleteLocation}>{t('delete')}</button>}

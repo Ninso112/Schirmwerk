@@ -109,6 +109,48 @@ ${character.notes ? `<h2>Notizen</h2><p>${escapeHtml(character.notes)}</p>` : ''
 }
 
 /**
+ * Kompendium (siehe shared/kompendium.js) als druckbares HTML. Aus dem
+ * Druckdialog wird bei Bedarf ein PDF.
+ * @param {string} titel
+ * @param {string} stand
+ * @param {ReturnType<typeof import('../../shared/kompendium.js').baueKompendium>} kapitel
+ */
+export function exportKompendium(titel, stand, kapitel) {
+  const inhalt = kapitel.map((k, i) => `<li><a href="#k${i}">${escapeHtml(k.titel)}</a></li>`).join('');
+  const teile = kapitel.map((k, i) => `
+<h2 id="k${i}">${escapeHtml(k.titel)}</h2>
+${k.eintraege.map((e) => `<section class="eintrag">
+  <h3>${escapeHtml(e.titel || '—')}</h3>
+  ${e.untertitel ? `<p class="meta">${escapeHtml(e.untertitel)}</p>` : ''}
+  ${e.felder.map(([label, wert]) => `<p><strong>${escapeHtml(label)}:</strong><br><span class="text">${escapeHtml(wert)}</span></p>`).join('')}
+</section>`).join('')}`).join('');
+
+  const body = `
+<style>
+  .text { white-space: pre-wrap; }
+  .eintrag { break-inside: avoid; margin-bottom: 14px; }
+  h2 { break-before: page; }
+  nav + h2 { break-before: auto; }
+</style>
+<h1>${escapeHtml(titel)}</h1>
+<p class="meta">${escapeHtml(stand)}</p>
+<nav><ul>${inhalt}</ul></nav>
+${teile || '<p class="empty">—</p>'}`;
+
+  return pageShell(titel, body);
+}
+
+/** Bietet einen Text als Datei zum Speichern an. */
+export function speichereTextdatei(dateiname, text, typ = 'text/markdown') {
+  const url = URL.createObjectURL(new Blob([text], { type: `${typ};charset=utf-8` }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = dateiname;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
  * Öffnet einen Druck-fähigen HTML-String in einem neuen Browser-Tab.
  * @param {string} html
  */

@@ -65,11 +65,12 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `plotHooks:delete`   | R → M    | `id`           | —                 |
 | `plotHooks:reorder`  | R → M    | `id[]`         | —                 |
 
-## Locations, Sessions, Notes, Quests, Factions, Items
+## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen
 
 Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
-`quests:`, `factions:` und `items:`.
+`quests:`, `factions:`, `items:` und `randomTables:`.
+`randomTables:*` speichert `entries` als Liste von Texten.
 
 `story:reorder`, `quests:reorder`, `factions:reorder` und `plotHooks:reorder` nehmen die IDs
 in der per Drag-and-Drop gesetzten Reihenfolge und schreiben `sort_order`

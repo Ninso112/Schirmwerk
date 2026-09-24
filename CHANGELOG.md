@@ -5,17 +5,33 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Zufallstabellen** im Würfel-Tab (Beute, Wetter, Gerüchte …), je
+  Kampagne gespeichert, mit Undo. KI-Werkzeuge `read_random_tables`,
+  `roll_random_table` und `create_random_table`.
+- **Schnell-NSC** an Szenen und Orten: beauftragt die KI mit einem
+  improvisierten NSC samt Verknüpfung zum Ort.
+- **Nebel des Krieges** auf der Karte, je Karte ein- und ausschaltbar. Die
+  Spieleransicht zeigt nur Aufgedecktes und blendet Marker darunter aus.
+- **Beziehungsnetz** im Story-Tab: NSCs, Orte, Fraktionen und Szenen mit
+  ihren Verknüpfungen; ein Klick springt zum Eintrag.
+- **Kompendium-Export** der offenen Kampagne als Druck/PDF oder Markdown,
+  wahlweise als Spielerfassung ohne Geheimnisse.
 - **OpenCode Zen und Command Code als KI-Anbieter** neben OpenRouter und
   Ollama. Jeder Anbieter hat seinen eigenen, verschlüsselt gespeicherten
   Key; der bisherige Key wird als OpenRouter-Key übernommen.
 - **„Modelle laden" für alle Anbieter**, nicht nur Ollama. Das Modell ist
   jetzt ein Textfeld mit Vorschlägen statt einer festen Auswahl.
 
-### Behoben (Einstellungen)
+### Behoben
 - **Ein gespeichertes Modell ausserhalb der festen Liste wurde falsch
   angezeigt**: das Auswahlfeld zeigte den ersten Eintrag, gespeichert war
   ein anderer.
 - **„Speichern fehlgeschlagen" zeigte `{msg}` statt der Fehlermeldung.**
+- **Helle Farbschemata: blasser, kaum lesbarer Text** in Würfel-Tab,
+  Chat, Einstellungen, Story, Log, Karte und Kampf — 23 Stellen hatten
+  fest eingebautes Beinahe-Weiss statt der Textfarbe des Schemas.
+- **Die kleinen Knöpfe im Würfel-Log waren so gross wie die Würfel**: die
+  Klasse `dice-button--small` war in Gebrauch, aber nie definiert.
 - Letzte fest eingebaute Texte im API-Reiter übersetzbar gemacht.
 
 ### Behoben (zehnter Durchgang, Editoren)

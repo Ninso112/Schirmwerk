@@ -13,11 +13,13 @@
 // Die Abfrage im Takt bleibt trotzdem, nur viel langsamer, als Netz für
 // Änderungen an der Datenbank, die an der IPC-Schicht vorbeigehen.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { leseHandout } from '../utils/handout.js';
+import { FOG_META_KEY, leseNebel, istAufgedeckt } from '../../shared/fog.js';
+import { zeichneNebel } from '../utils/fogCanvas.js';
 import '../styles/player.css';
 
 // Nur noch Sicherheitsnetz: der Normalfall ist die Benachrichtigung.
@@ -43,6 +45,9 @@ export default function PlayerView() {
   const [kartenBild, setKartenBild] = useState(null);
   const [kampagne, setKampagne] = useState('');
   const [handout, setHandout] = useState(null);
+  const [nebel, setNebel] = useState({ enabled: false, ops: [] });
+  const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
+  const nebelCanvasRef = useRef(null);
   // Porträts sind optional (Einstellungen → Darstellung). Sie werden je
   // Teilnehmer nur einmal geholt und gemerkt — die Ansicht fragt im
   // Sekundentakt ab, ein Bild je Runde wäre Unfug.
@@ -54,13 +59,14 @@ export default function PlayerView() {
     if (!api?.invoke) return;
     const hole = (kanal, ...args) => api.invoke(kanal, ...args).catch(() => null);
 
-    const [szenen, orte, kampfStand, pfad, name, blatt] = await Promise.all([
+    const [szenen, orte, kampfStand, pfad, name, blatt, nebelRoh] = await Promise.all([
       hole('story:getAll'),
       hole('locations:getAll'),
       hole('combat:load'),
       hole('meta:get', 'mapImagePath'),
       hole('campaign:getActive'),
       hole('meta:get', 'playerHandout'),
+      hole('meta:get', FOG_META_KEY),
     ]);
 
     const aktiv = Array.isArray(szenen) ? szenen.find((s) => s.status === 'Aktiv') : null;
@@ -70,7 +76,19 @@ export default function PlayerView() {
     setKartenBild(typeof pfad === 'string' && pfad ? `file://${pfad}` : null);
     setKampagne(typeof name === 'string' ? name : '');
     setHandout(leseHandout(blatt));
+    setNebel(leseNebel(nebelRoh));
   }, []);
+
+  useEffect(() => {
+    if (nebel.enabled) zeichneNebel(nebelCanvasRef.current, nebel.ops, seitenverhaeltnis);
+  }, [nebel, seitenverhaeltnis, kartenBild]);
+
+  // Unter dem Nebel liegende Orte verraten sich sonst durch ihren Marker.
+  // Solange das Bild nicht geladen ist, fehlt das Seitenverhältnis — dann
+  // lieber keinen Marker zeigen als einen verdeckten.
+  const sichtbareMarker = nebel.enabled
+    ? (seitenverhaeltnis > 0 ? marker.filter((m) => istAufgedeckt(nebel.ops, m.marker_x, m.marker_y, seitenverhaeltnis)) : [])
+    : marker;
 
   // Farbschema der Spielleitung übernehmen, damit beide Fenster gleich
   // aussehen. Muss nachladbar sein, nicht nur einmal beim Öffnen: sonst
@@ -187,8 +205,17 @@ export default function PlayerView() {
         <aside className="player-side">
           {kartenBild && (
             <div className="player-map">
-              <img src={kartenBild} alt={t('playerMapAlt')} className="player-map-image" />
-              {marker.map((m) => (
+              <img
+                src={kartenBild}
+                alt={t('playerMapAlt')}
+                className="player-map-image"
+                onLoad={(e) => {
+                  const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                  if (w > 0) setSeitenverhaeltnis(h / w);
+                }}
+              />
+              {nebel.enabled && <canvas ref={nebelCanvasRef} className="player-map-fog" aria-hidden="true" />}
+              {sichtbareMarker.map((m) => (
                 <span
                   key={m.id}
                   className="player-map-marker"

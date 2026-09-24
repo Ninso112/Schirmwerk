@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
 import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
 import { useT } from '../hooks/useT.js';
+import RandomTablesCard from './RandomTablesCard.jsx';
 import '../styles/dice.css';
 
 export default function DiceTab() {
@@ -180,6 +181,8 @@ export default function DiceTab() {
             </div>
           )}
         </section>
+
+        <RandomTablesCard onRolled={reloadLog} />
 
         <section className="dice-result-card">
           <div className="dice-result-header">

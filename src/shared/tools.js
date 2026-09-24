@@ -174,6 +174,51 @@ export const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'read_random_tables',
+      description: 'Listet die Zufallstabellen der Kampagne (Beute, Wetter, Gerüchte …). '
+        + 'Mit name die Einträge einer Tabelle.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Optional: Name der Tabelle, deren Einträge du sehen willst' },
+        },
+        required: [],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'roll_random_table',
+      description: 'Würfelt auf einer Zufallstabelle der Kampagne und liefert den gezogenen Eintrag.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name der Tabelle' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_random_table',
+      description: 'Legt eine Zufallstabelle an, z.B. "Gerüchte in Hafenstadt". Jeder Eintrag ist gleich '
+        + 'wahrscheinlich; wer einen Eintrag häufiger will, führt ihn mehrfach auf.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name der Tabelle' },
+          entries: { type: 'array', items: { type: 'string' }, description: 'Die Einträge, je ein Text' },
+        },
+        required: ['name', 'entries'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'roll_skill_check',
       description: 'Führt eine W100-Probe für einen Charakter auf einen Skill durch.',
       parameters: {
@@ -495,6 +540,7 @@ export const TOOLS = [
 // Set der Schreib-Tools die Bestätigung brauchen
 export const WRITE_TOOLS = new Set([
   'create_item',
+  'create_random_table',
   'create_enemy_template',
   'spawn_from_template',
   'create_character',
@@ -534,6 +580,8 @@ export function getToolHumanDescription(name, args) {
       const menge = Math.max(1, Math.round(Number(args.quantity) || 1));
       return `Gegenstand "${args.name}"${menge > 1 ? ` (${menge}x)` : ''} im Katalog anlegen`;
     }
+    case 'create_random_table':
+      return `Zufallstabelle "${args.name}" mit ${Array.isArray(args.entries) ? args.entries.length : 0} Einträgen anlegen`;
     case 'create_enemy_template':
       return `Vorlage "${args.name}" ins Bestiarium aufnehmen (gilt für alle Abenteuer)`;
     case 'spawn_from_template': {

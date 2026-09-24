@@ -5,6 +5,10 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { promptDialog } from './ConfirmDialog.jsx';
 import { useT } from '../hooks/useT.js';
+import { ALLES } from '../../shared/fog.js';
+import { zeichneNebel } from '../utils/fogCanvas.js';
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 export default function MapView({
   mapImage,
@@ -14,6 +18,8 @@ export default function MapView({
   onMarkerCreated,
   ipc,
   reloadData,
+  nebel = { enabled: false, ops: [] },
+  onNebelChange,
 }) {
   const t = useT();
   const [zoom, setZoom] = useState(1);
@@ -21,9 +27,59 @@ export default function MapView({
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [placingMarker, setPlacingMarker] = useState(false);
+  // Nebel-Pinsel: null, 'auf' oder 'zu'. Radius als Anteil der Bildbreite.
+  const [pinsel, setPinsel] = useState(null);
+  const [pinselRadius, setPinselRadius] = useState(0.04);
+  // Striche des laufenden Zugs, gespeichert wird erst beim Loslassen.
+  const [strich, setStrich] = useState(null);
+  const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
 
   const mapContainerRef = useRef(null);
   const mapContentRef = useRef(null);
+  const nebelCanvasRef = useRef(null);
+
+  const nebelAn = nebel.enabled;
+  const malen = nebelAn && pinsel !== null;
+
+  useEffect(() => {
+    if (nebelAn) zeichneNebel(nebelCanvasRef.current, strich ? [...nebel.ops, ...strich] : nebel.ops, seitenverhaeltnis);
+  }, [nebelAn, nebel.ops, strich, seitenverhaeltnis]);
+
+  /** Mausposition als Anteil von Bildbreite und -höhe, siehe handleMapClick. */
+  const bildPunkt = useCallback((e) => {
+    if (!mapContainerRef.current || !mapContentRef.current) return null;
+    const rect = mapContainerRef.current.getBoundingClientRect();
+    // offsetWidth ist das ungezoomte Layout-Mass — die Bezugsgrösse der
+    // Marker. Erst Pan abziehen, dann durch den Zoom teilen.
+    const w = mapContentRef.current.offsetWidth;
+    const h = mapContentRef.current.offsetHeight;
+    if (w <= 0 || h <= 0) return null;
+    return {
+      x: clamp01((e.clientX - rect.left - pan.x) / zoom / w),
+      y: clamp01((e.clientY - rect.top - pan.y) / zoom / h),
+    };
+  }, [pan, zoom]);
+
+  const tupfen = useCallback((e, bisher) => {
+    const p = bildPunkt(e);
+    if (!p) return bisher;
+    const letzter = bisher.at(-1);
+    // Nur alle drittel Radius ein neuer Tupfer, sonst wächst die
+    // gespeicherte Liste bei jeder Mausbewegung um einen Eintrag.
+    if (letzter && Math.hypot(p.x - letzter[0], (p.y - letzter[1]) * seitenverhaeltnis) < pinselRadius / 3) return bisher;
+    return [...bisher, [p.x, p.y, pinselRadius, pinsel === 'auf' ? 1 : 0]];
+  }, [bildPunkt, pinsel, pinselRadius, seitenverhaeltnis]);
+
+  const strichBeenden = useCallback(() => {
+    if (!strich) return;
+    if (strich.length > 0) onNebelChange?.({ ...nebel, ops: [...nebel.ops, ...strich] });
+    setStrich(null);
+  }, [strich, nebel, onNebelChange]);
+
+  const werkzeug = (naechstes) => {
+    setPlacingMarker(false);
+    setPinsel((bisher) => (bisher === naechstes ? null : naechstes));
+  };
 
   // Zoom um den Mauszeiger: der Punkt unter dem Cursor bleibt stehen.
   // Vorher wurde um die linke obere Ecke gezoomt, die Karte lief unter
@@ -51,33 +107,35 @@ export default function MapView({
   const handleMouseDown = useCallback((e) => {
     if (placingMarker) return;
     if (e.button !== 0) return;
+    if (malen) {
+      setStrich(tupfen(e, []));
+      return;
+    }
     setIsPanning(true);
     setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-  }, [pan, placingMarker]);
+  }, [pan, placingMarker, malen, tupfen]);
 
   const handleMouseMove = useCallback((e) => {
+    if (strich) {
+      setStrich((bisher) => tupfen(e, bisher));
+      return;
+    }
     if (!isPanning) return;
     setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y });
-  }, [isPanning, panStart]);
+  }, [isPanning, panStart, strich, tupfen]);
 
-  const handleMouseUp = useCallback(() => setIsPanning(false), []);
+  const handleMouseUp = useCallback(() => {
+    setIsPanning(false);
+    strichBeenden();
+  }, [strichBeenden]);
 
   const handleMapClick = useCallback(async (e) => {
-    if (!placingMarker || !mapContainerRef.current || !mapContentRef.current) return;
-    const rect = mapContainerRef.current.getBoundingClientRect();
-    // marker_x/y sind Anteile der Bildbreite, nicht der Containerbreite:
-    // die Marker werden mit left/top in Prozent INNERHALB von .map-content
-    // positioniert. offsetWidth liefert dabei das Layout-Maß, also die
-    // ungezoomte Breite — genau die Bezugsgröße, die wir brauchen.
-    const w = mapContentRef.current.offsetWidth;
-    const h = mapContentRef.current.offsetHeight;
-    if (w <= 0 || h <= 0) return;
-    // Klickpunkt in Bildkoordinaten: erst Pan abziehen, dann durch den
-    // Zoom teilen. Vorher stand hier /zoom geteilt durch (w/zoom) — der
-    // Zoom kürzte sich weg und Marker landeten im gezoomten Zustand falsch.
-    const clamp = (v) => Math.min(1, Math.max(0, v));
-    const x = clamp((e.clientX - rect.left - pan.x) / zoom / w);
-    const y = clamp((e.clientY - rect.top - pan.y) / zoom / h);
+    if (!placingMarker) return;
+    // marker_x/y sind Anteile des Bildes, nicht des Containers: die Marker
+    // sitzen mit left/top in Prozent INNERHALB von .map-content.
+    const punkt = bildPunkt(e);
+    if (!punkt) return;
+    const { x, y } = punkt;
     const locName = await promptDialog({
       title: t('markerNew'),
       label: t('markerNameLabel'),
@@ -90,7 +148,7 @@ export default function MapView({
       setPlacingMarker(false);
       await reloadData?.();
     }
-  }, [placingMarker, pan, zoom, ipc, onMarkerCreated, reloadData, t]);
+  }, [placingMarker, bildPunkt, ipc, onMarkerCreated, reloadData, t]);
 
   return (
     <div className="map-canvas-wrap">
@@ -98,7 +156,7 @@ export default function MapView({
         <button
           type="button"
           className={`map-tool-btn ${placingMarker ? 'is-active' : ''}`}
-          onClick={() => setPlacingMarker((p) => !p)}
+          onClick={() => { setPinsel(null); setPlacingMarker((p) => !p); }}
         >
           {placingMarker ? t('cancel') : t('mapPlaceMarker')}
         </button>
@@ -113,9 +171,51 @@ export default function MapView({
         {placingMarker && <span className="map-hint">{t('mapClickHint')}</span>}
       </div>
 
+      {mapImage && (
+        <div className="map-toolbar map-fog-toolbar">
+          <button
+            type="button"
+            className={`map-tool-btn ${nebelAn ? 'is-active' : ''}`}
+            aria-pressed={nebelAn}
+            title={t('fogToggleTitle')}
+            onClick={() => { setPinsel(null); onNebelChange?.({ ...nebel, enabled: !nebelAn }); }}
+          >
+            {nebelAn ? t('fogOn') : t('fogOff')}
+          </button>
+          {nebelAn && (
+            <>
+              <button type="button" className={`map-tool-btn ${pinsel === 'auf' ? 'is-active' : ''}`} aria-pressed={pinsel === 'auf'} onClick={() => werkzeug('auf')}>
+                {t('fogReveal')}
+              </button>
+              <button type="button" className={`map-tool-btn ${pinsel === 'zu' ? 'is-active' : ''}`} aria-pressed={pinsel === 'zu'} onClick={() => werkzeug('zu')}>
+                {t('fogHide')}
+              </button>
+              <label className="map-fog-brush">
+                <span className="map-zoom-label">{t('fogBrush')}</span>
+                <input
+                  type="range"
+                  min="0.01"
+                  max="0.2"
+                  step="0.005"
+                  value={pinselRadius}
+                  onChange={(e) => setPinselRadius(Number(e.target.value))}
+                />
+              </label>
+              <button type="button" className="map-tool-btn" onClick={() => onNebelChange?.({ ...nebel, ops: [ALLES] })}>
+                {t('fogRevealAll')}
+              </button>
+              <button type="button" className="map-tool-btn" onClick={() => onNebelChange?.({ ...nebel, ops: [] })}>
+                {t('fogHideAll')}
+              </button>
+              {malen && <span className="map-hint">{t('fogPaintHint')}</span>}
+            </>
+          )}
+        </div>
+      )}
+
       <div
         ref={mapContainerRef}
-        className={`map-canvas ${isPanning ? 'is-panning' : ''} ${placingMarker ? 'is-placing' : ''}`}
+        className={`map-canvas ${isPanning ? 'is-panning' : ''} ${placingMarker || malen ? 'is-placing' : ''}`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -133,7 +233,12 @@ export default function MapView({
               alt={t('mapImageAlt')}
               className="map-image"
               draggable={false}
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                if (w > 0) setSeitenverhaeltnis(h / w);
+              }}
             />
+            {nebelAn && <canvas ref={nebelCanvasRef} className="map-fog" aria-hidden="true" />}
             {markers.map((marker) => (
               <div
                 key={marker.id}

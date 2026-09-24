@@ -12,7 +12,9 @@ nicht, wenn du ein lokales Modell über Ollama verwendest.
 ## Was drin ist
 
 **Kampagne** — Akte, Kapitel und Szenen als Baum oder Timeline, dazu Plot-Hooks,
-Quests und Fraktionen. Szenen lassen sich mit Orten und NSCs verknüpfen.
+Quests und Fraktionen. Szenen lassen sich mit Orten und NSCs verknüpfen. Der
+Reiter *Beziehungen* zeigt alle Verknüpfungen zwischen NSCs, Orten, Fraktionen
+und Szenen als Netz; ein Klick öffnet den Eintrag.
 
 **Sitzungen** — Protokoll mit Zusammenfassung, Entscheidungen und Cliffhanger.
 Ein Vorbereitungs-Tab zieht daraus zusammen, was für den nächsten Abend zählt.
@@ -20,6 +22,10 @@ Nach dem Spielen baut *Aus Protokoll* den Entwurf der nächsten Sitzung aus dem,
 was seit der letzten tatsächlich passiert ist — Nummer und Runde inklusive.
 
 **Karte** — Bild laden, Marker setzen, Marker hängen an Orten aus der Datenbank.
+Auf Wunsch liegt **Nebel des Krieges** über der Karte: je Karte ein- und
+ausschaltbar, mit dem Pinsel auf- und wieder zudecken. Die Spielleitung sieht
+durch den Nebel hindurch, die Spieleransicht nur das Aufgedeckte — auch Marker
+unter dem Nebel bleiben dort verborgen.
 
 **Kampf** — Initiative (W10 plus Skill-Bonus), LP-Balken, stapelbare
 Statuseffekte, Rundenzähler und ein Log, das sich nach Runden filtern lässt. Der
@@ -35,7 +41,10 @@ schlägt beim Eintippen die Gegenstände des Abenteuers vor.
 
 **Würfel** — W4 bis W100 und ein Formelfeld (`3W6+5`). W100-Würfe werden nach
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
-Wurf landet im Log.
+Wurf landet im Log. Dazu **Zufallstabellen** für Beute, Wetter oder Gerüchte:
+eine Zeile je Eintrag, ein Klick zieht einen, und das Ergebnis lässt sich den
+Spielern zeigen. Der KI-Assistent kann Tabellen lesen, darauf würfeln und neue
+anlegen.
 
 **Porträts** — Charaktere, NSCs und Bestiarium-Vorlagen können ein Bild bekommen.
 Es wird beim Auswählen auf Porträtgröße verkleinert und liegt danach *in* der
@@ -83,6 +92,8 @@ Sitzungsprotokolle erstellen, im Bestiarium suchen und Vorlagen daraus einsetzen
 schreibende Aufruf lässt sich einzeln ablehnen. Der Verlauf gehört zur Kampagne
 und ist beim nächsten Start wieder da. Eine laufende Antwort lässt sich jederzeit
 abbrechen; bleibt der Anbieter stumm, bricht sie nach 90 Sekunden von selbst ab.
+Der Knopf **Schnell-NSC** an Szenen und Orten lässt die KI einen passenden NSC
+improvisieren und — nach Bestätigung — anlegen und mit dem Ort verknüpfen.
 
 **Undo** — Alle Änderungen laufen über ein Changelog. `Strg+Z` macht die letzte
 rückgängig, `Strg+Shift+Z` stellt sie wieder her.
@@ -91,6 +102,11 @@ rückgängig, `Strg+Shift+Z` stellt sie wieder her.
 bleiben liegen. Unter *Kampagne* stehen sie mit Datum zur Auswahl und lassen sich
 zurückspielen; vom überschriebenen Stand entsteht dabei vorher eine
 Sicherheitskopie.
+
+**Kompendium** — unter *Kampagne* die ganze offene Kampagne als lesbares
+Dokument: zum Drucken beziehungsweise als PDF oder als Markdown-Datei. Die
+*Spielerfassung* lässt alles hinter dem Schirm weg (SL-Notizen, Geheimnisse,
+Motive, NSC-Werte, geplante Szenen, Plot-Hooks, Notizen, Zufallstabellen).
 
 Dazu Volltextsuche über alle Inhalte (`Strg+F`), Druckexport für Charakterbögen
 und eine deutsche sowie englische Oberfläche.

@@ -20,6 +20,7 @@ const ENTITY_TABLE_MAP = Object.freeze({
   quest: 'quests',
   faction: 'factions',
   item: 'items',
+  random_table: 'random_tables',
 });
 
 export function getTableForEntity(entityType) {

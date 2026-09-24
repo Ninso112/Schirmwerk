@@ -3,6 +3,8 @@ import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { swallow as swallowError } from '../hooks/useSwallowError.js';
 import { verbergeHandout, leseHandout } from '../utils/handout.js';
+import { KI_AUFTRAG_EVENT } from '../utils/kiAuftrag.js';
+import { SPRUNG_EVENT, TYPE_TABS } from '../utils/springe.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import '../styles/app.css';
@@ -165,6 +167,26 @@ export default function App() {
     };
     window.addEventListener('schirmwerk:encounter', beiEncounter);
     return () => window.removeEventListener('schirmwerk:encounter', beiEncounter);
+  }, []);
+
+  // Sprung zu einem Eintrag aus einem Tab heraus (z.B. Beziehungsnetz).
+  useEffect(() => {
+    const beiSprung = (e) => {
+      const { type, id } = e.detail || {};
+      const tab = TYPE_TABS[type];
+      if (!tab) return;
+      setActiveTab(tab);
+      setSprungziel({ type, id });
+    };
+    window.addEventListener(SPRUNG_EVENT, beiSprung);
+    return () => window.removeEventListener(SPRUNG_EVENT, beiSprung);
+  }, []);
+
+  // Ein Auftrag an die KI braucht ein sichtbares Chatfenster.
+  useEffect(() => {
+    const aufklappen = () => setChatCollapsed(false);
+    window.addEventListener(KI_AUFTRAG_EVENT, aufklappen);
+    return () => window.removeEventListener(KI_AUFTRAG_EVENT, aufklappen);
   }, []);
 
   const handleToggleChat = useCallback(() => {

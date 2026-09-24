@@ -57,7 +57,8 @@ export function installElectronStub() {
         description: 'Nebel liegt über den Kaimauern.',
         // Darf in der Spieleransicht NIE auftauchen:
         dm_notes: 'GEHEIM-SZENE: Der Hafenmeister ist der Mörder.' },
-      { id: 9, title: 'Die Lagerhalle', act: 1, chapter: 2, status: 'Geplant', sort_order: 1 },
+      { id: 9, title: 'Die Lagerhalle', act: 1, chapter: 2, status: 'Geplant', sort_order: 1,
+        linked_npc_ids: [2], linked_location_id: 4 },
     ],
     'notes:getAll': [{ id: 11, title: 'Der Hafenmeister', folder: 'Allgemein', content: 'Verdächtig.', tags: [] }],
     'sessions:getAll': [
@@ -70,7 +71,13 @@ export function installElectronStub() {
       { id: 8, title: 'Den Fährmann bezahlen', status: 'Aktiv', priority: 'Normal' },
     ],
     'plotHooks:getAll': [{ id: 8, description: 'Wer bezahlt den Grauen?', resolved: 0 }],
+    'factions:getAll': [
+      { id: 12, name: 'Krämergilde', alignment: 'Neutral', related_npc_ids: [2] },
+    ],
     'diceLog:list': [],
+    'randomTables:getAll': [
+      { id: 1, name: 'Wetter', entries: ['Nieselregen', 'Seenebel'] },
+    ],
     // Aenderungsprotokoll fuer den Sitzungs-Entwurf. Die letzte Sitzung
     // liegt am 2026-08-01; nur was danach kam, gehoert in den Entwurf.
     'changelog:getAll': [
@@ -160,6 +167,8 @@ export function installElectronStub() {
   window.__schirmwerkCharUpdates = [];
   // Was zuletzt an die Spieler geschickt wurde.
   window.__schirmwerkHandout = null;
+  // Nebel des Krieges (JSON wie in campaign_meta.mapFog).
+  window.__schirmwerkNebel = '';
   // Per Drag-and-Drop gespeicherte Reihenfolgen: [kanal, ids].
   window.__schirmwerkReihenfolgen = [];
   // Übrige Schreibzugriffe (create/update/delete): [kanal, nutzlast].
@@ -218,10 +227,12 @@ export function installElectronStub() {
         }
         if (kanal === 'meta:set') {
           if (arg?.key === 'playerHandout') window.__schirmwerkHandout = arg.value;
+          if (arg?.key === 'mapFog') window.__schirmwerkNebel = arg.value;
           return Promise.resolve(arg?.value ?? '');
         }
         if (kanal === 'meta:get') {
           if (arg === 'playerHandout') return Promise.resolve(window.__schirmwerkHandout ?? '');
+          if (arg === 'mapFog') return Promise.resolve(window.__schirmwerkNebel);
           return Promise.resolve(daten['meta:get']);
         }
         return kanal in daten ? Promise.resolve(daten[kanal]) : leer();
