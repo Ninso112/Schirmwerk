@@ -8,6 +8,7 @@ import { confirmDialog } from './ConfirmDialog.jsx';
 import { showToast } from '../hooks/useToast.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import PinKnopf from './PinKnopf.jsx';
+import VerlaufKnopf from './VerlaufKnopf.jsx';
 import { eintraegeAusText, wuerfleTabelle, tabellenLogEintrag } from '../../shared/randomTables.js';
 
 export default function RandomTablesCard({ onRolled }) {
@@ -150,6 +151,7 @@ export default function RandomTablesCard({ onRolled }) {
               </button>
             )}
             {auswahl && <PinKnopf type="random_tables" id={auswahl.id} className="dice-button dice-button--formula" />}
+            {auswahl && <VerlaufKnopf table="random_tables" id={auswahl.id} className="dice-button dice-button--formula" />}
             <button type="button" className="dice-button dice-button--formula" onClick={() => setEntwurf({ id: null, name: '', text: '' })}>
               {t('randomTableNew')}
             </button>

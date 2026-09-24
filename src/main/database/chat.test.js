@@ -14,7 +14,7 @@ describe('chat_messages', () => {
     mocks.db = new Database(':memory:');
     mocks.db.exec(`CREATE TABLE chat_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, content TEXT NOT NULL DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now')), thread TEXT DEFAULT 'spiel')`);
+      created_at TEXT DEFAULT (datetime('now')), thread TEXT DEFAULT 'spiel', request_id TEXT)`);
   });
 
   it('gibt den Verlauf in chronologischer Reihenfolge zurück', () => {

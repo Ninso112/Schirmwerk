@@ -6,6 +6,7 @@
 import { sendChatMessage } from './api.js';
 import { buildSystemPrompt } from './systemPrompt.js';
 import { buildContext } from './database/context.js';
+import { mitQuelle } from './database/_core.js';
 import { executeTool } from './toolExecutor.js';
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
@@ -147,7 +148,9 @@ async function executeSingleToolCall(tc, { sender, requestId, requestConfirmatio
   return {
     role: 'tool',
     tool_call_id: tc.id,
-    content: String(executeTool(toolName, toolArgs)),
+    // Unter der Anfrage-ID protokollieren: so lässt sich alles, was diese
+    // Antwort geändert hat, gemeinsam zurücknehmen.
+    content: String(mitQuelle(`ki:${requestId}`, () => executeTool(toolName, toolArgs))),
   };
 }
 

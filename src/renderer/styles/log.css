@@ -330,3 +330,15 @@
 .chronik-loeschen { background: none; border: none; color: var(--color-text-muted); cursor: pointer; font-size: 16px; }
 .chronik-loeschen:hover { color: #ff6b6b; }
 .log-hint { font-size: 11px; color: var(--color-text-muted); }
+
+/* Handout-Bibliothek */
+.handouts-view { display: flex; gap: var(--space-md); padding: var(--space-md) var(--space-lg); min-height: 0; flex: 1; }
+.handouts-liste { width: 260px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.handouts-eintrag { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: var(--radius-sm); border: 1px solid transparent; }
+.handouts-eintrag.is-active { border-color: rgba(var(--accent-soft-rgb), 0.4); background: rgba(var(--accent-rgb), 0.08); }
+.handouts-name { flex: 1; min-width: 0; text-align: left; background: none; border: none; color: var(--color-text); cursor: pointer; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.handouts-editor { flex: 1; min-width: 0; overflow: auto; }
+.handouts-bild-zeile { display: flex; align-items: center; gap: 8px; }
+.handouts-pfad { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.handouts-vorschau { padding: 12px; border-radius: var(--radius-sm); border: 1px dashed var(--color-border-subtle); }
+.handouts-bild { max-width: 100%; max-height: 260px; display: block; margin-bottom: 8px; border-radius: 6px; }

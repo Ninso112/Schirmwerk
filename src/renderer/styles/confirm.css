@@ -136,3 +136,25 @@
   font-weight: normal;
   margin-left: 4px;
 }
+
+/* Verlauf eines Eintrags */
+.verlauf-dialog { max-width: 680px; max-height: 80vh; display: flex; flex-direction: column; }
+.verlauf-kopf { display: flex; align-items: center; justify-content: space-between; }
+.verlauf-zu { background: none; border: none; color: var(--color-text-muted); font-size: 16px; cursor: pointer; }
+.verlauf-leer { color: var(--color-text-muted); font-size: 13px; padding: 8px 0; }
+.verlauf-liste { list-style: none; margin: 8px 0 0; padding: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.verlauf-eintrag { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); }
+.verlauf-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--color-text-muted); }
+.verlauf-ki { color: rgb(var(--accent-soft-rgb)); }
+.verlauf-feld { display: grid; grid-template-columns: 9em 1fr auto 1fr; gap: 8px; align-items: baseline; font-size: 12px; margin-top: 6px; }
+.verlauf-feldname { color: var(--color-text-muted); }
+.verlauf-alt { color: var(--color-text-muted); text-decoration: line-through; overflow-wrap: anywhere; }
+.verlauf-neu { color: var(--color-text); overflow-wrap: anywhere; }
+
+/* Steigerung nach dem Abend */
+.steigerung-hinweis { font-size: 12px; color: var(--color-text-muted); margin: 6px 0 0; }
+.steigerung-name { margin: 0 0 6px; font-size: 14px; color: var(--color-text); }
+.steigerung-tabelle { width: 100%; border-collapse: collapse; font-size: 12px; }
+.steigerung-tabelle th { text-align: left; font-weight: 500; color: var(--color-text-muted); padding: 2px 6px; }
+.steigerung-tabelle td { padding: 3px 6px; color: var(--color-text); border-top: 1px solid var(--color-border-subtle); font-variant-numeric: tabular-nums; }
+.steigerung-punkte { width: 4.5em; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--color-border-subtle); background: var(--color-bg); color: var(--color-text); }

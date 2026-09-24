@@ -220,6 +220,17 @@ CREATE TABLE IF NOT EXISTS maps (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Vorbereitete Handouts (Brief, Steckbrief, Bild mit Text), die mit einem
+-- Klick ins Spielerfenster gehen. image_path zeigt auf eine Datei.
+CREATE TABLE IF NOT EXISTS handouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  text TEXT DEFAULT '',
+  image_path TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 -- Chronik der Spielwelt: was wann geschah. world_minutes ist die Zeit
 -- des Spielwelt-Kalenders (shared/kalender.js), NULL ohne Kalender.
 CREATE TABLE IF NOT EXISTS chronicle (
@@ -404,6 +415,10 @@ export function initDatabase(campaignName = 'default') {
     'ALTER TABLE locations ADD COLUMN map_id INTEGER',
     // Getrennte KI-Verläufe (siehe chat.js); Bestehendes gehört zum Spielabend.
     "ALTER TABLE chat_messages ADD COLUMN thread TEXT DEFAULT 'spiel'",
+    // Anfrage-ID einer KI-Antwort, um ihre Änderungen zurückzunehmen.
+    'ALTER TABLE chat_messages ADD COLUMN request_id TEXT',
+    // Frist einer Quest in Spielwelt-Minuten (shared/kalender.js), NULL = keine.
+    'ALTER TABLE quests ADD COLUMN deadline_minutes INTEGER',
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
@@ -540,7 +555,7 @@ export function stringifyJsonFields(data, jsonFields) {
 
 const ALLOWED_TABLES = new Set([
   'characters', 'npcs', 'story_scenes', 'plot_hooks', 'locations',
-  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables', 'chronicle',
+  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables', 'chronicle', 'handouts',
 ]);
 
 const ALLOWED_WHERE_COLUMNS = {
@@ -555,6 +570,7 @@ const ALLOWED_WHERE_COLUMNS = {
   factions: new Set(['name', 'alignment', 'description']),
   items: new Set(['name', 'category', 'rarity', 'description', 'location_id']),
   random_tables: new Set(['name']),
+  handouts: new Set(['title']),
 };
 
 export function assertTable(table) {
@@ -576,6 +592,7 @@ const ALLOWED_ORDER_COLUMNS = {
   factions: new Set(['sort_order', 'name', 'created_at']),
   items: new Set(['name', 'category', 'rarity', 'created_at', 'updated_at']),
   random_tables: new Set(['name']),
+  handouts: new Set(['title']),
 };
 
 // Spalten, die nicht alphabetisch sortiert werden duerfen. 'Kritisch' <
@@ -742,13 +759,32 @@ export function dbReorder(table, ids) {
   database.transaction(() => ids.forEach((id, i) => stmt.run(i + 1, id)))();
 }
 
+// Wer gerade schreibt: 'manual' oder 'ki:<Anfrage-ID>' (siehe mitQuelle).
+let aktuelleQuelle = 'manual';
+
+/**
+ * Führt `fn` aus und schreibt jeden Changelog-Eintrag darin unter
+ * `quelle`. So lassen sich alle Änderungen einer KI-Antwort gemeinsam
+ * zurücknehmen. Nur für synchrone Arbeit: über ein await hinweg würde die
+ * Quelle an fremden Schreibvorgängen kleben.
+ */
+export function mitQuelle(quelle, fn) {
+  const vorher = aktuelleQuelle;
+  aktuelleQuelle = quelle;
+  try {
+    return fn();
+  } finally {
+    aktuelleQuelle = vorher;
+  }
+}
+
 export function writeChangelog(entityType, entityId, action, oldValue, newValue) {
   if (!entityType) return;
   const database = getDb();
   database
     .prepare(
-      `INSERT INTO changelog (entity_type, entity_id, action, old_value, new_value)
-       VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO changelog (entity_type, entity_id, action, old_value, new_value, source)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     )
     .run(
       entityType,
@@ -756,6 +792,7 @@ export function writeChangelog(entityType, entityId, action, oldValue, newValue)
       action,
       oldValue != null ? JSON.stringify(oldValue) : null,
       newValue != null ? JSON.stringify(newValue) : null,
+      aktuelleQuelle,
     );
 }
 

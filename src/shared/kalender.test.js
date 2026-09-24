@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { leseKalender, schreibeKalender, vorstellen, naechsterMorgen, setzeZeit, zeitTeile, beschreibeZeit } from './kalender.js';
+import { leseKalender, schreibeKalender, vorstellen, naechsterMorgen, setzeZeit, zeitTeile, beschreibeZeit, verstricheneFristen, naechsteFrist } from './kalender.js';
 import { t } from './uiStrings.js';
 
 const um = (tag, h, m = 0) => ({ enabled: true, minuten: (tag - 1) * 1440 + h * 60 + m, wetter: '' });
@@ -34,5 +34,27 @@ describe('Spielwelt-Kalender', () => {
   it('beschreibt die Zeit mit Tageszeit und Wetter', () => {
     expect(beschreibeZeit({ ...um(3, 14, 30), wetter: 'Regen' }, (k, p) => t(k, p, 'de')))
       .toBe('Tag 3, 14:30 (Nachmittag) · Regen');
+  });
+});
+
+describe('Fristen', () => {
+  const quests = [
+    { id: 1, title: 'Ritual', status: 'Aktiv', deadline_minutes: 600 },
+    { id: 2, title: 'Erledigt', status: 'Abgeschlossen', deadline_minutes: 500 },
+    { id: 3, title: 'Später', status: 'Aktiv', deadline_minutes: 2000 },
+    { id: 4, title: 'Ohne Frist', status: 'Aktiv', deadline_minutes: null },
+  ];
+
+  it('meldet nur aktive Fristen, die beim Vorstellen überschritten werden', () => {
+    expect(verstricheneFristen(quests, 480, 720).map((q) => q.id)).toEqual([1]);
+    // Schon vorher verstrichen: nicht noch einmal.
+    expect(verstricheneFristen(quests, 600, 900)).toEqual([]);
+    expect(verstricheneFristen(quests, 0, 5000).map((q) => q.id)).toEqual([1, 3]);
+  });
+
+  it('findet die nächste offene Frist', () => {
+    expect(naechsteFrist(quests, 480).id).toBe(1);
+    expect(naechsteFrist(quests, 600).id).toBe(3);
+    expect(naechsteFrist(quests, 3000)).toBeNull();
   });
 });

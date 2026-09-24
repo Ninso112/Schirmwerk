@@ -11,6 +11,9 @@ import { springeZu } from '../utils/springe.js';
 import { rollFormula } from '../../shared/dice.js';
 import { wuerfleTabelle, tabellenLogEintrag } from '../../shared/randomTables.js';
 import { PIN_TYPEN } from '../../shared/pinnwand.js';
+import { useSpotlight } from '../hooks/useSpotlight.js';
+import { zaehle } from '../../shared/spotlight.js';
+import { zeigeSpielern } from '../utils/handout.js';
 import '../styles/search.css';
 
 export default function CommandPalette({ aktionen, onClose, onRegelsuche }) {
@@ -20,6 +23,9 @@ export default function CommandPalette({ aktionen, onClose, onRegelsuche }) {
   const [aktiv, setAktiv] = useState(0);
   const [tabellen, setTabellen] = useState([]);
   const [karten, setKarten] = useState([]);
+  const [charaktere, setCharaktere] = useState([]);
+  const [handouts, setHandouts] = useState([]);
+  const [spotlight, speichereSpotlight] = useSpotlight();
   const [treffer, setTreffer] = useState([]);
   const suchNummer = useRef(0);
 
@@ -29,6 +35,10 @@ export default function CommandPalette({ aktionen, onClose, onRegelsuche }) {
     if (!ipc?.invoke) return;
     ipc.invoke('randomTables:getAll').then((l) => setTabellen(Array.isArray(l) ? l : [])).catch(() => {});
     ipc.invoke('maps:getAll').then((l) => setKarten(Array.isArray(l) ? l : [])).catch(() => {});
+    ipc.invoke('handouts:getAll').then((l) => setHandouts(Array.isArray(l) ? l : [])).catch(() => {});
+    ipc.invoke('characters:getAll')
+      .then((l) => setCharaktere((Array.isArray(l) ? l : []).filter((c) => c.is_player_character !== 0)))
+      .catch(() => {});
   }, [ipc]);
 
   // Einträge über die Volltextsuche, entprellt; nur die jüngste Antwort zählt.
@@ -74,6 +84,22 @@ export default function CommandPalette({ aktionen, onClose, onRegelsuche }) {
       });
     }
 
+    if (spotlight) {
+      for (const c of charaktere) {
+        liste.push({
+          id: `spotlight:${c.id}`, titel: t('paletteSpotlight', { name: c.name }), stichwoerter: 'spotlight zähler',
+          run: () => speichereSpotlight(zaehle(spotlight, c.id)),
+        });
+      }
+    }
+
+    for (const h of handouts) {
+      liste.push({
+        id: `handout:${h.id}`, titel: t('paletteShowHandout', { name: h.title }), stichwoerter: 'handout spieler zeigen',
+        run: () => zeigeSpielern({ title: h.title, text: h.text, imagePath: h.image_path }, t),
+      });
+    }
+
     for (const karte of karten) {
       liste.push({
         id: `karte:${karte.id}`, titel: t('paletteShowMap', { name: karte.name }), stichwoerter: 'map spieler',
@@ -97,7 +123,7 @@ export default function CommandPalette({ aktionen, onClose, onRegelsuche }) {
       liste.push({ id: 'regeln', titel: t('paletteSearchRules', { q }), stichwoerter: q, run: () => onRegelsuche?.(q) });
     }
     return liste;
-  }, [aktionen, anfrage, tabellen, karten, treffer, angeheftet, pinUmschalten, onRegelsuche, ipc, t]);
+  }, [aktionen, anfrage, tabellen, karten, handouts, charaktere, spotlight, speichereSpotlight, treffer, angeheftet, pinUmschalten, onRegelsuche, ipc, t]);
 
   const sichtbar = useMemo(() => {
     // Formel, Suchtreffer und Regelsuche passen per Konstruktion zur Anfrage.

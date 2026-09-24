@@ -3,6 +3,7 @@ import { useT } from '../hooks/useT.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
 import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt } from '../utils/combat.js';
+import BeuteSchritt from './BeuteSchritt.jsx';
 import '../styles/combat.css';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
@@ -43,7 +44,7 @@ function normalisiereLog(roh) {
 
 export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const t = useT();
-  const [phase, setPhase] = useState('setup'); // 'setup' | 'combat'
+  const [phase, setPhase] = useState('setup'); // 'setup' | 'combat' | 'beute'
   const [characters, setCharacters] = useState([]);
   const [npcs, setNpcs] = useState([]);
   const [participants, setParticipants] = useState([]);
@@ -297,13 +298,20 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
       }
       await ipc.invoke('combat:clear').catch(() => {});
     }
-    setPhase('setup');
+    // Weiter zur Beute statt gleich zu schliessen.
+    setPhase('beute');
     setParticipants([]);
     setRound(1);
     setCombatLog([]);
     setCurrentTurnIndex(0);
+  }, [participants, characters, npcs, ipc]);
+
+  // Schliessen mitten in der Beute heisst: keine Beute. Sonst stünde beim
+  // nächsten Öffnen noch der alte Beute-Schritt da.
+  const schliessen = useCallback(() => {
+    if (phase === 'beute') setPhase('setup');
     onClose?.();
-  }, [participants, characters, npcs, ipc, onClose]);
+  }, [phase, onClose]);
 
   if (!open) return null;
 
@@ -315,10 +323,12 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
             <h2 className="combat-title">{t('combatTracker')}</h2>
             {phase === 'combat' && <div className="combat-round-badge">{t('combatRound', { n: round })}</div>}
           </div>
-          <button type="button" className="combat-close" onClick={onClose} aria-label={t('close')}>✕</button>
+          <button type="button" className="combat-close" onClick={schliessen} aria-label={t('close')}>✕</button>
         </header>
 
-        {phase === 'setup' ? (
+        {phase === 'beute' ? (
+          <BeuteSchritt charaktere={characters} onFertig={schliessen} />
+        ) : phase === 'setup' ? (
           <div className="combat-setup">
             <div className="combat-setup-cols">
               {/* Participant selection */}

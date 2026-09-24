@@ -5,7 +5,7 @@ import { useT } from '../hooks/useT.js';
 import { useKalender } from '../hooks/useKalender.js';
 import { promptDialog } from './ConfirmDialog.jsx';
 import { showToast } from '../hooks/useToast.js';
-import { vorstellen, naechsterMorgen, setzeZeit, zeitTeile } from '../../shared/kalender.js';
+import { vorstellen, naechsterMorgen, setzeZeit, zeitTeile, naechsteFrist, zeitText } from '../../shared/kalender.js';
 import { wuerfleTabelle, tabellenLogEintrag } from '../../shared/randomTables.js';
 
 const SCHRITTE = [['kalPlus10m', 10], ['kalPlus1h', 60], ['kalPlus4h', 240]];
@@ -14,6 +14,7 @@ export default function KalenderKarte() {
   const t = useT();
   const [kalender, speichern] = useKalender();
   const [tabellen, setTabellen] = useState([]);
+  const [quests, setQuests] = useState([]);
   const [tabellenId, setTabellenId] = useState('');
   // Wetter wird beim Verlassen des Feldes gespeichert, nicht je Taste.
   const [wetter, setWetter] = useState('');
@@ -23,6 +24,7 @@ export default function KalenderKarte() {
   useEffect(() => {
     if (!ipc?.invoke) return;
     ipc.invoke('randomTables:getAll').then((l) => setTabellen(Array.isArray(l) ? l : [])).catch(() => {});
+    ipc.invoke('quests:getAll').then((l) => setQuests(Array.isArray(l) ? l : [])).catch(() => {});
   }, [ipc]);
 
   // Nachziehen, wenn der Kalender von aussen kommt (Laden, andere Stelle).
@@ -46,6 +48,7 @@ export default function KalenderKarte() {
   }
 
   const { tag, uhrzeit, tageszeit } = zeitTeile(kalender);
+  const frist = naechsteFrist(quests, kalender.minuten);
 
   const zeitSetzen = async () => {
     const text = await promptDialog({ title: t('kalSet'), label: t('kalSetLabel'), defaultValue: `${tag} ${uhrzeit}`, confirmLabel: t('save') });
@@ -69,6 +72,11 @@ export default function KalenderKarte() {
       <div className="dashboard-kal-zeit">
         <span className="dashboard-kal-tag">{t('kalLine', { tag, uhrzeit, tageszeit: t(tageszeit) })}</span>
       </div>
+      {frist && (
+        <div className="dashboard-kal-frist">
+          {t('deadlineNext', { titel: frist.title, zeit: zeitText(frist.deadline_minutes, t), stunden: Math.ceil((frist.deadline_minutes - kalender.minuten) / 60) })}
+        </div>
+      )}
       <div className="dashboard-kal-actions">
         {SCHRITTE.map(([key, minuten]) => (
           <button key={key} type="button" className="dashboard-kal-btn" onClick={() => speichern(vorstellen(kalender, minuten))}>{t(key)}</button>

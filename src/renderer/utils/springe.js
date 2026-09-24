@@ -18,6 +18,7 @@ export const TYPE_TABS = {
   enemy_templates: 'enemies',
   // Von der Pinnwand aus: Zufallstabellen leben im Würfel-Tab.
   random_tables: 'dice',
+  handouts: 'log',
 };
 
 export const SPRUNG_EVENT = 'schirmwerk:springe';

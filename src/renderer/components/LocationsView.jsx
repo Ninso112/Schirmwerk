@@ -6,6 +6,7 @@ import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
 import PinKnopf from './PinKnopf.jsx';
+import VerlaufKnopf from './VerlaufKnopf.jsx';
 import { LOCATION_TYPES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -73,6 +74,7 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
                   </button>
                 )}
                 <PinKnopf type="locations" id={local.id} className="map-btn" />
+                <VerlaufKnopf table="locations" id={local.id} className="map-btn" />
                 {local.id && <button type="button" className="map-btn map-btn--danger" onClick={onDeleteLocation}>{t('delete')}</button>}
                 <button type="button" className="map-btn" onClick={() => setSelectedLocationId(null)}>{t('cancel')}</button>
                 <button type="button" className="map-btn map-btn--primary" onClick={handleSave} disabled={saving}>

@@ -6,6 +6,7 @@ import { useT } from '../hooks/useT.js';
 import { usePinnwand } from '../hooks/usePinnwand.js';
 import { springeZu } from '../utils/springe.js';
 import { wuerfleTabelle, tabellenLogEintrag } from '../../shared/randomTables.js';
+import { zeigeSpielern } from '../utils/handout.js';
 
 // Pin-Typ → Kanal, Titelfeld und was in die Kurzfassung gehört.
 const QUELLEN = {
@@ -17,6 +18,7 @@ const QUELLEN = {
   factions: { kanal: 'factions:getAll', titel: 'name', kurz: (e) => [e.alignment, e.goals] },
   items: { kanal: 'items:getAll', titel: 'name', kurz: (e) => [e.category, e.effect] },
   notes: { kanal: 'notes:getAll', titel: 'title', kurz: (e) => [e.content] },
+  handouts: { kanal: 'handouts:getAll', titel: 'title', kurz: (e) => [e.text] },
   random_tables: { kanal: 'randomTables:getAll', titel: 'name', kurz: (e, t) => [t('pinboardEntries', { n: e.entries?.length ?? 0 })] },
 };
 
@@ -71,6 +73,13 @@ export default function PinnwandPanel({ stand }) {
               <button type="button" className="pinnwand-weg" onClick={() => umschalten(type, id)} title={t('pinRemoveTitle')} aria-label={t('pinRemoveTitle')}>×</button>
             </div>
             {kurz.map((zeile, i) => <div key={i} className="pinnwand-zeile">{kuerzen(zeile)}</div>)}
+            {type === 'handouts' && (
+              <div className="pinnwand-wurf">
+                <button type="button" className="pinnwand-wuerfeln" onClick={() => zeigeSpielern({ title: eintrag.title, text: eintrag.text, imagePath: eintrag.image_path }, t)}>
+                  {t('handoutShow')}
+                </button>
+              </div>
+            )}
             {type === 'random_tables' && (
               <div className="pinnwand-wurf">
                 <button type="button" className="pinnwand-wuerfeln" onClick={() => wuerfeln(eintrag)}>{t('diceRollButton')}</button>

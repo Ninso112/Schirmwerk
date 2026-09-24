@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  vergleichsName, findeImKatalog, inventarErgaenzen, inventarEntfernen, traegerNachGegenstand,
+  vergleichsName, findeImKatalog, inventarErgaenzen, inventarEntfernen, traegerNachGegenstand, verteileBeute,
 } from './inventory.js';
 
 const katalog = [
@@ -139,5 +139,29 @@ describe('inventarEntfernen', () => {
   it('verkraftet Unfug', () => {
     expect(inventarEntfernen(null, 'Seil')).toEqual({ inventar: [], entfernt: null });
     expect(inventarEntfernen(['Seil'], '  ')).toEqual({ inventar: ['Seil'], entfernt: null });
+  });
+});
+
+describe('verteileBeute', () => {
+  const charaktere = [{ id: 1, inventory: ['Seil'] }, { id: 2, inventory: [] }];
+  const katalog = [{ name: 'Heiltrank' }];
+
+  it('hängt an die Inventare der Beschenkten an und meldet Neues für den Katalog', () => {
+    const { inventare, neueImKatalog } = verteileBeute([
+      { name: 'Heiltrank', an: 1 },
+      { name: ' Goldring ', an: 1 },
+      { name: 'goldring', an: 2 },
+      { name: 'Liegt rum', an: null },
+      { name: '  ', an: 2 },
+    ], charaktere, katalog);
+    expect(inventare).toEqual([
+      { id: 1, inventory: ['Seil', 'Heiltrank', 'Goldring'] },
+      { id: 2, inventory: ['goldring'] },
+    ]);
+    expect(neueImKatalog).toEqual(['Goldring']);
+  });
+
+  it('ignoriert unbekannte Empfänger', () => {
+    expect(verteileBeute([{ name: 'X', an: 99 }], charaktere, katalog)).toEqual({ inventare: [], neueImKatalog: [] });
   });
 });

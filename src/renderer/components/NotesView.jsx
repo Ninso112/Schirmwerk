@@ -7,6 +7,7 @@ import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
 import PinKnopf from './PinKnopf.jsx';
+import VerlaufKnopf from './VerlaufKnopf.jsx';
 
 export default function NotesView({
   notes,
@@ -82,6 +83,7 @@ export default function NotesView({
               )}
               <div className="log-editor-actions">
                 <PinKnopf type="notes" id={local.id} className="log-btn" />
+                <VerlaufKnopf table="notes" id={local.id} className="log-btn" />
                 {local.id && (
                   <button
                     type="button"

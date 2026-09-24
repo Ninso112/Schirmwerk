@@ -5,6 +5,17 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **KI-Antwort als Ganzes zurücknehmen**: Werkzeug-Aufrufe schreiben ihre
+  Changelog-Einträge mit `source = 'ki:<Anfrage-ID>'`; ein Knopf an der
+  Antwort nimmt alles davon auf einmal zurück.
+- **Verlauf je Eintrag** mit Feldänderungen, von Hand oder durch die KI.
+- **Spotlight-Zähler** im Dashboard und in der Befehlspalette.
+- **Beute nach dem Kampf** verteilen; fehlende Gegenstände landen im Katalog.
+- **Fristen in Spielwelt-Zeit** für Quests, mit Meldung beim Überschreiten,
+  Chronik-Eintrag und Anzeige im Dashboard und im KI-Kontext.
+- **Handout-Bibliothek** im Log-Tab (anheftbar, in der Palette).
+- **Steigerung nach dem Abend**: geprobte Skills je Charakter, Punkte nach
+  Hausregel, gedeckelt bei 100.
 - **Links im KI-Chat**: Namen von Einträgen (auch gerade angelegte) sind
   verlinkt und öffnen den Eintrag.
 - **Getrennte KI-Verläufe** für Spielabend und Vorbereitung.
@@ -49,6 +60,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - **Helle Farbschemata: blasser, kaum lesbarer Text** in Würfel-Tab,
   Chat, Einstellungen, Story, Log, Karte und Kampf — 23 Stellen hatten
   fest eingebautes Beinahe-Weiss statt der Textfarbe des Schemas.
+- **Bestätigungs- und Eingabedialog mit festen deutschen Knöpfen**
+  („Abbrechen“, „Bestätigen“, „OK“) und fester Leerzustand der Charaktere.
+- **`combat-input` hatte keinen Stil** (Eingabefelder im Buff-Editor).
 - **Hotkey-Einstellungen nur auf Deutsch** und die Standardbelegung an
   vier Stellen gepflegt; jetzt übersetzbar und aus einer Quelle.
 - **Notizen: „Bearbeiten“/„Vorschau“ fest auf Deutsch.**

@@ -21,7 +21,9 @@ Charakterbogen.
 **Spielwelt-Kalender** — auf Wunsch je Kampagne: Tag, Uhrzeit und Wetter der
 Spielwelt, im Dashboard vorgestellt („+4 Std“, „nächster Morgen“), das Wetter
 gern aus einer Zufallstabelle. Die Kopfzeile, die Spieleransicht und die KI
-kennen die Zeit dann.
+kennen die Zeit dann. Quests können eine **Frist** in Spielwelt-Zeit haben; das
+Dashboard zeigt die nächste, und wenn du die Zeit darüber hinaus vorstellst,
+meldet die App das und bietet einen Chronik-Eintrag an.
 
 **Sitzungen** — Protokoll mit Zusammenfassung, Entscheidungen und Cliffhanger.
 Ein Vorbereitungs-Tab zieht daraus zusammen, was für den nächsten Abend zählt.
@@ -40,7 +42,8 @@ unter dem Nebel bleiben dort verborgen.
 Statuseffekte, Rundenzähler und ein Log, das sich nach Runden filtern lässt. Der
 laufende Kampf übersteht einen Neustart; am Ende werden die LP zurückgeschrieben.
 Statuseffekte lassen sich befristen („3 Runden“) und laufen beim Rundenwechsel
-von selbst ab.
+von selbst ab. Nach dem Kampf verteilst du **Beute** — aus einer Zufallstabelle,
+dem Katalog oder frei — per Klick an die Charaktere; Neues landet im Katalog.
 
 **Gegenstände** — ein Katalog je Abenteuer: Art, Seltenheit, Wert, Anzahl,
 Beschreibung, Regelwirkung und optional der Fundort. Filterbar nach Art,
@@ -104,7 +107,8 @@ Sitzungsprotokolle erstellen, im Bestiarium suchen und Vorlagen daraus einsetzen
 schreibende Aufruf lässt sich einzeln ablehnen. Der Verlauf gehört zur Kampagne
 und ist beim nächsten Start wieder da. Eine laufende Antwort lässt sich jederzeit
 abbrechen; bleibt der Anbieter stumm, bricht sie nach 90 Sekunden von selbst ab.
-Namen von Einträgen in den Antworten sind **verlinkt** — auch, was die KI
+Was die KI mit einer Antwort angelegt oder geändert hat, nimmt ein Knopf an
+dieser Antwort **auf einmal zurück**. Namen von Einträgen in den Antworten sind **verlinkt** — auch, was die KI
 gerade erst angelegt hat; ein Klick öffnet den Eintrag. Es gibt **zwei getrennte
 Verläufe**, *Spielabend* und *Vorbereitung*, damit lange Planungsgespräche am
 Tisch nicht den Kontext füllen. Die KI kann im ganzen Regelwerk nachschlagen,
@@ -119,6 +123,20 @@ rückgängig, `Strg+Shift+Z` stellt sie wieder her.
 bleiben liegen. Unter *Kampagne* stehen sie mit Datum zur Auswahl und lassen sich
 zurückspielen; vom überschriebenen Stand entsteht dabei vorher eine
 Sicherheitskopie.
+
+**Handouts** — Briefe, Steckbriefe, Bilder mit Text im Log-Tab vorbereiten und am
+Abend mit einem Klick ins Spielerfenster schicken (auch von Pinnwand und Palette).
+
+**Verlauf** — an NSCs, Orten, Szenen, Quests und allen anderen Einträgen zeigt
+*Verlauf*, was sich wann geändert hat, und ob von Hand oder durch die KI.
+
+**Spotlight** — im Dashboard tippst du an, wer gerade im Mittelpunkt steht; der
+Zähler zeigt, wer heute Abend zu kurz kommt.
+
+**Steigerung nach dem Abend** — die Charakter-Übersicht listet je Charakter die
+Skills, die seit dem letzten Sitzungsprotokoll geprobt wurden, mit Erfolgen und
+Pasch. Das Grundregelwerk kennt keine Steigerung: du vergibst die Punkte nach
+eurer Hausregel, die Werte werden bei 100 gedeckelt.
 
 **Chronik** — im Log-Tab hältst du fest, was in der Spielwelt geschah; mit
 laufendem Kalender automatisch zur Spielwelt-Zeit. Die KI kann die Chronik lesen

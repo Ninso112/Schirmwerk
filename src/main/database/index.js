@@ -13,6 +13,7 @@ export {
   dbUpdate,
   dbDelete,
   writeChangelog,
+  mitQuelle,
 } from './_core.js';
 
 export {
@@ -53,6 +54,10 @@ export {
 } from './items.js';
 
 export {
+  getAllHandouts, createHandout, updateHandout, deleteHandout,
+} from './handouts.js';
+
+export {
   getAllChronicle, createChronicleEntry, updateChronicleEntry, deleteChronicleEntry,
 } from './chronicle.js';
 
@@ -73,4 +78,4 @@ export {
 export { appendDiceLog, listDiceLog, clearDiceLog } from './dice.js';
 export { globalSearch } from './search.js';
 export { buildContext } from './context.js';
-export { listChangelog, undoChangelogEntry, redoChangelogEntry, getTableForEntity } from './changelog.js';
+export { listChangelog, undoChangelogEntry, redoChangelogEntry, getTableForEntity, zaehleQuelle, undoQuelle, changelogFuerEintrag } from './changelog.js';

@@ -1,10 +1,45 @@
 // Quests-Sub-View in StoryTab.
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useT } from '../hooks/useT.js';
+import { showToast } from '../hooks/useToast.js';
+import { setzeZeit, zeitTeile } from '../../shared/kalender.js';
 import EditorKopf from './EditorKopf.jsx';
 import { QUEST_STATUSES, QUEST_PRIORITIES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
+
+/**
+ * Frist in Spielwelt-Zeit als Text ("5 23:59"). Übernommen wird beim
+ * Verlassen des Feldes; leer heisst "keine Frist".
+ */
+function FristFeld({ minuten, onChange }) {
+  const t = useT();
+  const alsText = (m) => {
+    if (!Number.isInteger(m)) return '';
+    const { tag, uhrzeit } = zeitTeile({ minuten: m });
+    return `${tag} ${uhrzeit}`;
+  };
+  const [text, setText] = useState(() => alsText(minuten));
+  const uebernehmen = () => {
+    if (!text.trim()) return onChange(null);
+    const k = setzeZeit({ minuten: 0 }, text);
+    if (k) onChange(k.minuten);
+    else {
+      showToast(t('kalSetInvalid'), 'error');
+      setText(alsText(minuten));
+    }
+  };
+  return (
+    <input
+      className="story-input"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={uebernehmen}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+      placeholder={t('deadlinePlaceholder')}
+    />
+  );
+}
 
 export default function QuestsView({ quests, bearbeitung, onNewQuest, onReorderQuest }) {
   const t = useT();
@@ -76,6 +111,12 @@ export default function QuestsView({ quests, bearbeitung, onNewQuest, onReorderQ
               <div className="story-field">
                 <label className="story-label">{t('questRewardLabel')}</label>
                 <input className="story-input" value={local.reward || ''} onChange={(e) => update({ reward: e.target.value })} placeholder={t('placeholderQuestReward')} />
+              </div>
+              <div className="story-field">
+                <label className="story-label">{t('deadlineLabel')}</label>
+                {/* key: beim Wechsel der Quest das Feld neu aufsetzen */}
+                <FristFeld key={local.id ?? 'neu'} minuten={local.deadline_minutes} onChange={(m) => update({ deadline_minutes: m })} />
+                <div className="story-hint">{t('deadlineHint')}</div>
               </div>
             </div>
           </div>

@@ -65,11 +65,13 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `plotHooks:delete`   | R → M    | `id`           | —                 |
 | `plotHooks:reorder`  | R → M    | `id[]`         | —                 |
 
-## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen, Karten, Chronik
+## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen, Karten, Chronik, Handouts
 
 Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
-`quests:`, `factions:`, `items:`, `randomTables:`, `maps:` und `chronicle:`.
+`quests:`, `factions:`, `items:`, `randomTables:`, `maps:`, `chronicle:` und `handouts:`.
+`handouts:*` verwaltet vorbereitete Handouts (`title`, `text`, `image_path`) mit Changelog.
+Quests tragen optional `deadline_minutes` (Frist in Spielwelt-Zeit).
 `randomTables:*` speichert `entries` als Liste von Texten.
 
 `maps:*` verwaltet die Karten einer Kampagne (`name`, `image_path`, `fog` als
@@ -108,6 +110,13 @@ nach Namen.
 | `changelog:getAll`  | R → M    | —            | `ChangelogEntry[]` (letzte 200) |
 | `changelog:undo`    | R → M    | `id`         | `{ ok, message? }` |
 | `changelog:redo`    | R → M    | `id`         | `{ ok, message? }` |
+| `changelog:forEntry` | R → M   | `{ table, id }` | `ChangelogEntry[]` (neueste zuerst) — Verlauf eines Eintrags; `table` wie die Suchtreffer-Typen |
+| `changelog:undoRequest` | R → M | `requestId` | `{ ok, anzahl, fehler }` — nimmt alle Änderungen einer KI-Antwort zurück |
+
+Werkzeug-Aufrufe der KI schreiben ihre Changelog-Einträge mit `source = 'ki:<requestId>'`;
+nach dem Zurücknehmen wird daraus `ki:<requestId>:zurueck`. `chat:history` liefert je
+Nachricht `request_id` und `aenderungen` (noch zurücknehmbare Änderungen), ebenso das
+Ergebnis von `chat:sendMessage`.
 
 ## KI-Chat
 

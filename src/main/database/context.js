@@ -37,6 +37,9 @@ export function buildContext() {
     location,
     lastSession,
     kalender: leseKalender(getMeta(KALENDER_META_KEY)),
+    fristen: database
+      .prepare(`SELECT title, deadline_minutes FROM quests WHERE status = 'Aktiv' AND deadline_minutes IS NOT NULL ORDER BY deadline_minutes`)
+      .all(),
     activeCampaign: getActiveCampaign(),
   };
 }

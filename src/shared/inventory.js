@@ -102,3 +102,29 @@ export function traegerNachGegenstand(characters) {
   }
   return karte;
 }
+
+/**
+ * Verteilt Beute an Charaktere.
+ *
+ * @param {Array<{name: string, an: number|null}>} beute an = Charakter-ID oder null (liegen lassen)
+ * @param {Array<{id: number, inventory: unknown}>} charaktere
+ * @param {Array<{name: string}>} katalog Gegenstände des Abenteuers
+ * @returns {{inventare: Array<{id: number, inventory: string[]}>, neueImKatalog: string[]}}
+ *   Neue Inventare nur der Beschenkten; dazu, was im Katalog noch fehlt
+ *   (jeder Name einmal) — sonst wüsste der Katalog nicht, wer es trägt.
+ */
+export function verteileBeute(beute, charaktere, katalog) {
+  const inventare = new Map();
+  const neu = new Map();
+  for (const { name, an } of beute || []) {
+    const sauber = String(name ?? '').trim().replace(/\s+/g, ' ');
+    const figur = (charaktere || []).find((c) => c.id === an);
+    if (!sauber || !figur) continue;
+    inventare.set(figur.id, inventarErgaenzen(inventare.get(figur.id) ?? figur.inventory, sauber));
+    if (!findeImKatalog(sauber, katalog) && !neu.has(vergleichsName(sauber))) neu.set(vergleichsName(sauber), sauber);
+  }
+  return {
+    inventare: [...inventare].map(([id, inventory]) => ({ id, inventory })),
+    neueImKatalog: [...neu.values()],
+  };
+}

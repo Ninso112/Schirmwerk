@@ -94,6 +94,38 @@ describe('Datenbank-Integration', () => {
     expect(db.getAllChronicle().map((e) => e.text)).toEqual(['Tag 2', 'Ohne Zeit']);
   });
 
+  it('nimmt alle Änderungen einer KI-Antwort gemeinsam zurück, aber nur einmal', () => {
+    const manuell = Number(db.createNpc({ name: 'Von Hand' }));
+    const [npc, ort] = db.mitQuelle('ki:anfrage-1', () => [
+      Number(db.createNpc({ name: 'Von der KI' })),
+      Number(db.createLocation({ name: 'KI-Ort' })),
+    ]);
+    db.mitQuelle('ki:anfrage-1', () => db.updateNpc(manuell, { role: 'geändert von der KI' }));
+    expect(db.zaehleQuelle('ki:anfrage-1')).toBe(3);
+
+    expect(db.undoQuelle('ki:anfrage-1')).toEqual({ ok: true, anzahl: 3, fehler: [] });
+    expect(db.getAllNpcs().some((n) => n.id === npc)).toBe(false);
+    expect(db.getAllLocations().some((l) => l.id === ort)).toBe(false);
+    expect(db.getAllNpcs().find((n) => n.id === manuell).role).toBe('');
+
+    expect(db.zaehleQuelle('ki:anfrage-1')).toBe(0);
+    expect(db.undoQuelle('ki:anfrage-1').anzahl).toBe(0);
+    // Ohne Quelle geschriebenes bleibt "manual".
+    expect(db.listChangelog(50).find((e) => e.entity_id === manuell && e.action === 'create').source).toBe('manual');
+    expect(db.undoQuelle('manual').ok).toBe(false);
+  });
+
+  it('verwaltet Handouts mit Undo und lässt fremde Felder draussen', () => {
+    const id = Number(db.createHandout({ title: 'Brief des Grafen', text: 'Kommt allein.', id: 999, unfug: 1 }));
+    expect(db.getAllHandouts().find((h) => h.id === id)).toMatchObject({ title: 'Brief des Grafen', text: 'Kommt allein.', image_path: '' });
+    expect(() => db.createHandout({ title: ' ' })).toThrow();
+    db.updateHandout(id, { image_path: '/bilder/siegel.png' });
+    const eintrag = db.listChangelog(1)[0];
+    expect(eintrag.entity_type).toBe('handout');
+    db.undoChangelogEntry(eintrag.id);
+    expect(db.getAllHandouts().find((h) => h.id === id).image_path).toBe('');
+  });
+
   it('schreibt nichts, wenn der Changelog-Eintrag scheitert', () => {
     const vorher = db.getAllQuests().length;
     db.getDb().exec('ALTER TABLE changelog RENAME TO changelog_weg');

@@ -64,3 +64,20 @@ export function beschreibeZeit(k, t) {
   const zeit = t('kalLine', { tag, uhrzeit, tageszeit: t(tageszeit) });
   return k.wetter ? `${zeit} · ${k.wetter}` : zeit;
 }
+
+/**
+ * Aktive Quests, deren Frist beim Vorstellen von `vorher` auf `nachher`
+ * verstrichen ist — genau einmal, beim Überschreiten.
+ */
+export function verstricheneFristen(quests, vorher, nachher) {
+  return (quests || []).filter((q) => q.status === 'Aktiv'
+    && Number.isInteger(q.deadline_minutes)
+    && q.deadline_minutes > vorher && q.deadline_minutes <= nachher);
+}
+
+/** Nächste noch offene Frist einer aktiven Quest, oder null. */
+export function naechsteFrist(quests, jetzt) {
+  return (quests || [])
+    .filter((q) => q.status === 'Aktiv' && Number.isInteger(q.deadline_minutes) && q.deadline_minutes > jetzt)
+    .sort((a, b) => a.deadline_minutes - b.deadline_minutes)[0] ?? null;
+}

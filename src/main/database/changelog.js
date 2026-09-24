@@ -22,6 +22,7 @@ const ENTITY_TABLE_MAP = Object.freeze({
   item: 'items',
   random_table: 'random_tables',
   chronicle_entry: 'chronicle',
+  handout: 'handouts',
 });
 
 export function getTableForEntity(entityType) {
@@ -165,4 +166,43 @@ export function redoChangelogEntry(id) {
     return { ok: true };
   }
   return { ok: false, message: `Unbekannte Aktion: ${entry.action}` };
+}
+
+/** Zahl der noch nicht zurückgenommenen Änderungen einer Quelle. */
+export function zaehleQuelle(quelle) {
+  return getDb().prepare('SELECT COUNT(*) AS n FROM changelog WHERE source = ?').get(String(quelle)).n;
+}
+
+/**
+ * Nimmt alle Änderungen einer Quelle zurück (z.B. alles, was eine
+ * KI-Antwort angelegt oder geändert hat), jüngste zuerst. Die Einträge
+ * werden danach umbenannt, damit derselbe Knopf nicht zweimal wirkt.
+ * @returns {{ok: boolean, anzahl: number, fehler: string[]}}
+ */
+export function undoQuelle(quelle) {
+  const database = getDb();
+  const q = String(quelle);
+  if (!q.startsWith('ki:')) return { ok: false, anzahl: 0, fehler: ['Nur KI-Änderungen lassen sich so zurücknehmen.'] };
+  return database.transaction(() => {
+    const eintraege = database.prepare('SELECT id FROM changelog WHERE source = ? ORDER BY id DESC').all(q);
+    const fehler = [];
+    for (const { id } of eintraege) {
+      const r = undoChangelogEntry(id);
+      if (!r.ok) fehler.push(r.message);
+    }
+    database.prepare("UPDATE changelog SET source = source || ':zurueck' WHERE source = ?").run(q);
+    return { ok: fehler.length === 0, anzahl: eintraege.length, fehler };
+  })();
+}
+
+/**
+ * Verlauf eines Eintrags, neueste Änderung zuerst. `table` ist der
+ * Tabellenname (wie die Treffer-Typen der Suche), nicht der entity_type.
+ */
+export function changelogFuerEintrag(table, id, limit = 100) {
+  const typen = Object.entries(ENTITY_TABLE_MAP).filter(([, t]) => t === table).map(([typ]) => typ);
+  if (typen.length === 0 || !Number.isInteger(id)) return [];
+  return getDb()
+    .prepare(`SELECT * FROM changelog WHERE entity_type IN (${typen.map(() => '?').join(', ')}) AND entity_id = ? ORDER BY id DESC LIMIT ?`)
+    .all(...typen, id, Math.min(Math.max(1, limit), 500));
 }

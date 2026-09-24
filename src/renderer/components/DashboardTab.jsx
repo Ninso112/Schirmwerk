@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { ladeUeberblick } from '../utils/ueberblick.js';
 import KalenderKarte from './KalenderKarte.jsx';
+import SpotlightKarte from './SpotlightKarte.jsx';
 import '../styles/dashboard.css';
 
 export default function DashboardTab() {
@@ -120,6 +121,8 @@ export default function DashboardTab() {
             <div className="dashboard-card-empty">{t('noNextScene')}</div>
           )}
         </div>
+
+        <SpotlightKarte />
 
         <KalenderKarte />
       </div>

@@ -6,6 +6,8 @@ import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
 import PinKnopf from './PinKnopf.jsx';
+import VerlaufKnopf from './VerlaufKnopf.jsx';
+import SteigerungDialog from './SteigerungDialog.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
@@ -127,22 +129,35 @@ const CharacterCard = memo(function CharacterCard({ char, onClick }) {
 
 // Übersicht aller Charaktere
 
-function CharacterOverview({ characters, onSelect, onNew }) {
+function CharacterOverview({ characters, onSelect, onNew, onUpdate }) {
   const t = useT();
+  const [steigerungOffen, setSteigerungOffen] = useState(false);
   return (
     <section className="tab-page">
       <header className="tab-page-header">
         <div className="char-header-row">
           <h1 className="tab-page-title">{t('tabCharacters')}</h1>
-          <button className="char-btn char-btn--primary char-btn--new" onClick={onNew}>
-            {t('charNewButton')}
-          </button>
+          <div className="char-header-actions">
+            <button className="char-btn" onClick={() => setSteigerungOffen(true)} disabled={characters.length === 0} title={t('advanceButtonTitle')}>
+              {t('advanceButton')}
+            </button>
+            <button className="char-btn char-btn--primary char-btn--new" onClick={onNew}>
+              {t('charNewButton')}
+            </button>
+          </div>
         </div>
       </header>
+      {steigerungOffen && (
+        <SteigerungDialog
+          charaktere={characters.filter((c) => c.is_player_character !== 0)}
+          onUpdate={onUpdate}
+          onClose={() => setSteigerungOffen(false)}
+        />
+      )}
 
       {characters.length === 0 ? (
         <div className="tab-page-placeholder">
-          Noch keine Charaktere. Erstelle deinen ersten Charakter!
+          {t('charEmpty')}
         </div>
       ) : (
         <div className="char-grid">
@@ -513,6 +528,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         </button>
         <div className="char-sheet-actions">
           {!isNew && <PinKnopf type="characters" id={form.id} className="char-btn" />}
+          {!isNew && <VerlaufKnopf table="characters" id={form.id} className="char-btn" />}
           <button className="char-btn char-btn--primary" onClick={handleSave} disabled={saving}>
             {saving ? t('saving') : t('save')}
           </button>
@@ -711,6 +727,7 @@ export default function CharacterTab({ sprungziel = null, onSprungzielErledigt }
       characters={characters}
       onSelect={handleSelectChar}
       onNew={handleNewChar}
+      onUpdate={updateCharacter}
     />
   );
 }

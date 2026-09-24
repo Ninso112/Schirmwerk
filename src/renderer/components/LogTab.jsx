@@ -10,6 +10,7 @@ import PrepView from './PrepView.jsx';
 import SessionsView from './SessionsView.jsx';
 import NotesView from './NotesView.jsx';
 import ChronikView from './ChronikView.jsx';
+import HandoutsView from './HandoutsView.jsx';
 import '../styles/log.css';
 import '../styles/prep.css';
 
@@ -67,6 +68,15 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
     domaene: 'notes', liste: notes, setListe: setNotes, aktiv: activeSubTab === 'notes', nachSpeichern: loadNotes,
     loeschDialog: { title: t('dialogDeleteNote'), message: t('dialogDeleteNoteMsg'), confirmLabel: t('delete') },
   });
+
+  // Handouts lädt HandoutsView selbst; hier nur Reiter wechseln und das
+  // Ziel weiterreichen.
+  const [handoutZiel, setHandoutZiel] = useState(null);
+  const handoutGeoeffnet = useCallback(() => setHandoutZiel(null), []);
+  useSprungziel(sprungziel, 'handouts', null, (ziel) => {
+    setActiveSubTab('handouts');
+    setHandoutZiel(ziel.id);
+  }, onSprungzielErledigt);
 
   useSprungziel(sprungziel, 'sessions', sessions, (s) => {
     setActiveSubTab('sessions');
@@ -199,6 +209,7 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
           <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>{t('tabNotes')}</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'prep' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('prep')}>{t('tabPrep')}</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'chronik' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('chronik')}>{t('chronikTitle')}</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'handouts' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('handouts')}>{t('handoutLibTitle')}</button>
         </div>
       </header>
 
@@ -228,6 +239,7 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
       )}
 
       {activeSubTab === 'chronik' && <ChronikView />}
+      {activeSubTab === 'handouts' && <HandoutsView oeffneId={handoutZiel} onGeoeffnet={handoutGeoeffnet} />}
 
       {activeSubTab === 'prep' && (
         <PrepView

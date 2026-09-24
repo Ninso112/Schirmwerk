@@ -1,7 +1,7 @@
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
 import { MAX_TOOL_ITERATIONS } from '../shared/constants.js';
-import { beschreibeZeit } from '../shared/kalender.js';
+import { beschreibeZeit, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
 import { ladeRegelwerk, regelwerkFuerPrompt } from './regelwerk.js';
 
@@ -100,10 +100,14 @@ function formatLastSession(session) {
 }
 
 /** Zeit der Spielwelt, nur wenn der Kalender eingeschaltet ist. */
-function formatWorldTime(kalender) {
+function formatWorldTime(kalender, fristen = []) {
   if (!kalender?.enabled) return '';
   // Der Prompt ist deutsch, unabhängig von der Sprache der Oberfläche.
-  return sanitizeUserContent(beschreibeZeit(kalender, (key, params) => t(key, params, 'de')));
+  const de = (key, params) => t(key, params, 'de');
+  const zeilen = [beschreibeZeit(kalender, de)];
+  const offen = fristen.filter((f) => f.deadline_minutes > kalender.minuten);
+  if (offen.length) zeilen.push(`Offene Fristen: ${offen.map((f) => `${f.title} bis ${zeitText(f.deadline_minutes, de)}`).join('; ')}`);
+  return sanitizeUserContent(zeilen.join('\n'));
 }
 
 // Kurzfassung, falls Regelwerk.pdf fehlt oder nicht gelesen werden konnte.
@@ -124,7 +128,7 @@ function buildSections(context = {}) {
     scene: formatScene(context.currentScene),
     location: formatLocation(context.location),
     lastSession: formatLastSession(context.lastSession),
-    worldTime: formatWorldTime(context.kalender),
+    worldTime: formatWorldTime(context.kalender, context.fristen),
     rules: regelwerkFuerPrompt(),
   };
 }

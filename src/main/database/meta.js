@@ -20,6 +20,8 @@ export const META_KEYS = new Set([
   'worldCalendar',
   // Angeheftete Einträge (JSON, siehe shared/pinnwand.js).
   'pinboard',
+  // Spotlight-Zähler des Abends (JSON, siehe shared/spotlight.js).
+  'spotlight',
 ]);
 
 export function getMeta(key) {

@@ -22,6 +22,7 @@ import {
   getAllItems, createItem, updateItem, deleteItem,
   getAllRandomTables, createRandomTable, updateRandomTable, deleteRandomTable,
   getAllChronicle, createChronicleEntry, updateChronicleEntry, deleteChronicleEntry,
+  getAllHandouts, createHandout, updateHandout, deleteHandout,
   buildContext,
   globalSearch,
   getCombatState,
@@ -33,6 +34,9 @@ import {
   listChangelog,
   undoChangelogEntry,
   redoChangelogEntry,
+  zaehleQuelle,
+  undoQuelle,
+  changelogFuerEintrag,
   getMeta,
   setMeta,
   listMaps,
@@ -203,14 +207,14 @@ const NUR_LESENDE_KANAELE = new Set([
   'settings:get', 'settings:testConnection', 'settings:getModels', 'rules:search',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
-  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll',
+  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll', 'handouts:getAll',
   // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
   // Eintrag lud das Spielerfenster jedes Mal komplett neu.
   'context:build',
   'combat:load',
   'meta:get',
   'diceLog:list',
-  'changelog:getAll',
+  'changelog:getAll', 'changelog:forEntry',
   'campaign:list', 'campaign:getActive',
   'chat:history',
   'bestiary:list', 'bestiary:facets', 'bestiary:backups',
@@ -395,6 +399,12 @@ function registerIpcHandlers() {
   ipcMain.handle('chronicle:update', (_e, { id, data }) => updateChronicleEntry(id, data));
   ipcMain.handle('chronicle:delete', (_e, id) => deleteChronicleEntry(id));
 
+  // Handout-Bibliothek
+  ipcMain.handle('handouts:getAll', () => getAllHandouts());
+  ipcMain.handle('handouts:create', (_e, data) => createHandout(data));
+  ipcMain.handle('handouts:update', (_e, { id, data }) => updateHandout(id, data));
+  ipcMain.handle('handouts:delete', (_e, id) => deleteHandout(id));
+
   // Regelwerk-Suche (Text aus Regelwerk.pdf)
   ipcMain.handle('rules:search', (_e, anfrage) => sucheImRegelwerk(String(anfrage ?? '')));
 
@@ -565,8 +575,19 @@ function registerIpcHandlers() {
 
   // --- KI-Chat-Verlauf ---
   ipcMain.handle('chat:history', (_e, thread) => {
-    try { return listChatMessages(thread); } catch (err) { swallowError(err, 'chat:history'); return []; }
+    try {
+      // Je Antwort: wie viele ihrer Änderungen noch zurückgenommen werden können.
+      return listChatMessages(thread).map((m) => ({
+        ...m, aenderungen: m.request_id ? zaehleQuelle(`ki:${m.request_id}`) : 0,
+      }));
+    } catch (err) { swallowError(err, 'chat:history'); return []; }
   });
+
+  // Verlauf eines Eintrags ({ table, id }, table wie die Suchtreffer-Typen).
+  ipcMain.handle('changelog:forEntry', (_e, { table, id } = {}) => changelogFuerEintrag(String(table ?? ''), Number(id)));
+
+  // Alle Änderungen einer KI-Antwort auf einmal zurücknehmen.
+  ipcMain.handle('changelog:undoRequest', (_e, requestId) => undoQuelle(`ki:${String(requestId ?? '')}`));
   ipcMain.handle('chat:clearHistory', (_e, thread) => {
     try { clearChatMessages(thread); return { ok: true }; }
     catch (err) { swallowError(err, 'chat:clearHistory'); return { ok: false }; }
@@ -690,9 +711,9 @@ function registerIpcHandlers() {
         requestConfirmation,
         signal: controller.signal,
       });
-      try { appendChatMessage('assistant', ergebnis?.content, payload?.thread); }
+      try { appendChatMessage('assistant', ergebnis?.content, payload?.thread, prepared.requestId); }
       catch (err) { swallowError(err, 'chat:persistAssistant'); }
-      return ergebnis;
+      return { ...ergebnis, aenderungen: zaehleQuelle(`ki:${prepared.requestId}`) };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!event.sender.isDestroyed()) {

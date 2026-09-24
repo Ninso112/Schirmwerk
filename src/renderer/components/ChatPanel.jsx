@@ -39,7 +39,20 @@ export default function ChatPanel({ collapsed, onToggle }) {
     setThread(naechster);
     try { localStorage.setItem('schirmwerk.chatThread', naechster); } catch { /* ohne Speicher gilt es nur bis zum Neustart */ }
   }, []);
-  const { messages, loading, error, sendMessage, clearHistory, abort } = useChat({ thread });
+  const { messages, loading, error, sendMessage, clearHistory, abort, nimmZurueck } = useChat({ thread });
+
+  const handleZuruecknehmen = useCallback(async (msg) => {
+    const ok = await confirmDialog({
+      title: t('chatUndoTitle'),
+      message: t('chatUndoConfirm', { n: msg.aenderungen }),
+      confirmLabel: t('chatUndoAction'),
+      danger: true,
+    });
+    if (!ok) return;
+    const ergebnis = await nimmZurueck(msg).catch(() => null);
+    if (ergebnis?.ok) showToast(t('chatUndoDone', { n: ergebnis.anzahl }), 'success');
+    else showToast(t('chatUndoPartial', { fehler: (ergebnis?.fehler || []).join('; ') }), 'error');
+  }, [nimmZurueck, t]);
   const [inputValue, setInputValue] = useState('');
   const [contextInfo, setContextInfo] = useState(null);
   const [changelogOpen, setChangelogOpen] = useState(false);
@@ -229,6 +242,11 @@ export default function ChatPanel({ collapsed, onToggle }) {
                     {isAssistant ? (
                       <div className="chat-markdown">
                         <SafeMarkdown>{verlinkeNamen(msg.content, verlinkbar)}</SafeMarkdown>
+                        {msg.aenderungen > 0 && (
+                          <button type="button" className="chat-undo-btn" onClick={() => handleZuruecknehmen(msg)} title={t('chatUndoHint')}>
+                            {t('chatUndoButton', { n: msg.aenderungen })}
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="chat-plain">{msg.content}</div>

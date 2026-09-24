@@ -577,3 +577,5 @@
 
 .char-relation-text { color: var(--color-text-muted); }
 .char-relation-missing { color: var(--color-text-muted); font-style: italic; }
+
+.char-header-actions { display: flex; gap: var(--space-sm); }

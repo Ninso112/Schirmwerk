@@ -58,6 +58,8 @@ export default function useChat(options = {}) {
           id: `db-${r.id}`,
           role: r.role,
           content: r.content,
+          requestId: r.request_id || null,
+          aenderungen: Number(r.aenderungen) || 0,
           timestamp: r.created_at ? Date.parse(`${r.created_at}Z`) : Date.now(),
         })));
       })
@@ -192,9 +194,10 @@ export default function useChat(options = {}) {
                 ? result.message
                 : '';
 
-        if (finalText) {
-          setMessages((prev) => prev.map((m) => (m.id === assistantMsg.id ? { ...m, content: finalText } : m)));
-        }
+        const aenderungen = Number(result?.aenderungen) || 0;
+        setMessages((prev) => prev.map((m) => (m.id === assistantMsg.id
+          ? { ...m, content: finalText || m.content, requestId, aenderungen }
+          : m)));
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unbekannter Fehler beim Senden.';
         const selbst = selbstAbgebrochenRef.current;
@@ -221,6 +224,16 @@ export default function useChat(options = {}) {
     [cleanupStream, loading, thread, options.maxTokens, options.model, options.temperature, options.tools],
   );
 
-  return { messages, loading, error, sendMessage, clearHistory, abort };
+  /** Nimmt alle Änderungen einer Antwort zurück (siehe changelog:undoRequest). */
+  const nimmZurueck = useCallback(async (nachricht) => {
+    const api = window?.electron?.ipc;
+    if (!api?.invoke || !nachricht?.requestId) return null;
+    const ergebnis = await api.invoke('changelog:undoRequest', nachricht.requestId);
+    setMessages((prev) => prev.map((m) => (m.id === nachricht.id ? { ...m, aenderungen: 0 } : m)));
+    window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
+    return ergebnis;
+  }, []);
+
+  return { messages, loading, error, sendMessage, clearHistory, abort, nimmZurueck };
 }
 
