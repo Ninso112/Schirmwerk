@@ -1,4 +1,4 @@
-import React, { memo, useState, useCallback, useEffect } from 'react';
+import React, { memo, useState, useCallback, useEffect, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useNpcs } from '../hooks/useDatabase.js';
@@ -7,7 +7,8 @@ import BestiaryDialog from './BestiaryDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
 import PinKnopf from './PinKnopf.jsx';
 import VerlaufKnopf from './VerlaufKnopf.jsx';
-import { showToast } from '../hooks/useToast.js';
+import { showToast, zeigeFehler } from '../hooks/useToast.js';
+import { useAutoSave } from '../hooks/useAutoSave.js';
 import { npcToTemplate } from '../../shared/bestiary.js';
 import { NPC_CATEGORY, NPC_CATEGORIES, NPC_DISPOSITION, NPC_DISPOSITIONS } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
@@ -102,6 +103,22 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   const [deleting, setDeleting] = useState(false);
   const [saveError, setSaveError] = useState(null);
 
+  // Auto-Save wie in den übrigen Editoren: vorher verwarf ein Tab-Wechsel
+  // alles Ungespeicherte. Der Abgleich mit dem zuletzt gespeicherten Stand
+  // verhindert, dass nach "Speichern" ein zweites Mal geschrieben wird.
+  // Ausgangsstand ist der geöffnete NSC (der Bogen wird je NSC neu
+  // aufgebaut, siehe key unten).
+  const gespeichert = useRef(JSON.stringify(form));
+  useAutoSave(form, async (f) => {
+    const json = JSON.stringify(f);
+    if (isNew || !f?.id || !String(f.name ?? '').trim()) return;
+    if (json === gespeichert.current) return;
+    try {
+      await onSave(f);
+      gespeichert.current = json;
+    } catch (err) { zeigeFehler(err); }
+  }, { enabled: !isNew });
+
   const set = useCallback((key, value) => {
     setForm((f) => ({ ...f, [key]: value }));
   }, []);
@@ -174,6 +191,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     setSaveError(null);
     try {
       await onSave(form);
+      gespeichert.current = JSON.stringify(form);
     } catch (e) {
       setSaveError(e.message || t('errSave'));
     } finally {
@@ -669,7 +687,9 @@ export default function EnemyTab({ sprungziel = null, onSprungzielErledigt } = {
         setIsNew(false);
         setSelectedNpc((prev) => (prev ? prev : { ...formData, id }));
       } else {
-        await updateNpc(selectedNpc.id, payload);
+        // Die ID aus dem Formular: ein Auto-Save beim Wechsel zu einem
+        // anderen NSC darf nie dessen Datensatz treffen.
+        await updateNpc(formData.id ?? selectedNpc.id, payload);
       }
     },
     [isNew, selectedNpc, createNpc, updateNpc]

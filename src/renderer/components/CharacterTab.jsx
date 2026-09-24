@@ -1,8 +1,9 @@
-import { memo, useState, useCallback, useEffect, useMemo } from 'react';
+import { memo, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
-import { showToast } from '../hooks/useToast.js';
+import { showToast, zeigeFehler } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
+import { useAutoSave } from '../hooks/useAutoSave.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
 import PinKnopf from './PinKnopf.jsx';
@@ -437,6 +438,23 @@ function RelationshipsSection({ beziehungen, onChange, ziele, eigeneId }) {
   );
 }
 
+/** Was vom Bogen gespeichert wird — für Speichern und Auto-Save gleich. */
+function alsDaten(form) {
+  return {
+    name: form.name.trim(),
+    age: form.age !== '' ? Number(form.age) : null,
+    profession: form.profession,
+    background: form.background,
+    hp_current: form.hp_current,
+    hp_max: form.hp_max,
+    skills: form.skills,
+    inventory: form.inventory,
+    relationships: form.relationships,
+    notes: form.notes,
+    is_player_character: form.is_player_character,
+  };
+}
+
 // Charakterbogen
 
 function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
@@ -474,6 +492,22 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
     }));
   }
 
+  // Auto-Save für bestehende Charaktere wie in den übrigen Editoren:
+  // vorher verwarf ein Tab-Wechsel alles Ungespeicherte. Der Abgleich mit
+  // dem zuletzt gespeicherten Stand verhindert doppeltes Schreiben (und
+  // doppelte Changelog-Einträge) nach "Speichern".
+  const gespeichert = useRef(JSON.stringify(alsDaten(form)));
+  useAutoSave(form, async (f) => {
+    if (isNew || !f?.id || !f.name.trim()) return;
+    const daten = alsDaten(f);
+    const json = JSON.stringify(daten);
+    if (json === gespeichert.current) return;
+    try {
+      await onUpdate(f.id, daten);
+      gespeichert.current = json;
+    } catch (err) { zeigeFehler(err); }
+  }, { enabled: !isNew });
+
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
       showToast(t('charNameRequired'), 'error');
@@ -481,25 +515,17 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
     }
     setSaving(true);
     try {
-      const data = {
-        name: form.name.trim(),
-        age: form.age !== '' ? Number(form.age) : null,
-        profession: form.profession,
-        background: form.background,
-        hp_current: form.hp_current,
-        hp_max: form.hp_max,
-        skills: form.skills,
-        inventory: form.inventory,
-        relationships: form.relationships,
-        notes: form.notes,
-        is_player_character: form.is_player_character,
-      };
+      const data = alsDaten(form);
       if (isNew) {
         await onCreate(data);
       } else {
         await onUpdate(form.id, data);
       }
+      gespeichert.current = JSON.stringify(data);
       onBack();
+    } catch (err) {
+      // Bogen offen lassen: sonst wären die Eingaben weg.
+      zeigeFehler(err);
     } finally {
       setSaving(false);
     }

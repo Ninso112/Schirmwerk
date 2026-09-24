@@ -5,6 +5,7 @@
 import React, { useState, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
+import { zeigeFehler } from '../hooks/useToast.js';
 
 export default function PrepView({ prepData, ipc, onReload }) {
   const t = useT();
@@ -33,6 +34,8 @@ export default function PrepView({ prepData, ipc, onReload }) {
       }
       setLocalEdit(null);
       onReload?.();
+    } catch (err) {
+      zeigeFehler(err);
     } finally {
       setSaving(false);
     }

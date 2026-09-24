@@ -49,6 +49,8 @@
   font-size: 14px;
   color: var(--color-text);
   line-height: 1.5;
+  /* Mehrzeilige Meldungen (z.B. Liste verstrichener Fristen). */
+  white-space: pre-line;
 }
 
 .confirm-details {

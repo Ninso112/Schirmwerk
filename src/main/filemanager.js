@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
+import Database from 'better-sqlite3';
 import { swallowError } from './logger.js';
 
 function getCampaignDir(campaignName) {
@@ -74,6 +75,11 @@ export async function listCampaigns() {
  */
 export async function createCampaign(name) {
   const safeName = sanitizeName(name, 'Kampagnenname');
+  // Vorher öffnete "Neue Kampagne" mit einem vergebenen Namen still die
+  // bestehende — man glaubte, in einer leeren zu arbeiten.
+  if ((await listCampaigns()).includes(safeName)) {
+    throw new Error(`Eine Kampagne „${safeName}“ existiert bereits.`);
+  }
   const dir = getCampaignDir(safeName);
   await fs.mkdir(dir, { recursive: true });
   return safeName;
@@ -110,7 +116,27 @@ async function kopiereDb(src, dest, offeneDb) {
  * Imports a campaign DB file from srcPath, saving it as campaignName.
  * Returns the campaign name used.
  */
+/**
+ * Wirft, wenn die Datei keine Schirmwerk-Kampagne ist. Nur lesend
+ * geöffnet: an der Quelle wird nichts verändert.
+ */
+function pruefeKampagnenDatei(pfad) {
+  let db = null;
+  try {
+    db = new Database(pfad, { readonly: true, fileMustExist: true });
+    const tabellen = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => t.name));
+    if (!tabellen.has('characters') || !tabellen.has('npcs')) throw new Error('fremde Datenbank');
+  } catch {
+    throw new Error('Die Datei ist keine Schirmwerk-Kampagne.');
+  } finally {
+    try { db?.close(); } catch { /* nie geöffnet */ }
+  }
+}
+
 export async function importCampaign(srcPath, campaignName) {
+  // Der Dialog erlaubt "Alle Dateien": ohne Prüfung wurde alles kopiert
+  // und geöffnet, und die App stand ohne brauchbare Datenbank da.
+  pruefeKampagnenDatei(srcPath);
   // Nie über eine bestehende Kampagne kopieren — womöglich die gerade
   // offene. Stattdessen "Name 2", "Name 3", …
   const basis = sanitizeName(campaignName, 'Kampagnenname');
@@ -298,6 +324,9 @@ export async function restoreBackup(campaignName, backupPath) {
     throw new Error('Backup liegt ausserhalb des Backup-Ordners.');
   }
   await fs.access(quelle);
+  // Vor dem Überschreiben: eine beschädigte Sicherung über die Kampagne zu
+  // kopieren, liesse auch den Rettungsversuch danach an ihr scheitern.
+  pruefeKampagnenDatei(quelle);
 
   const ziel = getDbPath(safeName);
   await fs.mkdir(path.dirname(ziel), { recursive: true });

@@ -81,8 +81,12 @@ export default function ConfirmToolDialog() {
       }
       setPending(payload);
     });
+    // Die Anfrage wurde abgebrochen: die Frage hat sich erledigt.
+    const offAbbruch = api.on('tool:confirmCancel', (_event, payload) => {
+      setPending((offen) => (offen?.requestId === payload?.requestId ? null : offen));
+    });
 
-    return () => off?.();
+    return () => { off?.(); offAbbruch?.(); };
   }, [autoApprove]);
 
   const respond = useCallback(

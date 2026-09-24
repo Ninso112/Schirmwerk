@@ -25,6 +25,14 @@ export function computeInitiativeBonus(participant, characters, npcs) {
     }
   }
 
+  // NSCs speichern Skills flach ({ Schleichen: 50 }), Charaktere nach
+  // Kategorien. Vorher zählte bei NSCs deshalb nie ein Skill.
+  const flach = Object.values(skills).map(Number).filter(Number.isFinite);
+  if (flach.length > 0) {
+    const initiative = Number(skills.Initiative);
+    return Math.round((Number.isFinite(initiative) ? initiative : Math.max(...flach)) / 10);
+  }
+
   // 2) Hoechster Wert in Handeln
   const handeln = skills.Handeln || skills['Handeln'];
   if (handeln && typeof handeln === 'object') {

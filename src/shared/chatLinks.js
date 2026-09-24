@@ -8,8 +8,9 @@ export const LINK_SCHEMA = 'schirmwerk:';
 // Kürzere Namen ("Ed", "Rex") träfen zu oft gewöhnliche Wörter.
 const MIN_LAENGE = 3;
 
-// Code-Blöcke, Inline-Code und bestehende Markdown-Links/Autolinks.
-const GESCHUETZT = /```[\s\S]*?```|`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)|<[^>\n]+>/g;
+// Code-Blöcke, Inline-Code, bestehende Markdown-Links/Autolinks und
+// nackte URLs — ein Name mitten in einer URL hätte sie zerschnitten.
+const GESCHUETZT = /```[\s\S]*?```|`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)|<[^>\n]+>|\bhttps?:\/\/[^\s)>\]]+/g;
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const escapeLinkText = (s) => s.replace(/([[\]\\])/g, '\\$1');

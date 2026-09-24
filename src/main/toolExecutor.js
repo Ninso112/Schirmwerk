@@ -342,22 +342,35 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'update_character_skill': {
         const char = findCharacterByName(toolArgs.name);
         if (!char) return `Charakter "${toolArgs.name}" nicht gefunden.`;
+        // Werte liegen nach Regelwerk zwischen 0 und 100. Vorher ging der
+        // Wert ungeprüft durch — auch 150 oder "viel".
+        const value = Number(toolArgs.value);
+        if (!Number.isFinite(value)) {
+          return toolError(toolName, 'INVALID_ARGS', `"value" muss eine Zahl sein, war: ${JSON.stringify(toolArgs.value)}`);
+        }
+        const wert = Math.max(0, Math.min(100, Math.round(value)));
         const skills = char.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
-        // Skill in allen Kategorien suchen oder in Handeln ablegen
+        // Skill in allen Kategorien suchen, ohne auf die Schreibweise zu
+        // achten — sonst entstand aus "recherche" ein zweiter Skill neben
+        // "Recherche". Unbekannte landen in Handeln.
+        const gesucht = String(toolArgs.skill ?? '').trim().toLowerCase();
         let found = false;
         for (const cat of Object.keys(skills)) {
-          if (typeof skills[cat] === 'object' && toolArgs.skill in skills[cat]) {
-            skills[cat][toolArgs.skill] = toolArgs.value;
+          const vorhanden = typeof skills[cat] === 'object' && skills[cat]
+            ? Object.keys(skills[cat]).find((k) => k.trim().toLowerCase() === gesucht)
+            : undefined;
+          if (vorhanden !== undefined) {
+            skills[cat][vorhanden] = wert;
             found = true;
             break;
           }
         }
         if (!found) {
           if (!skills[SKILL_CATEGORIES[2]]) skills[SKILL_CATEGORIES[2]] = {};
-          skills[SKILL_CATEGORIES[2]][toolArgs.skill] = toolArgs.value;
+          skills[SKILL_CATEGORIES[2]][String(toolArgs.skill).trim()] = wert;
         }
         updateCharacter(char.id, { skills });
-        return `${char.name}: Skill "${toolArgs.skill}" auf ${toolArgs.value} gesetzt.`;
+        return `${char.name}: Skill "${toolArgs.skill}" auf ${wert} gesetzt.`;
       }
 
       case 'add_to_inventory': {
@@ -522,6 +535,15 @@ export function executeTool(toolName, toolArgs = {}) {
         if (!npc) return `NPC "${toolArgs.npc_name}" nicht gefunden.`;
         const loc = findeNachName('locations', 'name', toolArgs.location_name, ['linked_npc_ids']);
         if (!loc) return `Ort "${toolArgs.location_name}" nicht gefunden.`;
+        // Vom bisherigen Ort lösen: sonst hing der NSC nach einem Umzug an
+        // beiden Orten (Liste des alten Ortes blieb unverändert).
+        if (Number.isInteger(npc.location_id) && npc.location_id !== loc.id) {
+          const alt = getDb().prepare('SELECT * FROM locations WHERE id = ?').get(npc.location_id);
+          const altIds = alt ? parseJsonFields(alt, ['linked_npc_ids']).linked_npc_ids : null;
+          if (Array.isArray(altIds) && altIds.includes(npc.id)) {
+            updateLocation(alt.id, { linked_npc_ids: altIds.filter((id) => id !== npc.id) });
+          }
+        }
         // Ort am NPC setzen
         updateNpc(npc.id, { location_id: loc.id });
         // und den NPC in die Liste des Orts aufnehmen
@@ -539,7 +561,9 @@ export function executeTool(toolName, toolArgs = {}) {
         // der jetzt definierten Sortierung die ältesten Sitzungen gezogen hätte.
         const sessions = getAllSessions();
         const maxSessions = Number(toolArgs.max_sessions) > 0 ? Number(toolArgs.max_sessions) : 5;
-        const recentSessions = sessions.slice(0, maxSessions);
+        // Chronologisch für "Was bisher geschah" — sonst stünde die jüngste
+        // Sitzung vorne und die KI erzählte rückwärts.
+        const recentSessions = sessions.slice(0, maxSessions).reverse();
         if (!recentSessions.length) return 'Noch keine Sessions vorhanden.';
         const style = toolArgs.style || 'Neutral';
         const summaries = recentSessions.map(s => `Session ${s.session_number || '?'} (${s.date || 'unbekannt'}): ${s.summary || 'keine Zusammenfassung'}`).join('\n');

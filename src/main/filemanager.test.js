@@ -3,6 +3,8 @@ import { describe, it, expect, vi, afterAll } from 'vitest';
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs/promises';
+import { rmSync } from 'node:fs';
+import Database from 'better-sqlite3';
 
 const TEST_ROOT = path.join(os.tmpdir(), 'schirmwerk-filemanager-test-' + Date.now());
 
@@ -25,6 +27,21 @@ const { sanitizeName, ensureWithin, createCampaign,
 afterAll(async () => {
   await fs.rm(TEST_ROOT, { recursive: true, force: true }).catch(() => {});
 });
+
+/** Kleinste Datei, die wie eine Schirmwerk-Kampagne aussieht; `stand` markiert den Inhalt. */
+function kampagnenDatei(datei, stand = '') {
+  rmSync(datei, { force: true });
+  const db = new Database(datei);
+  db.exec('CREATE TABLE characters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE npcs (id INTEGER PRIMARY KEY, name TEXT);');
+  db.prepare('INSERT INTO characters (name) VALUES (?)').run(stand);
+  db.close();
+}
+
+/** Liest die Markierung aus kampagnenDatei zurück. */
+function standVon(datei) {
+  const db = new Database(datei, { readonly: true });
+  try { return db.prepare('SELECT name FROM characters').get()?.name; } finally { db.close(); }
+}
 
 describe('Kampagnen anlegen', () => {
   const campaignName = 'TestKampagne';
@@ -85,21 +102,21 @@ describe('restoreBackup', () => {
   it('spielt einen alten Stand zurück und sichert den aktuellen vorher', async () => {
     await createCampaign(kampagne);
     await fs.mkdir(path.dirname(dbPfad()), { recursive: true });
-    await fs.writeFile(dbPfad(), 'STAND-ALT');
+    kampagnenDatei(dbPfad(), 'STAND-ALT');
 
     const sicherung = await createBackup(kampagne);
     expect(sicherung).toBeTruthy();
 
     // Zwischendurch weiterspielen …
-    await fs.writeFile(dbPfad(), 'STAND-NEU');
+    kampagnenDatei(dbPfad(), 'STAND-NEU');
 
     const res = await restoreBackup(kampagne, sicherung);
     expect(res.ok).toBe(true);
-    expect(await fs.readFile(dbPfad(), 'utf8')).toBe('STAND-ALT');
+    expect(standVon(dbPfad())).toBe('STAND-ALT');
 
     // … und der überschriebene Stand muss als Sicherheitskopie existieren.
     expect(res.safety).toBeTruthy();
-    expect(await fs.readFile(res.safety, 'utf8')).toBe('STAND-NEU');
+    expect(standVon(res.safety)).toBe('STAND-NEU');
   });
 
   it('räumt WAL-Reste der überschriebenen Datenbank weg', async () => {
@@ -113,6 +130,16 @@ describe('restoreBackup', () => {
 
     await expect(fs.access(`${dbPfad()}-wal`)).rejects.toThrow();
     await expect(fs.access(`${dbPfad()}-shm`)).rejects.toThrow();
+  });
+
+  it('spielt keine beschädigte Sicherung über die Kampagne', async () => {
+    // Sonst öffnete auch der Rettungsversuch danach dieselbe kaputte Datei.
+    const kaputt = path.join(path.dirname((await listBackups(kampagne))[0].path), `${kampagne}-kaputt.db`);
+    await fs.writeFile(kaputt, 'Das ist keine Datenbank.');
+    const vorher = standVon(dbPfad());
+
+    await expect(restoreBackup(kampagne, kaputt)).rejects.toThrow(/keine Schirmwerk-Kampagne/);
+    expect(standVon(dbPfad())).toBe(vorher);
   });
 
   it('weist Pfade ausserhalb des Backup-Ordners ab', async () => {
@@ -141,7 +168,7 @@ describe('Kampagne importieren', () => {
     // Vorher wurde die Datei einfach darüberkopiert — auch über die
     // gerade offene Kampagne.
     const quelle = path.join(TEST_ROOT, 'import.db');
-    await fs.writeFile(quelle, 'NEU');
+    kampagnenDatei(quelle);
     const bestehend = path.join(TEST_ROOT, 'kampagnen', 'Hafen', 'kampagne.db');
     await fs.mkdir(path.dirname(bestehend), { recursive: true });
     await fs.writeFile(bestehend, 'ALT');
@@ -150,5 +177,34 @@ describe('Kampagne importieren', () => {
     expect(name).toBe('Hafen 2');
     expect(await fs.readFile(bestehend, 'utf8')).toBe('ALT');
     expect(await importCampaign(quelle, 'Hafen')).toBe('Hafen 3');
+  });
+
+  it('weist Dateien ab, die keine Kampagne sind, und legt nichts an', async () => {
+    // Der Dialog erlaubt "Alle Dateien". Vorher wurde alles kopiert und
+    // geöffnet — die App stand danach ohne brauchbare Datenbank da.
+    const text = path.join(TEST_ROOT, 'notizen.db');
+    await fs.writeFile(text, 'Das ist keine Datenbank.');
+    await expect(importCampaign(text, 'Notizen')).rejects.toThrow(/keine Schirmwerk-Kampagne/);
+
+    const rezepte = path.join(TEST_ROOT, 'rezepte.db');
+    const db = new Database(rezepte);
+    db.exec('CREATE TABLE rezepte (id INTEGER PRIMARY KEY)');
+    db.close();
+    await expect(importCampaign(rezepte, 'Fremd')).rejects.toThrow(/keine Schirmwerk-Kampagne/);
+
+    const ordner = await fs.readdir(path.join(TEST_ROOT, 'kampagnen'));
+    expect(ordner).not.toContain('Notizen');
+    expect(ordner).not.toContain('Fremd');
+  });
+});
+
+describe('Neue Kampagne', () => {
+  it('lehnt einen schon vergebenen Namen ab, statt die alte zu öffnen', async () => {
+    const pfad = path.join(TEST_ROOT, 'kampagnen', 'Doppelt', 'kampagne.db');
+    await fs.mkdir(path.dirname(pfad), { recursive: true });
+    kampagnenDatei(pfad);
+    await expect(createCampaign('Doppelt')).rejects.toThrow(/existiert bereits/);
+    // Auch, wenn erst die Bereinigung den Namen gleich macht.
+    await expect(createCampaign('Doppelt!')).rejects.toThrow(/existiert bereits/);
   });
 });

@@ -5,6 +5,7 @@ import { baueKompendium, kompendiumAlsMarkdown } from '../../shared/kompendium.j
 import { exportKompendium, openPrintableHtml, speichereTextdatei } from '../utils/export.js';
 import '../styles/settings.css';
 import '../styles/campaign.css';
+import { fehlerText } from '../hooks/useToast.js';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
   const t = useT();
@@ -177,6 +178,8 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       if (res?.ok) setStatus(t('backupCreated', { path: res.path }));
       else setStatus(t('errorPrefix', { message: res?.error || '' }));
       await load();
+    } catch (err) {
+      setStatus(t('errorPrefix', { message: fehlerText(err) }));
     } finally {
       setLoading(false);
     }
@@ -199,6 +202,8 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
       if (res?.ok) setStatus(t('backupRestored', { name: backup.name }));
       else setStatus(t('errorPrefix', { message: res?.error || '' }));
       await load();
+    } catch (err) {
+      setStatus(t('errorPrefix', { message: fehlerText(err) }));
     } finally {
       setLoading(false);
     }

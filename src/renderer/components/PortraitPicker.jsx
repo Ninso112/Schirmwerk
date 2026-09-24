@@ -6,7 +6,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useT } from '../hooks/useT.js';
-import { showToast } from '../hooks/useToast.js';
+import { showToast, fehlerText } from '../hooks/useToast.js';
 import '../styles/portrait.css';
 
 /**
@@ -45,6 +45,8 @@ export default function PortraitPicker({ type, id, name }) {
       } else {
         showToast(t('errorPrefix', { message: res?.error || '' }), 'error');
       }
+    } catch (err) {
+      showToast(t('errorPrefix', { message: fehlerText(err) }), 'error');
     } finally {
       setLaedt(false);
     }

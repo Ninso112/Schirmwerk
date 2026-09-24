@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [],
   figuren: [], charUpdates: [], letzterFilter: null,
   tabellen: [], angelegteTabellen: [], wuerfe: [], chronik: [], meta: {},
+  ortUpdates: [], npcUpdates: [], orte: [], npcs: [],
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
@@ -18,9 +19,17 @@ vi.mock('./database/index.js', () => ({
     prepare: (sql) => ({
       // Namenslisten für die Beziehungen in read_character.
       all: () => (sql.includes('FROM npcs') ? [{ id: 2, name: 'Bela Krämer' }] : []),
-      get: (name) => {
+      // Nach Tabelle der Abfrage; gesucht wird nach Name oder ID.
+      get: (wert) => {
+        if (sql.includes('FROM npcs') || sql.includes('FROM locations')) {
+          const liste = sql.includes('FROM npcs') ? mocks.npcs : mocks.orte;
+          const treffer = liste.find((e) => (typeof wert === 'number'
+            ? e.id === wert
+            : String(e.name).toLowerCase() === String(wert).toLowerCase()));
+          return treffer ? { ...treffer, linked_npc_ids: JSON.stringify(treffer.linked_npc_ids ?? []) } : undefined;
+        }
         const figur = mocks.figuren.find(
-          (f) => String(f.name).toLowerCase() === String(name).toLowerCase(),
+          (f) => String(f.name).toLowerCase() === String(wert).toLowerCase(),
         );
         return figur ? { ...figur, inventory: JSON.stringify(figur.inventory ?? []) } : undefined;
       },
@@ -42,12 +51,12 @@ vi.mock('./database/index.js', () => ({
   updateCharacter: (id, data) => { mocks.charUpdates.push({ id, data }); },
   getAllNpcs: () => [],
   createNpc: (daten) => { mocks.angelegteNpcs.push(daten); return mocks.angelegteNpcs.length; },
-  updateNpc: () => {},
+  updateNpc: (id, data) => { mocks.npcUpdates.push({ id, data }); },
   deleteNpc: () => {},
-  getAllSessions: () => [],
+  getAllSessions: () => mocks.sitzungen ?? [],
   createSession: () => 1,
   createNote: () => 1,
-  updateLocation: () => {},
+  updateLocation: (id, data) => { mocks.ortUpdates.push({ id, data }); },
   getAllItems: () => [],
   createItem: (daten) => { mocks.angelegteItems.push(daten); return mocks.angelegteItems.length; },
   listTemplates: (filter) => {
@@ -343,5 +352,55 @@ describe('Chronik', () => {
     expect(mocks.chronik[0].world_minutes).toBeNull();
     mocks.chronik = [{ text: 'A', world_minutes: 600 }, { text: 'B', world_minutes: null }];
     expect(executeTool('read_chronicle')).toBe('- Tag 1, 10:00 (Mittag): A\n- B');
+  });
+});
+
+describe('update_character_skill', () => {
+  beforeEach(() => {
+    mocks.charUpdates = [];
+    mocks.figuren = [{ id: 1, name: 'Alrik', inventory: [], skills: { Wissen: { Recherche: 75 }, Handeln: {} } }];
+  });
+
+  it('ändert den vorhandenen Skill auch bei anderer Schreibweise', () => {
+    // Vorher entstand ein zweiter Skill "recherche" unter Handeln.
+    executeTool('update_character_skill', { name: 'Alrik', skill: 'recherche', value: 80 });
+    expect(mocks.charUpdates[0].data.skills).toEqual({ Wissen: { Recherche: 80 }, Handeln: {} });
+  });
+
+  it('nimmt nur Zahlen von 0 bis 100', () => {
+    executeTool('update_character_skill', { name: 'Alrik', skill: 'Recherche', value: '150' });
+    expect(mocks.charUpdates[0].data.skills.Wissen.Recherche).toBe(100);
+    expect(executeTool('update_character_skill', { name: 'Alrik', skill: 'Recherche', value: 'viel' })).toMatch(/INVALID_ARGS/);
+  });
+});
+
+describe('link_npc_to_location', () => {
+  beforeEach(() => {
+    mocks.npcUpdates = [];
+    mocks.ortUpdates = [];
+    mocks.npcs = [{ id: 2, name: 'Bela', location_id: 10 }];
+    mocks.orte = [{ id: 10, name: 'Hafen', linked_npc_ids: [2, 3] }, { id: 11, name: 'Markt', linked_npc_ids: [] }];
+  });
+
+  it('nimmt den NSC beim Umzug aus der Liste des alten Ortes', () => {
+    // Vorher hing er danach an beiden Orten.
+    executeTool('link_npc_to_location', { npc_name: 'Bela', location_name: 'Markt' });
+    expect(mocks.npcUpdates).toEqual([{ id: 2, data: { location_id: 11 } }]);
+    expect(mocks.ortUpdates).toEqual([
+      { id: 10, data: { linked_npc_ids: [3] } },
+      { id: 11, data: { linked_npc_ids: [2] } },
+    ]);
+  });
+});
+
+describe('generate_recap', () => {
+  it('übergibt die letzten Sitzungen in zeitlicher Reihenfolge', () => {
+    // getAllSessions liefert neueste zuerst; "Was bisher geschah" braucht
+    // sie chronologisch — vorher stand die jüngste Sitzung vorne.
+    mocks.sitzungen = [3, 2, 1].map((n) => ({ session_number: n, summary: `S${n}` }));
+    const text = executeTool('generate_recap', { max_sessions: 2 });
+    expect(text.indexOf('S2')).toBeLessThan(text.indexOf('S3'));
+    expect(text).not.toContain('S1');
+    mocks.sitzungen = [];
   });
 });

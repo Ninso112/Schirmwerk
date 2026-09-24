@@ -81,6 +81,20 @@ describe('rollInitiative', () => {
   });
 });
 
+describe('computeInitiativeBonus – NSC-Skills', () => {
+  // Der NSC-Bogen speichert Skills flach ({ Schleichen: 50 }), Charaktere
+  // nach Kategorien. Vorher zählte bei NSCs deshalb nie ein Skill.
+  it('nutzt einen flachen Initiative-Skill', () => {
+    const npcs = [{ id: 2, skills: { Initiative: 60, Wissen: 90 } }];
+    expect(computeInitiativeBonus({ id: 2, isPlayer: false }, [], npcs)).toBe(6);
+  });
+
+  it('fällt bei flachen Skills auf den höchsten zurück', () => {
+    const npcs = [{ id: 2, skills: { Klingen: 70, Schleichen: '40' } }];
+    expect(computeInitiativeBonus({ id: 2, isPlayer: false }, [], npcs)).toBe(7);
+  });
+});
+
 describe('laufeEffekteAb', () => {
   const figur = (extra) => ({ name: 'Alrik', statusEffects: ['Vergiftet:2', 'Blutend:1'], ...extra });
 

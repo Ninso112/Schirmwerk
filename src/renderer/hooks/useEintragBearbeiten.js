@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAutoSave } from './useAutoSave.js';
 import { confirmDialog } from '../components/ConfirmDialog.jsx';
+import { zeigeFehler } from './useToast.js';
 
 const ipc = () => window?.electron?.ipc;
 
@@ -69,7 +70,8 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
   useAutoSave(edit, async (wert) => {
     if (!wert?.id || !ipc()?.invoke || JSON.stringify(wert) === gespeichert.current) return;
     setSaving(true);
-    try { await schreibe(wert); } finally { setSaving(false); }
+    // Ohne Meldung ginge eine abgelehnte Änderung still verloren.
+    try { await schreibe(wert); } catch (err) { zeigeFehler(err); } finally { setSaving(false); }
   }, { delay: 1500, enabled: aktiv });
 
   const speichern = useCallback(async () => {
@@ -87,6 +89,11 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
         setEdit(neuer);
       }
       nachSpeichern?.();
+    } catch (err) {
+      // Vorher ohne catch: ein abgelehntes Speichern (Pflichtfeld leer,
+      // DB-Fehler) blieb eine unbehandelte Ablehnung — der Knopf tat
+      // scheinbar einfach nichts.
+      zeigeFehler(err);
     } finally {
       setSaving(false);
     }
@@ -95,7 +102,12 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
   const loeschen = useCallback(async () => {
     if (auswahlId == null || !ipc()?.invoke) return;
     if (!(await confirmDialog({ ...loeschDialog, danger: true }))) return;
-    await ipc().invoke(`${domaene}:delete`, auswahlId);
+    try {
+      await ipc().invoke(`${domaene}:delete`, auswahlId);
+    } catch (err) {
+      zeigeFehler(err);
+      return;
+    }
     setListe((prev) => prev.filter((e) => e.id !== auswahlId));
     waehle(null);
   }, [auswahlId, domaene, loeschDialog, setListe, waehle]);

@@ -4,6 +4,47 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (Fehlersuche)
+- **KI-Antworten schrieben nach einem Kampagnenwechsel in die neue
+  Kampagne**: laufende Anfragen werden beim Wechsel jetzt abgebrochen.
+- **Eine späte Zustimmung zu einem KI-Werkzeug schrieb trotz Abbruch**, und
+  die Rückfrage blockierte das Abbrechen bis zu zwei Minuten. Der Abbruch
+  beendet jetzt auch die Rückfrage und schliesst ihren Dialog.
+- **`generate_recap` übergab die Sitzungen rückwärts** (neueste zuerst).
+- **Letzte Eingaben gingen beim Tab- oder Reiterwechsel verloren**: der
+  Auto-Save (Szenen, Quests, Fraktionen, Notizen, Handouts) verwarf beim
+  Abbauen den noch wartenden Speichervorgang. Er speichert ihn jetzt sofort.
+- **Charakter- und NSC-Bogen verloren beim Tab-Wechsel alles
+  Ungespeicherte** — beide haben jetzt ebenfalls Auto-Save, ohne nach
+  „Speichern“ doppelt zu schreiben.
+- **Eine kaputte Kampagnendatei legte die App lahm**: beim Öffnen wurde
+  die laufende Kampagne zuerst geschlossen. Jetzt bleibt sie offen, bis
+  die neue sicher geöffnet ist. Import und Wiederherstellung prüfen
+  vorher, ob die Datei eine Schirmwerk-Kampagne ist.
+- **„Neue Kampagne“ mit vergebenem Namen öffnete still die bestehende.**
+- **NSCs bekamen nie einen Initiative-Bonus**: ihre Skills liegen flach
+  vor, gesucht wurde nur in Kategorien.
+- **KI-Werkzeug `update_character_skill`** legte bei anderer Schreibweise
+  einen zweiten Skill an und übernahm Werte ungeprüft (jetzt 0–100).
+- **KI-Werkzeug `link_npc_to_location`** liess den NSC beim Umzug auch am
+  alten Ort stehen.
+- **Alte Einträge fehlten in der Suche und liessen sich nicht speichern**
+  („database disk image is malformed“): der Volltextindex wurde für
+  Einträge, die älter als die Volltextsuche sind, nie aufgebaut —
+  `count(*)` auf einer FTS5-Tabelle mit externem Inhalt zählt die
+  Inhaltstabelle. Der Index wird jetzt bei jedem Start per `rebuild` aus
+  den Daten aufgebaut, was auch einen verdorbenen Index repariert. Ein
+  Upgrade-Test öffnet eine Kampagne im alten Stand.
+- **Gescheitertes Speichern blieb ohne Meldung** — in allen Listen-Editoren
+  (auch beim Auto-Save und Löschen), im Charakterbogen, in der
+  Vorbereitung, bei Sicherungen, Porträts und neuen Karten.
+- **„Recap generieren“ erschien nie im Chat**: die Anfrage lief am
+  Chatfenster vorbei; jetzt geht sie über den Chat.
+- **Chat-Links zerschnitten URLs**, in denen ein Name vorkam.
+- **Mehrzeilige Bestätigungen** (z.B. mehrere verstrichene Fristen)
+  standen in einer Zeile.
+- Nebel-Canvas wurde bei jedem Klick auf der Karte komplett neu gezeichnet.
+
 ### Neu
 - **KI-Antwort als Ganzes zurücknehmen**: Werkzeug-Aufrufe schreiben ihre
   Changelog-Einträge mit `source = 'ki:<Anfrage-ID>'`; ein Knopf an der

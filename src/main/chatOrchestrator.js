@@ -126,7 +126,7 @@ function safeSend(sender, channel, payload) {
  * Führt einen einzelnen Tool-Call aus, inklusive User-Bestätigung
  * für WRITE_TOOLS. Pusht Status-Events an den Renderer.
  */
-async function executeSingleToolCall(tc, { sender, requestId, requestConfirmation }) {
+async function executeSingleToolCall(tc, { sender, requestId, requestConfirmation, signal }) {
   const toolName = tc.function.name;
   let toolArgs = {};
   try { toolArgs = JSON.parse(tc.function.arguments || '{}'); } catch { /* ignore */ }
@@ -135,7 +135,10 @@ async function executeSingleToolCall(tc, { sender, requestId, requestConfirmatio
   safeSend(sender, 'chat:streamChunk', { requestId, delta: `\n\n*[Tool: ${toolName}]*\n`, done: false });
 
   if (WRITE_TOOLS.has(toolName)) {
-    const approved = await requestConfirmation(sender, toolName, toolArgs);
+    const approved = await requestConfirmation(sender, toolName, toolArgs, signal);
+    // Während der Rückfrage abgebrochen (Abbrechen-Knopf, Kampagnen-
+    // wechsel): eine späte Zustimmung darf nichts mehr schreiben.
+    if (signal?.aborted) throw abbruchFehler();
     if (!approved) {
       return {
         role: 'tool',
@@ -201,7 +204,7 @@ export async function runChatLoop({ requestId, messages, tools, model, temperatu
 
     for (const tc of result.tool_calls) {
       if (signal?.aborted) throw abbruchFehler();
-      const toolMessage = await executeSingleToolCall(tc, { sender, requestId, requestConfirmation });
+      const toolMessage = await executeSingleToolCall(tc, { sender, requestId, requestConfirmation, signal });
       conversationMessages.push(toolMessage);
     }
   }

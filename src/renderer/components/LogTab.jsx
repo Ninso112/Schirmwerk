@@ -13,6 +13,7 @@ import ChronikView from './ChronikView.jsx';
 import HandoutsView from './HandoutsView.jsx';
 import '../styles/log.css';
 import '../styles/prep.css';
+import { frageKi } from '../utils/kiAuftrag.js';
 
 export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
@@ -25,7 +26,6 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
   const [prepNotes, setPrepNotes] = useState([]);
 
   const [sessions, setSessions] = useState([]);
-  const [generatingRecap, setGeneratingRecap] = useState(false);
 
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState(['Allgemein']);
@@ -91,6 +91,9 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
   const zielIstNotiz = sprungziel?.type === 'notes';
   useEffect(() => {
     if (!zielIstNotiz) return;
+    // Filter zurücksetzen, bevor useSprungziel den Treffer in der Liste
+    // sucht — ein einmaliger Folge-Render beim Sprung, gewollt.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setActiveFolder(null);
     setNoteSearch('');
   }, [zielIstNotiz]);
@@ -110,8 +113,12 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
+  // Die Lader setzen State erst nach await — kein kaskadierendes Rendern.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadSessions(); }, [loadSessions]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadNotes(); }, [loadNotes]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (activeSubTab === 'prep') loadPrepData(); }, [activeSubTab, loadPrepData]);
 
   // Auf Undo-Event reagieren: Daten neu laden, statt Page-Reload
@@ -163,21 +170,17 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
     });
   };
 
-  const handleGenerateRecap = async (style = 'Neutral') => {
-    if (!ipc?.invoke) return;
-    setGeneratingRecap(true);
-    try {
-      // Neueste zuerst geliefert: die letzten fünf, chronologisch. Vorher
-      // slice(-5) — das waren die fünf ältesten.
-      const allSessions = sessions.slice(0, 5).reverse();
-      const prompt = `Erstelle eine "Was bisher geschah"-Zusammenfassung der letzten Sessions im Stil "${style}". Sessions:\n${allSessions.map(s => `Session ${s.session_number}: ${s.summary || 'keine Zusammenfassung'}`).join('\n')}`;
-      const requestId = `recap-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      await ipc.invoke('chat:sendMessage', { requestId, messages: [{ role: 'user', content: prompt }] });
-      // User informieren, dass die Antwort im Chat-Panel erscheint
-      showToast(t('recapStarted', { style }), 'info');
-    } finally {
-      setGeneratingRecap(false);
-    }
+  const handleGenerateRecap = (style = 'Neutral') => {
+    // Neueste zuerst geliefert: die letzten fünf, chronologisch. Vorher
+    // slice(-5) — das waren die fünf ältesten.
+    const allSessions = sessions.slice(0, 5).reverse();
+    const prompt = `Erstelle eine "Was bisher geschah"-Zusammenfassung der letzten Sessions im Stil "${style}". Sessions:\n${allSessions.map(s => `Session ${s.session_number}: ${s.summary || 'keine Zusammenfassung'}`).join('\n')}`;
+    // Über den Chat, nicht direkt an chat:sendMessage: vorher lief die
+    // Anfrage am Chatfenster vorbei, die Antwort tauchte dort nie auf
+    // (erst nach einem Neustart aus dem Verlauf), obwohl der Toast genau
+    // das versprach.
+    frageKi(prompt);
+    showToast(t('recapStarted', { style }), 'info');
   };
 
     const handleNewNote = () => {
@@ -220,7 +223,6 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
           onNewSession={handleNewSession}
           onSessionFromLog={handleSessionAusProtokoll}
           onGenerateRecap={handleGenerateRecap}
-          generatingRecap={generatingRecap}
         />
       ) : activeSubTab === 'notes' && (
         <NotesView

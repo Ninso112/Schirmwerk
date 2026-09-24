@@ -14,6 +14,12 @@ export function useAutoSave(value, save, opts = {}) {
   const isFirst = useRef(true);
   const timerRef = useRef(null);
   const latestSave = useRef(save);
+  // Der noch nicht gespeicherte Wert. Vorher löschte die Aufräumfunktion
+  // nur den Timer — beim Tab- oder Reiterwechsel innerhalb von `delay`
+  // ging die letzte Eingabe damit verloren. Jetzt wird sie dann sofort
+  // gespeichert.
+  const offen = useRef(null);
+  const speichereOffenes = useRef(() => {});
   // Refs duerfen nicht während des Renderns beschrieben werden. Der Effekt
   // läuft ohne Dependency-Array nach jedem Render und hält die Referenz
   // aktuell, bevor Event-Handler oder der Debounce-Timer sie auslesen.
@@ -26,6 +32,7 @@ export function useAutoSave(value, save, opts = {}) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    offen.current = null;
     try {
       await latestSave.current(value);
     } catch (err) {
@@ -34,23 +41,42 @@ export function useAutoSave(value, save, opts = {}) {
   }, [value, onError]);
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    speichereOffenes.current = () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      const wartend = offen.current;
+      offen.current = null;
+      if (wartend) Promise.resolve(latestSave.current(wartend.value)).catch((err) => onError?.(err));
+    };
+  });
+
+  useEffect(() => {
+    // Abgeschaltet (z.B. Reiter verlassen): Wartendes jetzt speichern.
+    if (!enabled) {
+      speichereOffenes.current();
+      return undefined;
+    }
     if (isFirst.current) {
       isFirst.current = false;
       return undefined;
     }
+    offen.current = { value };
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      latestSave.current(value)?.catch((err) => onError?.(err));
-    }, delay);
+    timerRef.current = setTimeout(() => speichereOffenes.current(), delay);
     return () => {
+      // Nur den Timer anhalten; `offen` bleibt für den nächsten Lauf oder
+      // das Abbauen stehen.
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
     };
-  }, [value, delay, enabled, onError]);
+  }, [value, delay, enabled]);
+
+  // Abbauen (Tab-Wechsel, Editor geschlossen): Wartendes jetzt speichern.
+  useEffect(() => () => speichereOffenes.current(), []);
 
   return flush;
 }

@@ -142,6 +142,7 @@ einmal so lange.
 | Channel                    | Richtung | Payload              | Rückgabe |
 |----------------------------|----------|----------------------|----------|
 | `tool:confirmRequest` (M→R) | Event  | `{ requestId, toolName, toolArgs, isWrite, humanDescription }` | — |
+| `tool:confirmCancel` (M→R) | Event  | `{ requestId }` — die Anfrage wurde abgebrochen, der Dialog schliesst sich | — |
 | `tool:confirmResponse` (R→M) | —     | `{ requestId, approved: boolean }` | — |
 
 ## Volltextsuche

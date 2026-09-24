@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
@@ -7,6 +7,7 @@ import MapView from './MapView.jsx';
 import { leseNebel, schreibeNebel } from '../../shared/fog.js';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
+import { zeigeFehler } from '../hooks/useToast.js';
 
 export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
@@ -49,7 +50,9 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
     ?? karten.find((k) => k.id === spielerKarteId)
     ?? karten[0]
     ?? null;
-  const nebel = leseNebel(karte?.fog);
+  // Gemerkt: ein frisch geparster Nebel je Rendern liess MapView das Canvas
+  // bei jedem Klick mit allen Pinselstrichen neu zeichnen.
+  const nebel = useMemo(() => leseNebel(karte?.fog), [karte?.fog]);
   const markers = karte
     ? locations.filter((loc) => loc.map_id === karte.id && loc.marker_x != null && loc.marker_y != null)
     : [];
@@ -79,9 +82,12 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
     const vorschlag = String(pfad).split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
     const name = await promptDialog({ title: t('mapNew'), label: t('mapNameLabel'), defaultValue: vorschlag, confirmLabel: t('create') });
     if (!name?.trim()) return;
-    const id = await ipc.invoke('maps:create', { name: name.trim(), image_path: pfad });
-    setKartenId(id);
-    await loadData();
+    try {
+      setKartenId(await ipc.invoke('maps:create', { name: name.trim(), image_path: pfad }));
+      await loadData();
+    } catch (err) {
+      zeigeFehler(err);
+    }
   };
 
   const handleBildErsetzen = async () => {

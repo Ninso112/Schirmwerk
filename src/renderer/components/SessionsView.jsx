@@ -11,7 +11,6 @@ export default function SessionsView({
   onNewSession,
   onSessionFromLog,
   onGenerateRecap,
-  generatingRecap,
 }) {
   const t = useT();
   const {
@@ -58,11 +57,10 @@ export default function SessionsView({
         <div className="log-recap-section">
           <div className="log-recap-title">{t('showCliffhanger')}</div>
           <div className="log-recap-btns">
-            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Neutral')} disabled={generatingRecap || sessions.length === 0}>{t('dispNeutral')}</button>
-            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Episch')} disabled={generatingRecap || sessions.length === 0}>{t('recapEpic')}</button>
-            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('NPC-Perspektive')} disabled={generatingRecap || sessions.length === 0}>{t('recapNpcView')}</button>
+            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Neutral')} disabled={sessions.length === 0}>{t('dispNeutral')}</button>
+            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('Episch')} disabled={sessions.length === 0}>{t('recapEpic')}</button>
+            <button type="button" className="log-recap-btn" onClick={() => onGenerateRecap('NPC-Perspektive')} disabled={sessions.length === 0}>{t('recapNpcView')}</button>
           </div>
-          {generatingRecap && <div className="log-generating">{t('combatGenerate')}</div>}
         </div>
       </aside>
 

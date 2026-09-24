@@ -29,6 +29,11 @@ describe('Chat-Links', () => {
     );
   });
 
+  it('lässt nackte URLs heil', () => {
+    expect(verlinkeNamen('Siehe https://wiki.de/Ravenna und Ravenna.', eintraege))
+      .toBe('Siehe https://wiki.de/Ravenna und [Ravenna](schirmwerk:locations/4).');
+  });
+
   it('liest nur eigene Links zurück', () => {
     expect(leseLinkZiel(linkZiel('npcs', 2))).toEqual({ type: 'npcs', id: 2 });
     expect(leseLinkZiel('https://x.de')).toBeNull();

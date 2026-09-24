@@ -17,6 +17,7 @@ vi.mock('./database/context.js', () => ({
   buildContext: vi.fn(() => ({})),
 }));
 vi.mock('./database/index.js', () => ({}));
+vi.mock('./toolExecutor.js', () => ({ executeTool: vi.fn(() => 'ausgeführt') }));
 
 const { prepareChatRequest } = await import('./chatOrchestrator.js');
 
@@ -74,6 +75,25 @@ describe('runChatLoop', () => {
     const ergebnis = await runChatLoop(basis);
     expect(ergebnis.content).toBe('Fertig');
     expect(sendChatMessage).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('runChatLoop – Abbruch während der Rückfrage', () => {
+  it('führt ein Schreibwerkzeug nach dem Abbruch nicht mehr aus, auch bei Zustimmung', async () => {
+    // Vorher wurde die Rückfrage abgewartet und danach trotzdem
+    // geschrieben — nach einem Kampagnenwechsel in die falsche Kampagne.
+    const { executeTool } = await import('./toolExecutor.js');
+    vi.mocked(executeTool).mockClear();
+    const controller = new AbortController();
+    vi.mocked(sendChatMessage).mockReset()
+      .mockResolvedValueOnce({ content: null, tool_calls: [{ id: 't1', function: { name: 'create_npc', arguments: '{"name":"X"}' } }] });
+    const requestConfirmation = vi.fn(async () => { controller.abort(); return true; });
+
+    await expect(runChatLoop({
+      requestId: 'r2', messages: [], tools: [], sender: { send: vi.fn(), isDestroyed: () => false },
+      requestConfirmation, signal: controller.signal,
+    })).rejects.toMatchObject({ abgebrochen: true });
+    expect(executeTool).not.toHaveBeenCalled();
   });
 });
 

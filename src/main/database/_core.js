@@ -368,20 +368,28 @@ export function initDatabase(campaignName = 'default') {
   const campaignDir = path.join(app.getPath('userData'), 'kampagnen', safeName);
   mkdirSync(campaignDir, { recursive: true });
 
-  // Eine noch offene DB zuerst schließen, sonst bleibt das Handle
-  // (inklusive WAL-Dateien) bis zum Prozessende offen.
-  if (db) {
-    try { db.close(); } catch { /* bereits geschlossen */ }
-    db = null;
+  // Erst die neue Datei öffnen und prüfen, dann die alte schliessen.
+  // Vorher umgekehrt: war die neue kaputt (keine Datenbank, beschädigt),
+  // stand die App ohne brauchbare Verbindung da, zeigte aber weiter die
+  // alte Kampagne an — jede Aktion scheiterte danach.
+  const dbPath = path.join(campaignDir, 'kampagne.db');
+  let neu = null;
+  try {
+    neu = new Database(dbPath);
+    neu.pragma('journal_mode = WAL');
+    neu.pragma('foreign_keys = ON');
+    neu.exec(SCHEMA_SQL);
+  } catch (err) {
+    try { neu?.close(); } catch { /* nie richtig offen */ }
+    throw new Error(`Kampagne „${safeName}“ lässt sich nicht öffnen: ${err.message}`);
   }
 
-  const dbPath = path.join(campaignDir, 'kampagne.db');
-  db = new Database(dbPath);
-
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-
-  db.exec(SCHEMA_SQL);
+  // Die alte Verbindung schliessen, sonst bleibt das Handle (inklusive
+  // WAL-Dateien) bis zum Prozessende offen.
+  if (db) {
+    try { db.close(); } catch { /* bereits geschlossen */ }
+  }
+  db = neu;
 
   // Altlast: enemy_templates lag früher pro Kampagne und wurde nie von
   // Code berührt. Das Bestiarium liegt jetzt global in bestiarium.db.
@@ -507,16 +515,18 @@ function setupFts() {
       try { db.prepare(sql).run(); } catch { /* Trigger existiert bereits */ }
     }
 
-    // Bestehende Daten indizieren (nur wenn die FTS-Tabelle leer ist)
-    const count = db.prepare(`SELECT count(*) AS n FROM ${name}`).get().n;
-    if (count === 0) {
-      const sel = db.prepare(`SELECT id, ${colList} FROM ${table}`);
-      const ins = db.prepare(`INSERT INTO ${name}(rowid, ${colList}) VALUES (?, ${cols.map(() => '?').join(', ')})`);
-      const tx = db.transaction((rows) => {
-        for (const row of rows) ins.run(row.id, ...cols.map((c) => row[c] ?? ''));
-      });
-      tx(sel.all());
-    }
+    // Index bei jedem Start aus der Inhaltstabelle neu aufbauen.
+    //
+    // Vorher: nur "wenn die FTS-Tabelle leer ist" — aber count(*) auf
+    // einer FTS5-Tabelle mit content='…' zählt die Zeilen der
+    // Inhaltstabelle, nicht des Index. Einträge, die älter waren als die
+    // Volltextsuche, wurden so nie indiziert: die Suche fand sie nicht,
+    // und das erste UPDATE scheiterte im Trigger mit "database disk image
+    // is malformed" (FTS-'delete' für einen nie indizierten Eintrag).
+    // 'rebuild' repariert auch einen bereits verdorbenen Index.
+    // ponytail: O(Zeilen) je Start; bei Kampagnen mit zehntausenden
+    // Einträgen nur noch bei Bedarf (integrity-check) neu aufbauen.
+    db.prepare(`INSERT INTO ${name}(${name}) VALUES ('rebuild')`).run();
   }
 }
 

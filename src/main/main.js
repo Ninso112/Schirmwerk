@@ -63,6 +63,7 @@ import { WRITE_TOOLS, getToolHumanDescription } from '../shared/tools.js';
 import { prepareChatRequest, runChatLoop, apiOptionen } from './chatOrchestrator.js';
 import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCampaign, createBackup, listBackups, pruneBackups, restoreBackup, createBestiaryBackup, restoreBestiaryBackup, BESTIARY_BACKUP_NAME, sanitizeName } from './filemanager.js';
 import { swallowError } from './logger.js';
+import { registriereAnfrage, beendeAnfrage, brecheAnfrageAb, brecheAlleAnfragenAb } from './laufendeAnfragen.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -184,8 +185,12 @@ function createAppMenu() {
  * der Auswahl.
  */
 async function activateCampaign(name) {
-  closeDatabase();
+  // Kein closeDatabase() vorab: initDatabase schliesst die alte Kampagne
+  // erst, wenn die neue sicher offen ist. Scheitert sie, bleibt die alte.
   initDatabase(name);
+  // Laufende KI-Antworten gehören zur alten Kampagne: ihre Werkzeuge
+  // schrieben sonst in die neue, und die Antwort landete in deren Verlauf.
+  brecheAlleAnfragenAb();
   try {
     await setLastCampaign(name);
   } catch (err) {
@@ -253,7 +258,7 @@ function registerIpcHandlers() {
     }
   });
 
-  async function requestConfirmation(senderWebContents, toolName, toolArgs) {
+  async function requestConfirmation(senderWebContents, toolName, toolArgs, signal) {
     const requestId = `confirm-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const humanDescription = getToolHumanDescription(toolName, toolArgs);
     return new Promise((resolve) => {
@@ -265,6 +270,16 @@ function registerIpcHandlers() {
         }
       }, 120_000);
       pendingConfirms.set(requestId, { resolve, timeoutId });
+      // Abbruch (Knopf, Kampagnenwechsel) beendet auch die Rückfrage.
+      // Vorher wartete die Anfrage bis zu zwei Minuten auf eine Antwort,
+      // und der Dialog blieb offen.
+      signal?.addEventListener('abort', () => {
+        if (!pendingConfirms.has(requestId)) return;
+        pendingConfirms.delete(requestId);
+        clearTimeout(timeoutId);
+        resolve(false);
+        if (!senderWebContents.isDestroyed?.()) senderWebContents.send('tool:confirmCancel', { requestId });
+      }, { once: true });
       senderWebContents.send('tool:confirmRequest', {
         requestId,
         toolName,
@@ -681,20 +696,11 @@ function registerIpcHandlers() {
     return { ok: true };
   });
 
-  // Laufende Anfragen, damit der Renderer sie abbrechen kann.
-  const laufendeAnfragen = new Map();
-
-  ipcMain.handle('chat:abort', (_e, requestId) => {
-    const controller = laufendeAnfragen.get(requestId);
-    if (!controller) return { ok: false };
-    controller.abort();
-    return { ok: true };
-  });
+  ipcMain.handle('chat:abort', (_e, requestId) => ({ ok: brecheAnfrageAb(requestId) }));
 
   ipcMain.handle('chat:sendMessage', async (event, payload) => {
     const prepared = prepareChatRequest(payload);
-    const controller = new AbortController();
-    laufendeAnfragen.set(prepared.requestId, controller);
+    const controller = registriereAnfrage(prepared.requestId);
 
     // Verlauf hier schreiben, nicht im Renderer: so landet er auch dann in
     // der Datenbank, wenn das Fenster während der Antwort geschlossen wird.
@@ -728,7 +734,7 @@ function registerIpcHandlers() {
       }
       throw err;
     } finally {
-      laufendeAnfragen.delete(prepared.requestId);
+      beendeAnfrage(prepared.requestId);
     }
   });
 
