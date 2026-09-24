@@ -25,6 +25,11 @@
   color: var(--color-text-muted);
 }
 
+.player-zeit {
+  font-size: 15px;
+  color: var(--color-text);
+}
+
 .player-campaign {
   font-size: 14px;
   color: rgb(var(--accent-rgb));

@@ -4,6 +4,7 @@
 
 /** Knotentyp → Treffer-Typ der Suche (für den Sprung zum Eintrag). */
 export const NETZ_TYPEN = {
+  character: 'characters',
   npc: 'npcs',
   location: 'locations',
   faction: 'factions',
@@ -12,12 +13,37 @@ export const NETZ_TYPEN = {
 
 const ids = (wert) => (Array.isArray(wert) ? wert : []).filter(Number.isInteger);
 
+// Worauf eine Beziehung eines Spielercharakters zeigen darf.
+export const BEZIEHUNGS_ZIELE = ['character', 'npc', 'faction', 'location'];
+
+/**
+ * Beziehungen eines Spielercharakters (Spalte characters.relationships):
+ * [{typ, id, text}], z.B. {typ: 'npc', id: 2, text: 'schuldet ihr Geld'}.
+ * Unbrauchbare Einträge (auch aus alten Freitext-Listen) fallen weg.
+ */
+export function leseBeziehungen(roh) {
+  let liste = roh;
+  if (typeof liste === 'string') {
+    try { liste = JSON.parse(liste); } catch { liste = []; }
+  }
+  return (Array.isArray(liste) ? liste : [])
+    .filter((b) => b && BEZIEHUNGS_ZIELE.includes(b.typ) && Number.isInteger(b.id))
+    .map((b) => ({ typ: b.typ, id: b.id, text: String(b.text ?? '').trim() }));
+}
+
+/** Name des Ziels einer Beziehung, oder null, wenn es nicht (mehr) existiert. */
+export function beziehungsZielName(b, { characters = [], npcs = [], factions = [], locations = [] }) {
+  const liste = { character: characters, npc: npcs, faction: factions, location: locations }[b.typ] || [];
+  return liste.find((e) => e.id === b.id)?.name ?? null;
+}
+
 /**
  * @param {{npcs?: object[], locations?: object[], factions?: object[], scenes?: object[]}} daten
  * @returns {{knoten: Array<{id: string, typ: string, name: string, eintragId: number}>, kanten: Array<[string, string]>}}
  */
-export function baueNetz({ npcs = [], locations = [], factions = [], scenes = [] } = {}) {
+export function baueNetz({ characters = [], npcs = [], locations = [], factions = [], scenes = [] } = {}) {
   const knoten = [
+    ...characters.map((c) => ({ id: `character:${c.id}`, typ: 'character', name: c.name, eintragId: c.id })),
     ...npcs.map((n) => ({ id: `npc:${n.id}`, typ: 'npc', name: n.name, eintragId: n.id })),
     ...locations.map((l) => ({ id: `location:${l.id}`, typ: 'location', name: l.name, eintragId: l.id })),
     ...factions.map((f) => ({ id: `faction:${f.id}`, typ: 'faction', name: f.name, eintragId: f.id })),
@@ -41,6 +67,9 @@ export function baueNetz({ npcs = [], locations = [], factions = [], scenes = []
   }
   for (const l of locations) for (const id of ids(l.linked_npc_ids)) verbinde(`location:${l.id}`, `npc:${id}`);
   for (const f of factions) for (const id of ids(f.related_npc_ids)) verbinde(`faction:${f.id}`, `npc:${id}`);
+  for (const c of characters) {
+    for (const b of leseBeziehungen(c.relationships)) verbinde(`character:${c.id}`, `${b.typ}:${b.id}`);
+  }
   for (const s of scenes) {
     for (const id of ids(s.linked_npc_ids)) verbinde(`scene:${s.id}`, `npc:${id}`);
     if (Number.isInteger(s.linked_location_id)) verbinde(`scene:${s.id}`, `location:${s.linked_location_id}`);

@@ -9,6 +9,7 @@ import { springeZu } from '../utils/springe.js';
 const BREITE = 1000;
 const HOEHE = 700;
 const TYPEN = [
+  { typ: 'character', i18nKey: 'netzCharacters' },
   { typ: 'npc', i18nKey: 'netzNpcs' },
   { typ: 'location', i18nKey: 'netzLocations' },
   { typ: 'faction', i18nKey: 'netzFactions' },
@@ -17,14 +18,15 @@ const TYPEN = [
 
 const kurz = (text) => (text.length > 20 ? `${text.slice(0, 19)}…` : text);
 
-export default function NetzView({ npcs, locations, factions, scenes }) {
+export default function NetzView({ characters, npcs, locations, factions, scenes }) {
   const t = useT();
-  const [sichtbar, setSichtbar] = useState({ npc: true, location: true, faction: true, scene: true });
+  const [sichtbar, setSichtbar] = useState({ character: true, npc: true, location: true, faction: true, scene: true });
   const [nurVerbundene, setNurVerbundene] = useState(true);
   const [hover, setHover] = useState(null);
 
   const netz = useMemo(() => {
     const { knoten, kanten } = baueNetz({
+      characters: sichtbar.character ? characters : [],
       npcs: sichtbar.npc ? npcs : [],
       locations: sichtbar.location ? locations : [],
       factions: sichtbar.faction ? factions : [],
@@ -33,7 +35,7 @@ export default function NetzView({ npcs, locations, factions, scenes }) {
     const verbunden = new Set(kanten.flat());
     const gezeigt = nurVerbundene ? knoten.filter((k) => verbunden.has(k.id)) : knoten;
     return { knoten: gezeigt, kanten, pos: layoutNetz(gezeigt, kanten, { breite: BREITE, hoehe: HOEHE }) };
-  }, [npcs, locations, factions, scenes, sichtbar, nurVerbundene]);
+  }, [characters, npcs, locations, factions, scenes, sichtbar, nurVerbundene]);
 
   // Beim Überfahren die direkten Nachbarn hervorheben, den Rest abblenden.
   const nachbarn = useMemo(() => {

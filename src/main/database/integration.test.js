@@ -45,6 +45,42 @@ describe('Datenbank-Integration', () => {
     expect(db.getAllRandomTables().find((r) => r.id === id)?.entries).toEqual(['Regen', 'Nebel']);
   });
 
+  it('übernimmt die frühere Einzelkarte samt Nebel und Markern genau einmal', async () => {
+    const { uebernehmeEinzelkarte } = await import('./_core.js');
+    const roh = db.getDb();
+    roh.exec("DELETE FROM maps; UPDATE locations SET map_id = NULL, marker_x = NULL, marker_y = NULL");
+    const ort = Number(db.createLocation({ name: 'Altstadt', marker_x: 0.2, marker_y: 0.3 }));
+    roh.prepare("INSERT OR REPLACE INTO campaign_meta (key, value) VALUES ('mapImagePath', '/karten/alt.png'), ('mapFog', '{\"enabled\":true,\"ops\":[]}')").run();
+
+    const id = uebernehmeEinzelkarte(roh);
+    const [karte] = db.listMaps();
+    expect(karte).toMatchObject({ id, name: 'Karte', image_path: '/karten/alt.png', fog: '{"enabled":true,"ops":[]}' });
+    expect(db.getAllLocations().find((l) => l.id === ort).map_id).toBe(id);
+    expect(db.getMeta('activeMapId')).toBe(String(id));
+
+    // Die alten Schlüssel sind weg: ein zweiter Start legt nichts neu an,
+    // auch nicht, nachdem alle Karten gelöscht wurden.
+    db.deleteMap(id);
+    expect(uebernehmeEinzelkarte(roh)).toBeNull();
+    expect(db.listMaps()).toEqual([]);
+  });
+
+  it('lässt die erste neue Karte verwaiste Marker übernehmen und räumt beim Löschen auf', () => {
+    db.getDb().exec('DELETE FROM maps');
+    const ort = Number(db.createLocation({ name: 'Mühle', marker_x: 0.5, marker_y: 0.5 }));
+    const erste = db.createMap({ name: ' Stadt ', image_path: '/karten/stadt.png' });
+    const zweite = db.createMap({ name: 'Dungeon' });
+    expect(db.listMaps().map((m) => m.name)).toEqual(['Stadt', 'Dungeon']);
+    expect(db.getAllLocations().find((l) => l.id === ort).map_id).toBe(erste);
+    expect(db.getMeta('activeMapId')).toBe(String(erste));
+
+    db.deleteMap(erste);
+    const muehle = db.getAllLocations().find((l) => l.id === ort);
+    expect(muehle).toMatchObject({ marker_x: null, marker_y: null, map_id: null });
+    expect(db.getMeta('activeMapId')).toBe(String(zweite));
+    expect(() => db.updateMap(zweite, { name: '  ' })).toThrow();
+  });
+
   it('schreibt nichts, wenn der Changelog-Eintrag scheitert', () => {
     const vorher = db.getAllQuests().length;
     db.getDb().exec('ALTER TABLE changelog RENAME TO changelog_weg');

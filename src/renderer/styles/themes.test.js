@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const css = readFileSync('src/renderer/styles/themes.css', 'utf8');
 
@@ -58,5 +58,21 @@ describe('Farbschemata', () => {
     for (const m of css.matchAll(/--accent(?:-soft)?-rgb:\s*([^;]+);/g)) {
       expect(m[1].trim()).toMatch(/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/);
     }
+  });
+});
+
+describe('CSS-Variablen', () => {
+  it('verwendet nur Variablen, die irgendwo definiert sind', () => {
+    // Dashboard, Vorbereitung und Suche nutzten Namen aus einem älteren
+    // Schema (--color-border, --color-bg-secondary …): Karten und Dialoge
+    // standen ohne Hintergrund und Rahmen da, ohne dass es auffiel.
+    const dateien = readdirSync('src/renderer/styles').filter((d) => d.endsWith('.css'))
+      .map((d) => readFileSync(`src/renderer/styles/${d}`, 'utf8'));
+    const alles = dateien.join('\n');
+    const definiert = new Set([...alles.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+    // var(--x, ersatz) hat einen Rückfall und ist deshalb erlaubt.
+    const benutzt = new Set([...alles.matchAll(/var\((--[\w-]+)\s*\)/g)].map((m) => m[1]));
+    const fehlend = [...benutzt].filter((v) => !definiert.has(v));
+    expect(fehlend, `undefiniert: ${fehlend.join(', ')}`).toEqual([]);
   });
 });

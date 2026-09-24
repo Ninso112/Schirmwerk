@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { baueNetz, layoutNetz } from './beziehungsnetz.js';
+import { baueNetz, layoutNetz, leseBeziehungen, beziehungsZielName } from './beziehungsnetz.js';
 
 const daten = {
   npcs: [
@@ -46,5 +46,31 @@ describe('Beziehungsnetz', () => {
     const pos = layoutNetz(knoten, [['a', 'b']]);
     const d = (p, q) => Math.hypot(pos.get(p).x - pos.get(q).x, pos.get(p).y - pos.get(q).y);
     expect(d('a', 'b')).toBeLessThan(d('a', 'c'));
+  });
+});
+
+describe('Beziehungen der Spielercharaktere', () => {
+  it('liest nur gültige Einträge, auch aus JSON-Text', () => {
+    const roh = JSON.stringify([{ typ: 'npc', id: 1, text: ' schuldet Geld ' }, { typ: 'item', id: 2 }, 'Freitext', { typ: 'npc', id: '3' }]);
+    expect(leseBeziehungen(roh)).toEqual([{ typ: 'npc', id: 1, text: 'schuldet Geld' }]);
+    expect(leseBeziehungen('kaputt')).toEqual([]);
+  });
+
+  it('verbindet Charaktere mit ihren Zielen im Netz', () => {
+    const { knoten, kanten } = baueNetz({
+      ...daten,
+      characters: [
+        { id: 7, name: 'Alrik', relationships: [{ typ: 'npc', id: 1 }, { typ: 'character', id: 8 }, { typ: 'faction', id: 99 }] },
+        { id: 8, name: 'Bela', relationships: [] },
+      ],
+    });
+    expect(knoten.filter((k) => k.typ === 'character')).toHaveLength(2);
+    const vonAlrik = kanten.filter((k) => k.includes('character:7')).map((k) => k.join(' ')).sort();
+    expect(vonAlrik).toEqual(['character:7 character:8', 'character:7 npc:1']);
+  });
+
+  it('nennt das Ziel beim Namen', () => {
+    expect(beziehungsZielName({ typ: 'npc', id: 1 }, daten)).toBe('Bela');
+    expect(beziehungsZielName({ typ: 'npc', id: 42 }, daten)).toBeNull();
   });
 });

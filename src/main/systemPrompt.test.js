@@ -143,6 +143,14 @@ describe('buildSystemPrompt – Standard-Prompt', () => {
     expect(prompt).toContain('Unbenannte Kampagne');
   });
 
+  it('nennt die Zeit der Spielwelt nur bei eingeschaltetem Kalender', () => {
+    const kalender = { enabled: true, minuten: 2 * 1440 + 14 * 60 + 30, wetter: 'Nieselregen' };
+    expect(buildSystemPrompt({ ...CONTEXT, kalender }))
+      .toContain('### Zeit in der Spielwelt\nTag 3, 14:30 (Nachmittag) · Nieselregen');
+    expect(buildSystemPrompt({ ...CONTEXT, kalender: { ...kalender, enabled: false } }))
+      .not.toContain('Zeit in der Spielwelt');
+  });
+
   it('fällt ohne Regelwerk auf die Kurzfassung zurück', () => {
     const prompt = buildSystemPrompt(CONTEXT);
     expect(prompt).toContain('HTBAH-Regelwerk (Kurzfassung)');

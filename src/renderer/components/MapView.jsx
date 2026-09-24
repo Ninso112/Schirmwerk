@@ -12,6 +12,7 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 export default function MapView({
   mapImage,
+  mapId = null,
   markers,
   selectedMarker,
   onSelectMarker,
@@ -143,12 +144,12 @@ export default function MapView({
     });
     if (!locName?.trim()) return;
     if (ipc?.invoke) {
-      await ipc.invoke('locations:create', { name: locName.trim(), marker_x: x, marker_y: y, type: 'Ort' });
+      await ipc.invoke('locations:create', { name: locName.trim(), marker_x: x, marker_y: y, map_id: mapId, type: 'Ort' });
       onMarkerCreated?.();
       setPlacingMarker(false);
       await reloadData?.();
     }
-  }, [placingMarker, bildPunkt, ipc, onMarkerCreated, reloadData, t]);
+  }, [placingMarker, bildPunkt, ipc, mapId, onMarkerCreated, reloadData, t]);
 
   return (
     <div className="map-canvas-wrap">

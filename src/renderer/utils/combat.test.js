@@ -1,6 +1,6 @@
 // @ts-check
 import { describe, it, expect } from 'vitest';
-import { computeInitiativeBonus, rollInitiative } from './combat.js';
+import { computeInitiativeBonus, rollInitiative, laufeEffekteAb, ohneEffekt } from './combat.js';
 
 describe('computeInitiativeBonus', () => {
   it('liefert 0 fuer unbekannten Teilnehmer', () => {
@@ -78,5 +78,28 @@ describe('rollInitiative', () => {
     const result = rollInitiative({ id: 1, isPlayer: true }, [], []);
     expect(result.base).toBeGreaterThanOrEqual(1);
     expect(result.base).toBeLessThanOrEqual(10);
+  });
+});
+
+describe('laufeEffekteAb', () => {
+  const figur = (extra) => ({ name: 'Alrik', statusEffects: ['Vergiftet:2', 'Blutend:1'], ...extra });
+
+  it('zählt herunter und entfernt Abgelaufenes samt Stapel', () => {
+    const start = [figur({ effektDauer: { Vergiftet: 1, Blutend: 3 } })];
+    const { participants, beendet } = laufeEffekteAb(start);
+    expect(participants[0].statusEffects).toEqual(['Blutend:1']);
+    expect(participants[0].effektDauer).toEqual({ Blutend: 2 });
+    expect(beendet).toEqual([{ name: 'Alrik', effekt: 'Vergiftet' }]);
+  });
+
+  it('lässt unbefristete Effekte und alte Spielstände ohne Dauer stehen', () => {
+    const ohne = figur();
+    const { participants, beendet } = laufeEffekteAb([ohne]);
+    expect(participants[0]).toBe(ohne);
+    expect(beendet).toEqual([]);
+  });
+
+  it('entfernt nur den genannten Effekt', () => {
+    expect(ohneEffekt(['Vergiftet:2', 'Vergiftet X', 'Blutend'], 'Vergiftet')).toEqual(['Vergiftet X', 'Blutend']);
   });
 });

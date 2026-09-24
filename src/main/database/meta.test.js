@@ -15,19 +15,19 @@ const { getMeta, setMeta, META_KEYS } = await import('./meta.js');
 
 describe('campaign_meta', () => {
   it('speichert und liest einen erlaubten Schlüssel', () => {
-    setMeta('mapImagePath', '/home/ninso/karten/ravenna.png');
-    expect(getMeta('mapImagePath')).toBe('/home/ninso/karten/ravenna.png');
+    setMeta('activeMapId', 3);
+    expect(getMeta('activeMapId')).toBe('3');
   });
 
   it('liefert null für einen nie gesetzten Schlüssel', () => {
     mocks.store.clear();
-    expect(getMeta('mapImagePath')).toBeNull();
+    expect(getMeta('activeMapId')).toBeNull();
   });
 
   it('normalisiert null auf einen leeren String statt ihn zu binden', () => {
     // better-sqlite3 wirft bei undefined; null würde die Spalte leeren,
     // ohne dass der Renderer das erwartet.
-    expect(setMeta('mapImagePath', null)).toBe('');
+    expect(setMeta('activeMapId', null)).toBe('');
   });
 
   it('weist unbekannte Schlüssel ab', () => {

@@ -68,6 +68,6 @@ test.describe('Inventar im Charakterbogen', () => {
     const liste = page.locator('#char-katalog-liste option');
     await expect(liste).toHaveCount(1);
     await expect(liste.first()).toHaveAttribute('value', 'Laterne des Hafenmeisters');
-    await expect(page.locator('.char-add-input')).toHaveAttribute('list', 'char-katalog-liste');
+    await expect(page.getByPlaceholder('Gegenstand hinzufügen...')).toHaveAttribute('list', 'char-katalog-liste');
   });
 });

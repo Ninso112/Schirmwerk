@@ -40,3 +40,14 @@ describe('Kompendium', () => {
     expect(kapitel).toEqual([{ titel: 'netzLocations', eintraege: [{ titel: 'Leer', untertitel: '', felder: [] }] }]);
   });
 });
+
+describe('Kompendium – Beziehungen', () => {
+  it('nennt die Beziehungen eines Charakters beim Namen und lässt Gelöschtes weg', () => {
+    const kapitel = baueKompendium({
+      npcs: [{ id: 1, name: 'Bela' }],
+      characters: [{ id: 7, name: 'Alrik', relationships: [{ typ: 'npc', id: 1, text: 'schuldet ihr Geld' }, { typ: 'npc', id: 9, text: 'weg' }] }],
+    }, { t });
+    const alrik = kapitel.find((k) => k.titel === 'tabCharacters').eintraege[0];
+    expect(alrik.felder).toContainEqual(['charRelations', 'Bela — schuldet ihr Geld']);
+  });
+});

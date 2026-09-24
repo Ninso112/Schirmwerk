@@ -268,7 +268,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                           disabled={loading || name === activeName}
                           title={t('campaignLoad')}
                         >
-                          {t('mapLoad')}
+                          {t('campaignLoadShort')}
                         </button>
                         <button
                           type="button"

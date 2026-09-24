@@ -12,13 +12,13 @@
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
 .dashboard-refresh-btn {
   background: none;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   cursor: pointer;
@@ -48,8 +48,8 @@
 }
 
 .dashboard-card {
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
@@ -62,7 +62,7 @@
   font-weight: 600;
   color: var(--color-text-muted);
   padding: 10px 14px 8px;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -128,3 +128,50 @@
   line-height: 1;
   flex-shrink: 0;
 }
+
+/* Spielwelt-Kalender: volle Breite unter den vier Karten */
+.dashboard-kal { grid-column: 1 / -1; }
+
+.dashboard-kal { padding-bottom: 12px; }
+.dashboard-kal-zeit { padding: 12px 14px 4px; font-size: 18px; font-weight: 700; color: var(--color-text); }
+
+.dashboard-kal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px 0;
+}
+
+.dashboard-kal-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.dashboard-kal-btn:hover { border-color: rgba(var(--accent-soft-rgb), 0.5); }
+.dashboard-kal-btn--leise { color: var(--color-text-muted); }
+
+.dashboard-kal-wetter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 0;
+  font-size: 12px;
+}
+
+.dashboard-kal-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.dashboard-kal-aus { justify-content: flex-end; }

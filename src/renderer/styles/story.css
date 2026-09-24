@@ -538,6 +538,7 @@
 .netz-filter { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
 .netz-punkt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.netz-punkt--character, .netz-knoten--character circle { background: #c65b4a; fill: #c65b4a; }
 .netz-punkt--npc, .netz-knoten--npc circle { background: rgb(var(--accent-rgb)); fill: rgb(var(--accent-rgb)); }
 .netz-punkt--location, .netz-knoten--location circle { background: #4a90a4; fill: #4a90a4; }
 .netz-punkt--faction, .netz-knoten--faction circle { background: #9b6bb3; fill: #9b6bb3; }

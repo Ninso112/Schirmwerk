@@ -5,6 +5,8 @@ import { swallow as swallowError } from '../hooks/useSwallowError.js';
 import { verbergeHandout, leseHandout } from '../utils/handout.js';
 import { KI_AUFTRAG_EVENT } from '../utils/kiAuftrag.js';
 import { SPRUNG_EVENT, TYPE_TABS } from '../utils/springe.js';
+import { useKalender } from '../hooks/useKalender.js';
+import { beschreibeZeit } from '../../shared/kalender.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import '../styles/app.css';
@@ -102,6 +104,7 @@ export default function App() {
   // Knopf zum Leeren Sinn.
   const [handoutAktiv, setHandoutAktiv] = useState(false);
   const systemTheme = useSystemTheme();
+  const [kalender] = useKalender();
 
   // Theme beim Start aus den Settings laden
 
@@ -368,6 +371,16 @@ export default function App() {
             <div className="app-header-subtitle">{t('headerSubtitle')}</div>
           </div>
           <div className="app-header-actions">
+            {kalender?.enabled && (
+              <button
+                type="button"
+                className="app-header-button app-header-kalender"
+                onClick={() => setActiveTab('dashboard')}
+                title={t('kalTitle')}
+              >
+                {beschreibeZeit(kalender, t)}
+              </button>
+            )}
             <button
               type="button"
               className="app-header-button app-header-button--combat"

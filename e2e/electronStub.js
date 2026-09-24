@@ -45,13 +45,10 @@ export function installElectronStub() {
     ],
     'locations:getAll': [
       { id: 4, name: 'Ravenna', type: 'Stadt', description: 'Freie Hafenstadt',
-        marker_x: 0.25, marker_y: 0.4,
+        marker_x: 0.25, marker_y: 0.4, map_id: 1,
         // Darf in der Spieleransicht NIE auftauchen:
         secrets: 'GEHEIM-ORT: Unter dem Markt liegt die Krypta.' },
     ],
-    // Gemerkter Kartenpfad: ohne ihn rendert MapTab nur den Leerzustand
-    // und die Marker tauchen gar nicht erst im DOM auf.
-    'meta:get': '/tmp/schirmwerk-testkarte.png',
     'story:getAll': [
       { id: 5, title: 'Der Hafen bei Nacht', act: 1, chapter: 2, status: 'Aktiv', sort_order: 0,
         description: 'Nebel liegt über den Kaimauern.',
@@ -167,8 +164,16 @@ export function installElectronStub() {
   window.__schirmwerkCharUpdates = [];
   // Was zuletzt an die Spieler geschickt wurde.
   window.__schirmwerkHandout = null;
-  // Nebel des Krieges (JSON wie in campaign_meta.mapFog).
-  window.__schirmwerkNebel = '';
+  // Karten der Kampagne. Ohne Karte rendert MapTab nur den Leerzustand
+  // und die Marker tauchen gar nicht erst im DOM auf. Tests können die
+  // Liste vor dem Laden ersetzen (z.B. mit Nebel).
+  window.__schirmwerkKarten = window.__schirmwerkKarten || [
+    { id: 1, name: 'Hafen', image_path: '/tmp/schirmwerk-testkarte.png', fog: '' },
+    { id: 2, name: 'Kanalisation', image_path: '/tmp/schirmwerk-kanal.png', fog: '' },
+  ];
+  window.__schirmwerkAktiveKarte = '1';
+  // Übrige Meta-Schlüssel (z.B. der Spielwelt-Kalender).
+  window.__schirmwerkMeta = {};
   // Per Drag-and-Drop gespeicherte Reihenfolgen: [kanal, ids].
   window.__schirmwerkReihenfolgen = [];
   // Übrige Schreibzugriffe (create/update/delete): [kanal, nutzlast].
@@ -183,6 +188,7 @@ export function installElectronStub() {
       invoke: (kanal, arg) => {
         window.__schirmwerkAbfragen[kanal] = (window.__schirmwerkAbfragen[kanal] || 0) + 1;
         if (kanal === 'bestiary:list') return Promise.resolve(bestiarium(arg));
+        if (kanal === 'maps:getAll') return Promise.resolve(window.__schirmwerkKarten);
         if (kanal === 'bestiary:facets') return Promise.resolve(facetten());
         if (kanal === 'portrait:getMany') {
           const treffer = {};
@@ -227,13 +233,14 @@ export function installElectronStub() {
         }
         if (kanal === 'meta:set') {
           if (arg?.key === 'playerHandout') window.__schirmwerkHandout = arg.value;
-          if (arg?.key === 'mapFog') window.__schirmwerkNebel = arg.value;
+          if (arg?.key === 'activeMapId') window.__schirmwerkAktiveKarte = arg.value;
+          window.__schirmwerkMeta[arg?.key] = arg?.value;
           return Promise.resolve(arg?.value ?? '');
         }
         if (kanal === 'meta:get') {
           if (arg === 'playerHandout') return Promise.resolve(window.__schirmwerkHandout ?? '');
-          if (arg === 'mapFog') return Promise.resolve(window.__schirmwerkNebel);
-          return Promise.resolve(daten['meta:get']);
+          if (arg === 'activeMapId') return Promise.resolve(window.__schirmwerkAktiveKarte);
+          return Promise.resolve(window.__schirmwerkMeta[arg] ?? null);
         }
         return kanal in daten ? Promise.resolve(daten[kanal]) : leer();
       },

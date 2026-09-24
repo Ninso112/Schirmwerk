@@ -33,6 +33,10 @@ import {
   redoChangelogEntry,
   getMeta,
   setMeta,
+  listMaps,
+  createMap,
+  updateMap,
+  deleteMap,
   listChatMessages,
   appendChatMessage,
   clearChatMessages,
@@ -197,7 +201,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'settings:get', 'settings:testConnection', 'settings:getModels',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
-  'factions:getAll', 'items:getAll', 'randomTables:getAll',
+  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll',
   // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
   // Eintrag lud das Spielerfenster jedes Mal komplett neu.
   'context:build',
@@ -382,6 +386,12 @@ function registerIpcHandlers() {
   ipcMain.handle('items:create', (_e, data) => createItem(data));
   ipcMain.handle('items:update', (_e, { id, data }) => updateItem(id, data));
   ipcMain.handle('items:delete', (_e, id) => deleteItem(id));
+
+  // Karten
+  ipcMain.handle('maps:getAll', () => listMaps());
+  ipcMain.handle('maps:create', (_e, data) => createMap(data));
+  ipcMain.handle('maps:update', (_e, { id, data }) => updateMap(id, data));
+  ipcMain.handle('maps:delete', (_e, id) => deleteMap(id));
 
   // Zufallstabellen
   ipcMain.handle('randomTables:getAll', () => getAllRandomTables());

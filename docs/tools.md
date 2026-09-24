@@ -16,7 +16,7 @@ Listet alle Charaktere mit Name, Beruf und Lebenspunkten.
 - **Beispiel-Output:** `Alice (Magierin): LP 10/10\nBob (Krieger): LP 8/10`
 
 ### read_character
-Liest einen Charakter detailliert (Skills, Inventar, Hintergrund).
+Liest einen Charakter detailliert (Skills, Inventar, Hintergrund, Beziehungen).
 - **Args:** `name: string`
 
 ### read_all_npcs

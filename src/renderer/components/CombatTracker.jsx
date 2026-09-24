@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
-import { computeInitiativeBonus } from '../utils/combat.js';
+import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt } from '../utils/combat.js';
 import '../styles/combat.css';
 
 const STATUS_EFFECTS = ['Vergiftet', 'Betäubt', 'Blutend', 'Verlangsamt', 'Geblendet'];
@@ -12,6 +12,8 @@ const STATUS_ICONS = {
   Vergiftet: '†', Betäubt: '∗', Blutend: '•', Verlangsamt: '≡', Geblendet: '◌',
 };
 const BUFF_STANDARD_ICON = '◆';
+// Wählbare Dauer neuer Effekte in Runden; 0 = bis man ihn abschaltet.
+const DAUER_OPTIONEN = [0, 1, 2, 3, 5, 10];
 const STATUS_DESCRIPTIONS = {
   Vergiftet: 'Erleidet zu Beginn jedes Zuges 1W4 Schaden (Stacks erhöhen den Schaden).',
   Betäubt: 'Kann eine Aktion nicht ausführen, wenn nicht bestätigt (SG Würfelwurf).',
@@ -49,6 +51,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const [round, setRound] = useState(1);
   const [combatLog, setCombatLog] = useState([]);
   const [logRoundFilter, setLogRoundFilter] = useState(1);
+  const [neueDauer, setNeueDauer] = useState(0);
 
   // Benutzerdefinierte Buffs: werden im Combat-Log angezeigt.
   const [customBuffs, setCustomBuffs] = useState(() => {
@@ -227,6 +230,12 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     ];
 
     if (neueRunde !== null) {
+      // Befristete Effekte laufen mit dem Rundenwechsel ab.
+      const { participants: naechste, beendet } = laufeEffekteAb(participants);
+      for (const { name, effekt } of beendet) {
+        eintraege.splice(1, 0, { text: t('combatLogEffectEnds', { name, effect: t(enumKey(effekt)) }), round: neueRunde });
+      }
+      if (beendet.length > 0) setParticipants(naechste);
       setRound(neueRunde);
       setLogRoundFilter(neueRunde);
     }
@@ -256,13 +265,24 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const toggleStatus = useCallback((key, effect) => {
     setParticipants(prev => prev.map(p => {
       if (`${p.isPlayer}-${p.id}` !== key) return p;
-      // Stack-Count: jeder Klick erhöht den Counter, bei 3 Klicks zurück auf 0.
-      const current = p.statusEffects.filter(e => e === effect || e.startsWith(`${effect}:`)).length;
-      const without = p.statusEffects.filter(e => e !== effect && !e.startsWith(`${effect}:`));
-      if (current >= 3) return { ...p, statusEffects: without };
-      return { ...p, statusEffects: [...without, `${effect}:${current + 1}`] };
+      // Stapel: jeder Klick erhöht um eins, nach dem dritten ist der Effekt weg.
+      // Vorher zählte hier die Zahl der passenden Einträge — und die ist
+      // immer 1, weil der Stapel IN dem einen Eintrag steht ("Vergiftet:2").
+      // Der Stapel blieb so bei 2 hängen, und abschalten ging gar nicht.
+      const eintrag = p.statusEffects.find(e => e === effect || e.startsWith(`${effect}:`));
+      const current = eintrag ? Number(eintrag.split(':')[1] || 1) : 0;
+      const without = ohneEffekt(p.statusEffects, effect);
+      const { [effect]: bisher, ...andereDauern } = p.effektDauer || {};
+      if (current >= 3) return { ...p, statusEffects: without, effektDauer: andereDauern };
+      // Neue Dauer gilt ab jetzt; ein Nachlegen verkürzt nie.
+      const dauer = neueDauer > 0 ? Math.max(neueDauer, bisher || 0) : bisher;
+      return {
+        ...p,
+        statusEffects: [...without, `${effect}:${current + 1}`],
+        effektDauer: dauer ? { ...andereDauern, [effect]: dauer } : andereDauern,
+      };
     }));
-  }, []);
+  }, [neueDauer]);
 
   const endCombat = useCallback(async () => {
     // LP-Änderungen aus dem Kampf zurück in die Datenbank schreiben
@@ -406,6 +426,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                           const stack = p.statusEffects.find(e => e === effect || e.startsWith(`${effect}:`));
                           const stackNum = stack && stack.includes(':') ? stack.split(':')[1] : (stack ? 1 : 0);
                           const desc = allDescriptions[effect] || '';
+                          const restRunden = stackNum > 0 ? (p.effektDauer?.[effect] ?? 0) : 0;
                           // Pro-Stack-Eskalation: zeigt wie sich der Effekt
                           // mit jedem weiteren Stack verändert
                           const stackSuffix = stackNum > 1
@@ -422,10 +443,11 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
                               type="button"
                               className={`combat-status-btn ${stackNum > 0 ? 'is-active' : ''}`}
                               onClick={() => toggleStatus(key, effect)}
-                              title={title}
+                              title={restRunden ? `${title}\n${t('combatEffectRoundsLeft', { n: restRunden })}` : title}
                             >
                               {allIcons[effect] || BUFF_STANDARD_ICON}
                               {stackNum > 1 && <span className="combat-status-stack">{stackNum}</span>}
+                              {restRunden > 0 && <span className="combat-status-dauer">{restRunden}</span>}
                             </button>
                           );
                         })}
@@ -538,6 +560,14 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
 
             <div className="combat-active-footer">
               <button type="button" className="combat-btn combat-btn--danger" onClick={endCombat}>{t('combatEnd')}</button>
+              <label className="combat-dauer-wahl" title={t('combatEffectDurationTitle')}>
+                {t('combatEffectDuration')}
+                <select className="combat-input" value={neueDauer} onChange={(e) => setNeueDauer(Number(e.target.value))}>
+                  {DAUER_OPTIONEN.map((n) => (
+                    <option key={n} value={n}>{n === 0 ? t('combatEffectUnlimited') : t('combatEffectRounds', { n })}</option>
+                  ))}
+                </select>
+              </label>
               <button type="button" className="combat-btn combat-btn--primary" onClick={nextTurn}>
                 {t('combatNext')}
               </button>

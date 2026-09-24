@@ -15,7 +15,9 @@ vi.mock('./database/index.js', () => ({
   // findCharacterByName greift direkt auf die DB zu, nicht über
   // getAllCharacters — die Attrappe muss diese eine Abfrage bedienen.
   getDb: () => ({
-    prepare: () => ({
+    prepare: (sql) => ({
+      // Namenslisten für die Beziehungen in read_character.
+      all: () => (sql.includes('FROM npcs') ? [{ id: 2, name: 'Bela Krämer' }] : []),
       get: (name) => {
         const figur = mocks.figuren.find(
           (f) => String(f.name).toLowerCase() === String(name).toLowerCase(),
@@ -290,5 +292,13 @@ describe('Zufallstabellen', () => {
     expect(executeTool('create_random_table', { name: 'X', entries: ['', '  '] })).toMatch(/INVALID_ARGS/);
     executeTool('create_random_table', { name: ' Gerüchte ', entries: ['A', '', ' B '] });
     expect(mocks.angelegteTabellen).toEqual([{ name: 'Gerüchte', entries: ['A', 'B'] }]);
+  });
+});
+
+describe('read_character', () => {
+  it('nennt die Beziehungen mit Namen und übergeht gelöschte Ziele', () => {
+    mocks.figuren = [{ id: 1, name: 'Alrik', skills: '{}', inventory: [],
+      relationships: JSON.stringify([{ typ: 'npc', id: 2, text: 'schuldet ihr Geld' }, { typ: 'npc', id: 99, text: 'weg' }]) }];
+    expect(executeTool('read_character', { name: 'Alrik' })).toContain('Beziehungen: Bela Krämer (schuldet ihr Geld)');
   });
 });

@@ -43,6 +43,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
   const [view, setView] = useState('tree');
   const [quests, setQuests] = useState([]);
   const [factions, setFactions] = useState([]);
+  const [characters, setCharacters] = useState([]);
 
   const szene = useEintragBearbeiten({
     domaene: 'story', liste: scenes, setListe: setScenes, aktiv: activeSubTab === 'szenen',
@@ -73,13 +74,14 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
   const loadData = useCallback(async () => {
     if (!ipc?.invoke) return;
     try {
-      const [s, ph, n, l, q, f] = await Promise.all([
+      const [s, ph, n, l, q, f, c] = await Promise.all([
         ipc.invoke('story:getAll').catch(() => []),
         ipc.invoke('plotHooks:getAll').catch(() => []),
         ipc.invoke('npcs:getAll').catch(() => []),
         ipc.invoke('locations:getAll').catch(() => []),
         ipc.invoke('quests:getAll').catch(() => []),
         ipc.invoke('factions:getAll').catch(() => []),
+        ipc.invoke('characters:getAll').catch(() => []),
       ]);
       setScenes(s || []);
       setPlotHooks(ph || []);
@@ -87,6 +89,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
       setLocations(l || []);
       setQuests(q || []);
       setFactions(f || []);
+      setCharacters(c || []);
     } catch (e) {
       console.error('StoryTab load error:', e);
     }
@@ -238,7 +241,7 @@ export default function StoryTab({ sprungziel = null, onSprungzielErledigt } = {
         />
       )}
       {activeSubTab === 'netz' && (
-        <NetzView npcs={npcs} locations={locations} factions={factions} scenes={scenes} />
+        <NetzView characters={characters} npcs={npcs} locations={locations} factions={factions} scenes={scenes} />
       )}
     </section>
   );

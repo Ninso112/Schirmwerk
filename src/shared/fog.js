@@ -8,7 +8,6 @@
 // ponytail: jeder Pinseltupfer ist ein Eintrag; bei zehntausenden wäre
 // eine gerasterte Maske kleiner.
 
-export const FOG_META_KEY = 'mapFog';
 export const MAX_FOG_OPS = 20000;
 
 // Ein Kreis, der jede Karte ganz abdeckt ("alles aufdecken").

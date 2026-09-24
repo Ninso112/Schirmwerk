@@ -12,6 +12,7 @@ export const PROMPT_VARIABLES = Object.freeze([
   { name: '{{current_scene}}', description: 'Aktive Szene inkl. SL-Notizen' },
   { name: '{{location}}', description: 'Aktueller Ort mit Atmosphaere' },
   { name: '{{last_session}}', description: 'Letzte Sitzung mit Cliffhanger' },
+  { name: '{{world_time}}', description: 'Tag, Uhrzeit und Wetter der Spielwelt (wenn der Kalender an ist)' },
   { name: '{{rules}}', description: 'HTBAH-Regelwerk aus Regelwerk.pdf' },
 ]);
 

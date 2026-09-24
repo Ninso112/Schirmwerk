@@ -2,35 +2,41 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
+import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import MapView from './MapView.jsx';
-import { FOG_META_KEY, leseNebel, schreibeNebel } from '../../shared/fog.js';
+import { leseNebel, schreibeNebel } from '../../shared/fog.js';
 import LocationsView from './LocationsView.jsx';
 import '../styles/map.css';
 
 export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
   const [activeSubTab, setActiveSubTab] = useState('map');
-  const [mapImage, setMapImage] = useState(null);
-  const [markers, setMarkers] = useState([]);
   const [selectedMarker, setSelectedMarker] = useState(null);
-  const [nebel, setNebel] = useState({ enabled: false, ops: [] });
 
   const [locations, setLocations] = useState([]);
   const [npcs, setNpcs] = useState([]);
+  // Alle Karten der Kampagne; angezeigt wird `kartenId`, die Spieler
+  // sehen `spielerKarteId` — so lässt sich der Dungeon vorbereiten,
+  // während am Tisch noch die Stadtkarte steht.
+  const [karten, setKarten] = useState([]);
+  const [kartenId, setKartenId] = useState(null);
+  const [spielerKarteId, setSpielerKarteId] = useState(null);
 
   const ipc = window?.electron?.ipc;
 
   const loadData = useCallback(async () => {
     if (!ipc?.invoke) return;
     try {
-      const [l, n] = await Promise.all([
+      const [l, n, k, aktiv] = await Promise.all([
         ipc.invoke('locations:getAll').catch(() => []),
         ipc.invoke('npcs:getAll').catch(() => []),
+        ipc.invoke('maps:getAll').catch(() => []),
+        ipc.invoke('meta:get', 'activeMapId').catch(() => null),
       ]);
       setLocations(l || []);
       setNpcs(n || []);
-      const withMarkers = (l || []).filter(loc => loc.marker_x != null && loc.marker_y != null);
-      setMarkers(withMarkers);
+      setKarten(Array.isArray(k) ? k : []);
+      setSpielerKarteId(Number(aktiv) || null);
     } catch { /* Laden fehlgeschlagen: bestehenden State beibehalten */ }
   }, [ipc]);
 
@@ -38,19 +44,78 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Gemerktes Kartenbild und Nebel zurückholen (siehe handleUploadMap).
-  useEffect(() => {
-    if (!ipc?.invoke) return;
-    ipc.invoke('meta:get', 'mapImagePath')
-      .then((pfad) => { if (typeof pfad === 'string' && pfad) setMapImage(`file://${pfad}`); })
-      .catch(() => {});
-    ipc.invoke('meta:get', FOG_META_KEY).then((roh) => setNebel(leseNebel(roh))).catch(() => {});
+  // Gewählte Karte, sonst die der Spieler, sonst die erste.
+  const karte = karten.find((k) => k.id === kartenId)
+    ?? karten.find((k) => k.id === spielerKarteId)
+    ?? karten[0]
+    ?? null;
+  const nebel = leseNebel(karte?.fog);
+  const markers = karte
+    ? locations.filter((loc) => loc.map_id === karte.id && loc.marker_x != null && loc.marker_y != null)
+    : [];
+
+  const aendereKarte = useCallback(async (id, data) => {
+    setKarten((liste) => liste.map((k) => (k.id === id ? { ...k, ...data } : k)));
+    await ipc?.invoke('maps:update', { id, data }).catch(() => {});
   }, [ipc]);
 
   const speichereNebel = useCallback((naechster) => {
-    setNebel(naechster);
-    ipc?.invoke('meta:set', { key: FOG_META_KEY, value: schreibeNebel(naechster) }).catch(() => {});
-  }, [ipc]);
+    if (karte) void aendereKarte(karte.id, { fog: schreibeNebel(naechster) });
+  }, [karte, aendereKarte]);
+
+  const waehleBild = useCallback(async () => {
+    try {
+      return await ipc.invoke('dialog:openFile', {
+        title: t('titleLoadMap'),
+        filters: [{ name: t('fileFilterImages'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+      });
+    } catch { return null; /* Dialog abgebrochen */ }
+  }, [ipc, t]);
+
+  const handleNeueKarte = async () => {
+    if (!ipc?.invoke) return;
+    const pfad = await waehleBild();
+    if (!pfad) return;
+    const vorschlag = String(pfad).split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
+    const name = await promptDialog({ title: t('mapNew'), label: t('mapNameLabel'), defaultValue: vorschlag, confirmLabel: t('create') });
+    if (!name?.trim()) return;
+    const id = await ipc.invoke('maps:create', { name: name.trim(), image_path: pfad });
+    setKartenId(id);
+    await loadData();
+  };
+
+  const handleBildErsetzen = async () => {
+    if (!karte) return;
+    const pfad = await waehleBild();
+    // Aufgedecktes gehört zum alten Bild; auf dem neuen passt es nicht.
+    if (pfad) await aendereKarte(karte.id, { image_path: pfad, fog: schreibeNebel({ ...nebel, ops: [] }) });
+  };
+
+  const handleUmbenennen = async () => {
+    if (!karte) return;
+    const name = await promptDialog({ title: t('mapRename'), label: t('mapNameLabel'), defaultValue: karte.name, confirmLabel: t('save') });
+    if (name?.trim()) await aendereKarte(karte.id, { name: name.trim() });
+  };
+
+  const handleKarteLoeschen = async () => {
+    if (!karte) return;
+    const ok = await confirmDialog({
+      title: t('mapDelete'),
+      message: t('mapDeleteMsg', { name: karte.name, n: markers.length }),
+      confirmLabel: t('delete'),
+      danger: true,
+    });
+    if (!ok) return;
+    await ipc.invoke('maps:delete', karte.id).catch(() => {});
+    setKartenId(null);
+    await loadData();
+  };
+
+  const handleSpielernZeigen = async () => {
+    if (!karte) return;
+    setSpielerKarteId(karte.id);
+    await ipc?.invoke('meta:set', { key: 'activeMapId', value: String(karte.id) }).catch(() => {});
+  };
 
   useEffect(() => {
     const handler = () => loadData();
@@ -64,25 +129,6 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
     domaene: 'locations', liste: locations, setListe: setLocations, aktiv: false, nachSpeichern: loadData,
     loeschDialog: { title: t('dialogDeleteLocation'), message: t('dialogDeleteLocationMsg'), confirmLabel: t('delete') },
   });
-
-  const handleUploadMap = async () => {
-    if (!ipc?.invoke) return;
-    try {
-      const filePath = await ipc.invoke('dialog:openFile', {
-        title: t('titleLoadMap'),
-        filters: [{ name: t('fileFilterImages'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
-      });
-      if (filePath) {
-        setMapImage(`file://${filePath}`);
-        // In der Kampagnen-DB merken. Ohne das lag die Karte nur im
-        // Component-State: ein Tab-Wechsel baut MapTab ab, danach war
-        // das Bild weg und musste neu ausgewählt werden.
-        await ipc.invoke('meta:set', { key: 'mapImagePath', value: filePath }).catch(() => {});
-        // Aufgedecktes gehört zur alten Karte; auf der neuen passt es nicht.
-        speichereNebel({ ...nebel, ops: [] });
-      }
-    } catch { /* Dialog abgebrochen oder Datei unlesbar: Karte unverändert lassen */ }
-  };
 
   useSprungziel(sprungziel, 'locations', locations, (o) => {
     setActiveSubTab('locations');
@@ -110,11 +156,41 @@ export default function MapTab({ sprungziel = null, onSprungzielErledigt } = {})
 
       {activeSubTab === 'map' ? (
         <div className="map-view">
-          <div className="map-toolbar">
-            <button type="button" className="map-tool-btn" onClick={handleUploadMap}>{t('mapLoad')}</button>
+          <div className="map-toolbar map-karten-leiste">
+            {karten.length > 0 && (
+              <select
+                className="map-karten-wahl"
+                value={karte?.id ?? ''}
+                onChange={(e) => { setKartenId(Number(e.target.value)); setSelectedMarker(null); }}
+                aria-label={t('mapChoose')}
+              >
+                {karten.map((k) => (
+                  <option key={k.id} value={k.id}>{k.name}{k.id === spielerKarteId ? ` · ${t('mapPlayersSee')}` : ''}</option>
+                ))}
+              </select>
+            )}
+            <button type="button" className="map-tool-btn" onClick={handleNeueKarte}>{karten.length ? t('mapNew') : t('mapLoad')}</button>
+            {karte && (
+              <>
+                <button
+                  type="button"
+                  className={`map-tool-btn ${karte.id === spielerKarteId ? 'is-active' : ''}`}
+                  onClick={handleSpielernZeigen}
+                  disabled={karte.id === spielerKarteId}
+                  title={t('mapShowPlayersTitle')}
+                >
+                  {karte.id === spielerKarteId ? t('mapPlayersSee') : t('mapShowPlayers')}
+                </button>
+                <button type="button" className="map-tool-btn" onClick={handleBildErsetzen}>{t('mapReplaceImage')}</button>
+                <button type="button" className="map-tool-btn" onClick={handleUmbenennen}>{t('mapRename')}</button>
+                <button type="button" className="map-tool-btn" onClick={handleKarteLoeschen}>{t('delete')}</button>
+              </>
+            )}
           </div>
           <MapView
-            mapImage={mapImage}
+            key={karte?.id ?? 'leer'}
+            mapImage={karte?.image_path ? `file://${karte.image_path}` : null}
+            mapId={karte?.id ?? null}
             markers={markers}
             selectedMarker={selectedMarker}
             onSelectMarker={setSelectedMarker}

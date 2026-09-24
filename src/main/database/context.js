@@ -1,5 +1,7 @@
 import { getDb, parseJsonFields, getActiveCampaign } from './_core.js';
 import { SCENE_STATUS } from '../../shared/constants.js';
+import { KALENDER_META_KEY, leseKalender } from '../../shared/kalender.js';
+import { getMeta } from './meta.js';
 
 export function buildContext() {
   const database = getDb();
@@ -34,6 +36,7 @@ export function buildContext() {
     currentScene,
     location,
     lastSession,
+    kalender: leseKalender(getMeta(KALENDER_META_KEY)),
     activeCampaign: getActiveCampaign(),
   };
 }

@@ -5,6 +5,15 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Mehrere Karten je Kampagne**, jede mit eigenen Markern und eigenem
+  Nebel; welche die Spieler sehen, wird getrennt freigegeben. Die bisherige
+  Einzelkarte wird beim ersten Start samt Nebel und Markern übernommen.
+- **Beziehungen der Spielercharaktere** am Charakterbogen (zu NSCs,
+  anderen Charakteren, Fraktionen, Orten) — im Beziehungsnetz, im
+  Kompendium und für die KI (`read_character`).
+- **Spielwelt-Kalender** (opt-in je Kampagne): Tag, Uhrzeit, Wetter; in
+  Kopfzeile, Spieleransicht und KI-Kontext (Platzhalter `{{world_time}}`).
+- **Befristete Statuseffekte** im Kampf, die beim Rundenwechsel ablaufen.
 - **Zufallstabellen** im Würfel-Tab (Beute, Wetter, Gerüchte …), je
   Kampagne gespeichert, mit Undo. KI-Werkzeuge `read_random_tables`,
   `roll_random_table` und `create_random_table`.
@@ -30,6 +39,12 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - **Helle Farbschemata: blasser, kaum lesbarer Text** in Würfel-Tab,
   Chat, Einstellungen, Story, Log, Karte und Kampf — 23 Stellen hatten
   fest eingebautes Beinahe-Weiss statt der Textfarbe des Schemas.
+- **Statuseffekte liessen sich nicht mehr abschalten**: der Stapel blieb
+  bei 2 hängen, weil die Einträge statt der Stapelzahl gezählt wurden.
+- **Dashboard, Vorbereitung und Suche ohne Hintergrund und Rahmen**: sie
+  nutzten CSS-Variablen, die es nicht gab. Ein Test prüft das jetzt.
+- **Im Kampagnendialog stand „Karte laden“ statt „Laden“.**
+- **Kampf-Symbole kaum sichtbar** (keine Textfarbe gesetzt).
 - **Die kleinen Knöpfe im Würfel-Log waren so gross wie die Würfel**: die
   Klasse `dice-button--small` war in Gebrauch, aber nie definiert.
 - Letzte fest eingebaute Texte im API-Reiter übersetzbar gemacht.

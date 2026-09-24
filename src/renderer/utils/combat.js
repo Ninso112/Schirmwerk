@@ -47,3 +47,36 @@ export function rollInitiative(participant, characters, npcs, rollD10Fn) {
   const bonus = computeInitiativeBonus(participant, characters, npcs);
   return { base, bonus, total: base + bonus };
 }
+
+/** Entfernt einen Effekt samt Stapel ("Vergiftet" oder "Vergiftet:2"). */
+export function ohneEffekt(statusEffects, effekt) {
+  return (statusEffects || []).filter((e) => e !== effekt && !e.startsWith(`${effekt}:`));
+}
+
+/**
+ * Rundenwechsel: zählt die Restdauer aller befristeten Effekte herunter
+ * und entfernt die abgelaufenen. Ein Effekt mit Dauer 2 hält also den
+ * Rest der laufenden und die ganze nächste Runde. Effekte ohne Eintrag in
+ * `effektDauer` gelten unbefristet.
+ *
+ * @returns {{participants: object[], beendet: Array<{name: string, effekt: string}>}}
+ */
+export function laufeEffekteAb(participants) {
+  const beendet = [];
+  const naechste = participants.map((p) => {
+    const dauer = p.effektDauer || {};
+    if (Object.keys(dauer).length === 0) return p;
+    const rest = {};
+    let effekte = p.statusEffects;
+    for (const [effekt, runden] of Object.entries(dauer)) {
+      if (runden > 1) {
+        rest[effekt] = runden - 1;
+      } else {
+        effekte = ohneEffekt(effekte, effekt);
+        beendet.push({ name: p.name, effekt });
+      }
+    }
+    return { ...p, statusEffects: effekte, effektDauer: rest };
+  });
+  return { participants: naechste, beendet };
+}

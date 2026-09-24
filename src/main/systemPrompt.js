@@ -5,6 +5,8 @@ import { app } from 'electron';
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
 import { MAX_TOOL_ITERATIONS } from '../shared/constants.js';
+import { beschreibeZeit } from '../shared/kalender.js';
+import { t } from '../shared/uiStrings.js';
 
 // Pfad zum PDF-Regelwerk (liegt im Projektstamm, relativ zu app.getAppPath()).
 const PDF_PATH = path.join(app.getAppPath(), 'Regelwerk.pdf');
@@ -146,6 +148,13 @@ function formatLastSession(session) {
   return lines.join('\n');
 }
 
+/** Zeit der Spielwelt, nur wenn der Kalender eingeschaltet ist. */
+function formatWorldTime(kalender) {
+  if (!kalender?.enabled) return '';
+  // Der Prompt ist deutsch, unabhängig von der Sprache der Oberfläche.
+  return sanitizeUserContent(beschreibeZeit(kalender, (key, params) => t(key, params, 'de')));
+}
+
 // Kurzfassung, falls Regelwerk.pdf fehlt oder nicht gelesen werden konnte.
 const RULES_FALLBACK = `Das HTBAH-System ("How to be a Hero") verwendet einen W100-Würfel für Proben:
 - **Erfolg**: Wurf ≤ Skill-Wert
@@ -164,6 +173,7 @@ function buildSections(context = {}) {
     scene: formatScene(context.currentScene),
     location: formatLocation(context.location),
     lastSession: formatLastSession(context.lastSession),
+    worldTime: formatWorldTime(context.kalender),
     rules: rulesCache || '',
   };
 }
@@ -200,7 +210,7 @@ Regeln für den Werkzeug-Einsatz:
 
 // ---- Platzhalter im benutzerdefinierten Prompt ---------------------------
 
-const TEMPLATE_PATTERN = /\{\{\s*(campaign|characters|npcs|current_scene|location|last_session|rules)\s*\}\}/g;
+const TEMPLATE_PATTERN = /\{\{\s*(campaign|characters|npcs|current_scene|location|last_session|world_time|rules)\s*\}\}/g;
 
 function applyTemplate(template, sections) {
   const werte = {
@@ -210,6 +220,7 @@ function applyTemplate(template, sections) {
     current_scene: sections.scene,
     location: sections.location,
     last_session: sections.lastSession,
+    world_time: sections.worldTime || 'Kein Spielwelt-Kalender geführt.',
     rules: sections.rules || RULES_FALLBACK,
   };
   // Ersetzungsfunktion statt String: sonst würden $-Sequenzen im
@@ -253,7 +264,7 @@ ${sections.scene}
 
 ### Aktueller Ort
 ${sections.location}
-
+${sections.worldTime ? `\n### Zeit in der Spielwelt\n${sections.worldTime}\n` : ''}
 ### Wichtige NPCs
 ${sections.npcs}
 

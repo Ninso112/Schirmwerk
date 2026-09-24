@@ -106,8 +106,8 @@ CREATE TABLE IF NOT EXISTS locations (
   description TEXT DEFAULT '',
   atmosphere TEXT DEFAULT '',
   type TEXT DEFAULT 'Ort',
-  -- Ungenutzt. Der Pfad zum Kartenbild liegt in campaign_meta unter
-  -- 'mapImagePath' — er gilt für die Kampagne, nicht je Ort.
+  -- Ungenutzt. Die Kartenbilder liegen in der Tabelle maps; ein Ort
+  -- verweist über map_id (per Migration ergänzt) auf seine Karte.
   map_image_path TEXT DEFAULT '',
   marker_x REAL,
   marker_y REAL,
@@ -207,6 +207,17 @@ CREATE TABLE IF NOT EXISTS items (
   notes TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Karten der Kampagne (Stadt, Dungeon, Weltkarte …). fog ist der Nebel
+-- des Krieges als JSON (siehe shared/fog.js). Ohne Changelog: jeder
+-- Pinselstrich wäre sonst ein Undo-Schritt.
+CREATE TABLE IF NOT EXISTS maps (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  image_path TEXT DEFAULT '',
+  fog TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
 );
 
 -- Zufallstabellen (Beute, Wetter, Gerüchte …). entries ist eine
@@ -379,10 +390,13 @@ export function initDatabase(campaignName = 'default') {
     // 0 und behalten damit ihre bisherige Sortierung untereinander.
     ...SORTIERBAR.filter((t) => t !== 'story_scenes')
       .map((t) => `ALTER TABLE ${t} ADD COLUMN sort_order INTEGER DEFAULT 0`),
+    // Auf welcher Karte der Marker eines Ortes sitzt.
+    'ALTER TABLE locations ADD COLUMN map_id INTEGER',
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
   }
+  uebernehmeEinzelkarte(db);
 
   // Läuft NACH setupFts(): die Trigger sind in einer bestehenden Datei
   // ohnehin schon da, DROP COLUMN muss also mit ihnen zurechtkommen.
@@ -391,6 +405,32 @@ export function initDatabase(campaignName = 'default') {
 
   activeCampaign = safeName;
   return db;
+}
+
+/**
+ * Früher hatte eine Kampagne genau eine Karte: Bildpfad und Nebel lagen in
+ * campaign_meta ('mapImagePath', 'mapFog'). Einmalig in die Tabelle maps
+ * übernehmen, samt der vorhandenen Marker. Die alten Schlüssel werden
+ * danach gelöscht — sonst entstünde die Karte neu, sobald jemand alle
+ * Karten gelöscht hat.
+ */
+export function uebernehmeEinzelkarte(datenbank) {
+  const alt = (key) => datenbank.prepare('SELECT value FROM campaign_meta WHERE key = ?').get(key)?.value || '';
+  const pfad = alt('mapImagePath');
+  if (!pfad) return null;
+  return datenbank.transaction(() => {
+    const vorhanden = datenbank.prepare('SELECT COUNT(*) AS n FROM maps').get().n;
+    let id = null;
+    if (vorhanden === 0) {
+      id = Number(datenbank.prepare('INSERT INTO maps (name, image_path, fog) VALUES (?, ?, ?)')
+        .run('Karte', pfad, alt('mapFog')).lastInsertRowid);
+      datenbank.prepare('UPDATE locations SET map_id = ? WHERE map_id IS NULL AND marker_x IS NOT NULL').run(id);
+      datenbank.prepare(`INSERT INTO campaign_meta (key, value) VALUES ('activeMapId', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(String(id));
+    }
+    datenbank.prepare("DELETE FROM campaign_meta WHERE key IN ('mapImagePath', 'mapFog')").run();
+    return id;
+  })();
 }
 
 /**

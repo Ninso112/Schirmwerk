@@ -16,6 +16,7 @@ import {
 } from './database/index.js';
 import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
+import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
@@ -38,6 +39,22 @@ function findeNachName(tabelle, spalte, name, jsonFelder = []) {
 const findCharacterByName = (name) => findeNachName('characters', 'name', name, ['skills', 'inventory', 'relationships']);
 const findNpcByName = (name) => findeNachName('npcs', 'name', name, ['skills', 'attacks']);
 
+/** Beziehungen eines Charakters als Text, mit den Namen der Gegenüber. */
+function beziehungenText(roh) {
+  const liste = leseBeziehungen(roh);
+  if (liste.length === 0) return '';
+  const namen = (tabelle) => getDb().prepare(`SELECT id, name FROM ${tabelle}`).all();
+  const ziele = {
+    characters: namen('characters'), npcs: namen('npcs'),
+    factions: namen('factions'), locations: namen('locations'),
+  };
+  return liste
+    .map((b) => ({ name: beziehungsZielName(b, ziele), text: b.text }))
+    .filter((b) => b.name)
+    .map((b) => (b.text ? `${b.name} (${b.text})` : b.name))
+    .join('; ');
+}
+
 // Haupt-Dispatcher
 export function executeTool(toolName, toolArgs = {}) {
   try {
@@ -55,7 +72,9 @@ export function executeTool(toolName, toolArgs = {}) {
         const skills = Object.entries(char.skills || {})
           .flatMap(([cat, s]) => Object.entries(s || {}).map(([n, v]) => `  ${cat}/${n}: ${v}`))
           .join('\n');
-        return `**${char.name}** (${char.profession || 'unbekannt'})\nLP: ${char.hp_current}/${char.hp_max}\nAlter: ${char.age || '?'}\nSkills:\n${skills || '  keine'}\nInventar: ${(char.inventory || []).join(', ') || 'leer'}\nHintergrund: ${char.background || 'unbekannt'}`;
+        const beziehungen = beziehungenText(char.relationships);
+        return `**${char.name}** (${char.profession || 'unbekannt'})\nLP: ${char.hp_current}/${char.hp_max}\nAlter: ${char.age || '?'}\nSkills:\n${skills || '  keine'}\nInventar: ${(char.inventory || []).join(', ') || 'leer'}\nHintergrund: ${char.background || 'unbekannt'}`
+          + (beziehungen ? `\nBeziehungen: ${beziehungen}` : '');
       }
 
       case 'read_all_npcs': {

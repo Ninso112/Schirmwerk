@@ -7,6 +7,7 @@
 // Szenen, Plot-Hooks, Notizen und Zufallstabellen.
 
 import { SCENE_STATUS } from './constants.js';
+import { leseBeziehungen, beziehungsZielName } from './beziehungsnetz.js';
 
 const text = (wert) => (wert == null ? '' : String(wert).trim());
 const liste = (wert) => (Array.isArray(wert) ? wert.map(text).filter(Boolean) : []);
@@ -69,6 +70,11 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
       [t('kompBackground'), c.background],
       [t('kompSkills'), skillsText(c.skills)],
       [t('kompInventory'), liste(c.inventory).join(', ')],
+      [t('charRelations'), leseBeziehungen(c.relationships)
+        .map((b) => ({ name: beziehungsZielName(b, d), text: b.text }))
+        .filter((b) => b.name) // Ziel gelöscht: ein Satz ohne Gegenüber hilft niemandem
+        .map((b) => (b.text ? `${b.name} — ${b.text}` : b.name))
+        .join('\n')],
       [t('kompNotes'), c.notes, true],
     ]),
   })));

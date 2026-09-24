@@ -10,13 +10,14 @@ import { getDb } from './_core.js';
 // und eine offene Ablage lädt dazu ein, sie als Zweit-Datenbank zu
 // missbrauchen.
 export const META_KEYS = new Set([
-  'mapImagePath',
   // Was die Spielleitung der Gruppe gerade gezielt zeigt (JSON).
   // Bewusst in der Kampagnen-DB: das Spieler-Fenster ist ein eigener
   // Renderer-Prozess und liest dieselbe Datenbank.
   'playerHandout',
-  // Nebel des Krieges über der Karte (JSON, siehe shared/fog.js).
-  'mapFog',
+  // Karte, die das Spielerfenster zeigt (id aus der Tabelle maps).
+  'activeMapId',
+  // Spielwelt-Kalender (JSON, siehe shared/kalender.js), opt-in.
+  'worldCalendar',
 ]);
 
 export function getMeta(key) {

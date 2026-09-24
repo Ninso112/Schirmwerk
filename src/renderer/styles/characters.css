@@ -499,7 +499,8 @@
 
 /* ---- Inventory Row ---- */
 
-.char-inventory-row {
+.char-inventory-row,
+.char-relation-row {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -511,6 +512,8 @@
   color: var(--color-text);
   margin-bottom: var(--space-xs);
 }
+
+.char-relation-row > span { flex: 1; min-width: 0; }
 
 .char-inventory-row span {
   flex: 1;
@@ -571,3 +574,6 @@
 @media (max-width: 700px) {
   .char-sheet-basics { flex-direction: column; }
 }
+
+.char-relation-text { color: var(--color-text-muted); }
+.char-relation-missing { color: var(--color-text-muted); font-style: italic; }

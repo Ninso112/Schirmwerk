@@ -2,7 +2,7 @@
 
 .search-modal {
   background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   width: min(640px, 92vw);
   max-height: 80vh;
@@ -17,7 +17,7 @@
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-md);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .search-modal-input {
@@ -67,8 +67,8 @@
 
 .search-modal-result:hover,
 .search-modal-result.is-active {
-  background: var(--color-bg-hover);
-  border-color: var(--color-border);
+  background: var(--color-hover);
+  border-color: var(--color-border-subtle);
 }
 
 .search-modal-result-body {
@@ -104,8 +104,8 @@
   display: flex;
   gap: var(--space-md);
   padding: 8px var(--space-md);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-subtle);
   font-size: 11px;
   opacity: 0.6;
-  background: var(--color-bg-base);
+  background: var(--color-bg);
 }

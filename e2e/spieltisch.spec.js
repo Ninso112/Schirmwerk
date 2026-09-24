@@ -45,14 +45,28 @@ test.describe('Hauptfenster', () => {
     await expect(nachricht).toContainText('link_npc_to_location');
   });
 
-  test('schaltet den Nebel für die Karte ein und speichert ihn', async ({ page }) => {
+  test('schaltet den Nebel für die Karte ein und speichert ihn an ihr', async ({ page }) => {
     await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
     await page.locator('.map-tool-btn', { hasText: 'Nebel: aus' }).click();
     await expect(page.locator('.map-tool-btn', { hasText: 'Nebel: an' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Aufdecken', exact: true })).toBeVisible();
 
-    const gespeichert = JSON.parse(await page.evaluate(() => window.__schirmwerkNebel));
-    expect(gespeichert).toEqual({ enabled: true, ops: [] });
+    const updates = await page.evaluate(() => window.__schirmwerkSchreibvorgaenge
+      .filter(([k]) => k === 'maps:update').map(([, arg]) => arg));
+    expect(updates.at(-1).id).toBe(1);
+    expect(JSON.parse(updates.at(-1).data.fog)).toEqual({ enabled: true, ops: [] });
+  });
+
+  test('wechselt die Karte und gibt sie den Spielern frei', async ({ page }) => {
+    await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
+    // Ravenna liegt auf dem Hafen, nicht in der Kanalisation.
+    await expect(page.locator('.map-marker')).toHaveCount(1);
+    await page.locator('.map-karten-wahl').selectOption({ label: 'Kanalisation' });
+    await expect(page.locator('.map-marker')).toHaveCount(0);
+
+    await page.locator('.map-tool-btn', { hasText: 'Den Spielern zeigen' }).click();
+    await expect(page.locator('.map-tool-btn', { hasText: 'Spieler sehen diese' })).toBeDisabled();
+    expect(await page.evaluate(() => window.__schirmwerkAktiveKarte)).toBe('2');
   });
 });
 
@@ -60,7 +74,7 @@ test.describe('Spieleransicht mit Nebel', () => {
   test('verrät keinen Marker unter dem Nebel', async ({ page }) => {
     await page.addInitScript(installElectronStub);
     await page.addInitScript(() => {
-      window.__schirmwerkNebel = JSON.stringify({ enabled: true, ops: [] });
+      window.__schirmwerkKarten = [{ id: 1, name: 'Hafen', image_path: '/tmp/x.png', fog: JSON.stringify({ enabled: true, ops: [] }) }];
     });
     await page.goto('/#spieler');
     await expect(page.locator('.player-map-fog')).toBeAttached();
@@ -116,5 +130,43 @@ test.describe('Kompendium', () => {
     expect(text).toContain('### Der Hafen bei Nacht');
     expect(text).not.toContain('GEHEIM');
     expect(text).not.toContain('Die Lagerhalle'); // geplante Szene
+  });
+});
+
+test.describe('Beziehungen der Spielercharaktere', () => {
+  test('legt eine Beziehung an und speichert sie mit dem Charakter', async ({ page }) => {
+    await page.addInitScript(installElectronStub);
+    await page.goto('/');
+    await page.locator('.tabbar-tab', { hasText: 'Charaktere' }).click();
+    await page.locator('.char-card', { hasText: 'Alrik Sonnenschild' }).click();
+
+    await page.getByLabel('Zu wem').selectOption({ label: 'Bela Krämer' });
+    await page.getByLabel('Art der Beziehung').fill('schuldet ihr Geld');
+    await page.locator('.char-btn', { hasText: 'Hinzufügen' }).last().click();
+    await expect(page.locator('.char-relation-row')).toContainText('Bela Krämer — schuldet ihr Geld');
+
+    await page.locator('.char-btn--primary', { hasText: 'Speichern' }).click();
+    const updates = await page.evaluate(() => window.__schirmwerkCharUpdates);
+    expect(updates.at(-1).data.relationships).toEqual([{ typ: 'npc', id: 2, text: 'schuldet ihr Geld' }]);
+  });
+});
+
+test.describe('Spielwelt-Kalender', () => {
+  test('ist aus, bis man ihn einschaltet, und zeigt dann Zeit und Wetter in der Kopfzeile', async ({ page }) => {
+    await page.addInitScript(installElectronStub);
+    await page.goto('/');
+    const kopf = page.locator('.app-header-kalender');
+    await expect(kopf).toHaveCount(0);
+
+    const karte = page.locator('.dashboard-kal');
+    await karte.locator('.dashboard-kal-btn', { hasText: 'Einschalten' }).click();
+    await expect(kopf).toHaveText('Tag 1, 08:00 (Morgen)');
+
+    await karte.locator('.dashboard-kal-btn', { hasText: '+4 Std' }).click();
+    await karte.locator('.dashboard-kal-btn', { hasText: 'Aus Tabelle würfeln' }).click();
+    await expect(kopf).toHaveText(/^Tag 1, 12:00 \(Mittag\) · (Nieselregen|Seenebel)$/);
+
+    await karte.locator('.dashboard-kal-btn', { hasText: 'Nächster Morgen' }).click();
+    await expect(kopf).toContainText('Tag 2, 07:00');
   });
 });

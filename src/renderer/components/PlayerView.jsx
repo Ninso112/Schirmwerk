@@ -18,8 +18,9 @@ import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { leseHandout } from '../utils/handout.js';
-import { FOG_META_KEY, leseNebel, istAufgedeckt } from '../../shared/fog.js';
+import { leseNebel, istAufgedeckt } from '../../shared/fog.js';
 import { zeichneNebel } from '../utils/fogCanvas.js';
+import { KALENDER_META_KEY, leseKalender, beschreibeZeit } from '../../shared/kalender.js';
 import '../styles/player.css';
 
 // Nur noch Sicherheitsnetz: der Normalfall ist die Benachrichtigung.
@@ -46,6 +47,7 @@ export default function PlayerView() {
   const [kampagne, setKampagne] = useState('');
   const [handout, setHandout] = useState(null);
   const [nebel, setNebel] = useState({ enabled: false, ops: [] });
+  const [kalender, setKalender] = useState(null);
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
   const nebelCanvasRef = useRef(null);
   // Porträts sind optional (Einstellungen → Darstellung). Sie werden je
@@ -59,24 +61,31 @@ export default function PlayerView() {
     if (!api?.invoke) return;
     const hole = (kanal, ...args) => api.invoke(kanal, ...args).catch(() => null);
 
-    const [szenen, orte, kampfStand, pfad, name, blatt, nebelRoh] = await Promise.all([
+    const [szenen, orte, kampfStand, karten, aktiveKarte, name, blatt, kalenderRoh] = await Promise.all([
       hole('story:getAll'),
       hole('locations:getAll'),
       hole('combat:load'),
-      hole('meta:get', 'mapImagePath'),
+      hole('maps:getAll'),
+      hole('meta:get', 'activeMapId'),
       hole('campaign:getActive'),
       hole('meta:get', 'playerHandout'),
-      hole('meta:get', FOG_META_KEY),
+      hole('meta:get', KALENDER_META_KEY),
     ]);
+    // Die Karte, die die Spielleitung freigegeben hat — nie eine andere,
+    // auch wenn sie gerade eine zweite vorbereitet.
+    const karte = Array.isArray(karten) ? karten.find((k) => k.id === Number(aktiveKarte)) ?? null : null;
 
     const aktiv = Array.isArray(szenen) ? szenen.find((s) => s.status === 'Aktiv') : null;
     setSzene(aktiv || null);
-    setMarker(Array.isArray(orte) ? orte.filter((o) => o.marker_x != null && o.marker_y != null) : []);
+    setMarker(karte && Array.isArray(orte)
+      ? orte.filter((o) => o.map_id === karte.id && o.marker_x != null && o.marker_y != null)
+      : []);
     setKampf(kampfStand?.phase === 'combat' ? kampfStand : null);
-    setKartenBild(typeof pfad === 'string' && pfad ? `file://${pfad}` : null);
+    setKartenBild(karte?.image_path ? `file://${karte.image_path}` : null);
     setKampagne(typeof name === 'string' ? name : '');
     setHandout(leseHandout(blatt));
-    setNebel(leseNebel(nebelRoh));
+    setNebel(leseNebel(karte?.fog));
+    setKalender(leseKalender(kalenderRoh));
   }, []);
 
   useEffect(() => {
@@ -163,6 +172,7 @@ export default function PlayerView() {
     <div className="player-root">
       <header className="player-header">
         <span className="player-title">{t('playerTitle')}</span>
+        {kalender?.enabled && <span className="player-zeit">{beschreibeZeit(kalender, t)}</span>}
         {kampagne && <span className="player-campaign">{kampagne}</span>}
       </header>
 

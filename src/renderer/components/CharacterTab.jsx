@@ -8,6 +8,7 @@ import PortraitPicker from './PortraitPicker.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
+import { leseBeziehungen, beziehungsZielName } from '../../shared/beziehungsnetz.js';
 import '../styles/characters.css';
 
 function emptySkills() {
@@ -25,6 +26,7 @@ function emptyCharacter() {
     hp_max: 10,
     skills: emptySkills(),
     inventory: [],
+    relationships: [],
     notes: '',
     is_player_character: 1,
   };
@@ -58,6 +60,7 @@ function parseCharacter(char) {
     notes: char.notes ?? '',
     skills,
     inventory,
+    relationships: leseBeziehungen(char.relationships),
   };
 }
 
@@ -348,6 +351,76 @@ function InventorySection({ inventory, onChange, katalog }) {
   );
 }
 
+/**
+ * Beziehungen zu NSCs, anderen Spielercharakteren, Fraktionen und Orten.
+ * Erscheinen im Beziehungsnetz und im Kompendium. Bewusst ohne Sprung
+ * zum Ziel: der Bogen speichert nicht automatisch, ein Sprung verwürfe
+ * ungespeicherte Änderungen. Springen geht über das Beziehungsnetz.
+ */
+function RelationshipsSection({ beziehungen, onChange, ziele, eigeneId }) {
+  const t = useT();
+  const [ziel, setZiel] = useState('');
+  const [text, setText] = useState('');
+
+  const gruppen = [
+    ['character', t('netzCharacters'), ziele.characters.filter((c) => c.id !== eigeneId)],
+    ['npc', t('netzNpcs'), ziele.npcs],
+    ['faction', t('netzFactions'), ziele.factions],
+    ['location', t('netzLocations'), ziele.locations],
+  ];
+
+  function handleAdd() {
+    const [typ, id] = ziel.split(':');
+    if (!typ || !id) return;
+    onChange([...beziehungen, { typ, id: Number(id), text: text.trim() }]);
+    setZiel('');
+    setText('');
+  }
+
+  return (
+    <div>
+      {beziehungen.map((b, idx) => {
+        const name = beziehungsZielName(b, ziele);
+        return (
+          <div className="char-relation-row" key={`${b.typ}:${b.id}:${idx}`}>
+            <span>
+              {name ? (
+                <strong>{name}</strong>
+              ) : (
+                <span className="char-relation-missing">{t('charRelationMissing')}</span>
+              )}
+              {b.text && <span className="char-relation-text"> — {b.text}</span>}
+            </span>
+            <button className="char-remove-btn" onClick={() => onChange(beziehungen.filter((_, i) => i !== idx))} title={t('remove')}>
+              ×
+            </button>
+          </div>
+        );
+      })}
+      <div className="char-add-row">
+        <select className="char-add-input" value={ziel} onChange={(e) => setZiel(e.target.value)} aria-label={t('charRelationTarget')}>
+          <option value="">{t('charRelationPick')}</option>
+          {gruppen.filter(([, , liste]) => liste.length > 0).map(([typ, label, liste]) => (
+            <optgroup key={typ} label={label}>
+              {liste.map((e) => <option key={e.id} value={`${typ}:${e.id}`}>{e.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <input
+          type="text"
+          className="char-add-input"
+          placeholder={t('charRelationPlaceholder')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+          aria-label={t('charRelationText')}
+        />
+        <button className="char-btn char-btn--small" onClick={handleAdd} disabled={!ziel}>{t('add')}</button>
+      </div>
+    </div>
+  );
+}
+
 // Charakterbogen
 
 function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
@@ -356,15 +429,21 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
   const [form, setForm] = useState(() => parseCharacter(character));
   const [saving, setSaving] = useState(false);
 
-  // Gegenstands-Katalog des Abenteuers als Vorschlagsliste fürs Inventar.
+  // Gegenstands-Katalog des Abenteuers als Vorschlagsliste fürs Inventar,
+  // dazu alles, worauf eine Beziehung zeigen kann.
   const [katalog, setKatalog] = useState([]);
+  const [ziele, setZiele] = useState({ characters: [], npcs: [], factions: [], locations: [] });
   useEffect(() => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return undefined;
     let veraltet = false;
-    api.invoke('items:getAll')
-      .then((liste) => { if (!veraltet) setKatalog(Array.isArray(liste) ? liste : []); })
-      .catch(() => {});
+    const hole = (kanal) => api.invoke(kanal).then((l) => (Array.isArray(l) ? l : [])).catch(() => []);
+    Promise.all(['items:getAll', 'characters:getAll', 'npcs:getAll', 'factions:getAll', 'locations:getAll'].map(hole))
+      .then(([items, characters, npcs, factions, locations]) => {
+        if (veraltet) return;
+        setKatalog(items);
+        setZiele({ characters, npcs, factions, locations });
+      });
     return () => { veraltet = true; };
   }, []);
 
@@ -395,6 +474,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
         hp_max: form.hp_max,
         skills: form.skills,
         inventory: form.inventory,
+        relationships: form.relationships,
         notes: form.notes,
         is_player_character: form.is_player_character,
       };
@@ -535,6 +615,16 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
           inventory={form.inventory}
           onChange={(inv) => setField('inventory', inv)}
           katalog={katalog}
+        />
+      </div>
+
+      <div className="char-sheet-section">
+        <div className="char-sheet-section-title">{t('charRelations')}</div>
+        <RelationshipsSection
+          beziehungen={form.relationships}
+          onChange={(liste) => setField('relationships', liste)}
+          ziele={ziele}
+          eigeneId={form.id}
         />
       </div>
 

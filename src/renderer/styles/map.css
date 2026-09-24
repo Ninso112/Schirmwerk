@@ -114,6 +114,17 @@
 }
 
 .map-fog-toolbar { flex-wrap: wrap; }
+.map-karten-leiste { flex-wrap: wrap; }
+
+.map-karten-wahl {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-size: 12px;
+  max-width: 260px;
+}
 .map-fog-brush { display: inline-flex; align-items: center; gap: 6px; }
 
 .map-empty {

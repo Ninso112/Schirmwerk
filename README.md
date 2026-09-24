@@ -13,16 +13,25 @@ nicht, wenn du ein lokales Modell über Ollama verwendest.
 
 **Kampagne** — Akte, Kapitel und Szenen als Baum oder Timeline, dazu Plot-Hooks,
 Quests und Fraktionen. Szenen lassen sich mit Orten und NSCs verknüpfen. Der
-Reiter *Beziehungen* zeigt alle Verknüpfungen zwischen NSCs, Orten, Fraktionen
-und Szenen als Netz; ein Klick öffnet den Eintrag.
+Reiter *Beziehungen* zeigt alle Verknüpfungen zwischen Spielercharakteren, NSCs,
+Orten, Fraktionen und Szenen als Netz; ein Klick öffnet den Eintrag. Die
+Beziehungen der Spielercharaktere („schuldet Bela Geld“) pflegst du am
+Charakterbogen.
+
+**Spielwelt-Kalender** — auf Wunsch je Kampagne: Tag, Uhrzeit und Wetter der
+Spielwelt, im Dashboard vorgestellt („+4 Std“, „nächster Morgen“), das Wetter
+gern aus einer Zufallstabelle. Die Kopfzeile, die Spieleransicht und die KI
+kennen die Zeit dann.
 
 **Sitzungen** — Protokoll mit Zusammenfassung, Entscheidungen und Cliffhanger.
 Ein Vorbereitungs-Tab zieht daraus zusammen, was für den nächsten Abend zählt.
 Nach dem Spielen baut *Aus Protokoll* den Entwurf der nächsten Sitzung aus dem,
 was seit der letzten tatsächlich passiert ist — Nummer und Runde inklusive.
 
-**Karte** — Bild laden, Marker setzen, Marker hängen an Orten aus der Datenbank.
-Auf Wunsch liegt **Nebel des Krieges** über der Karte: je Karte ein- und
+**Karte** — beliebig viele Karten je Kampagne (Stadt, Dungeon, Weltkarte), jede
+mit eigenen Markern und eigenem Nebel. Welche davon die Spieler sehen, legst du
+getrennt fest — so lässt sich der Dungeon vorbereiten, während am Tisch noch die
+Stadt liegt. Marker hängen an Orten aus der Datenbank. Auf Wunsch liegt **Nebel des Krieges** über der Karte: je Karte ein- und
 ausschaltbar, mit dem Pinsel auf- und wieder zudecken. Die Spielleitung sieht
 durch den Nebel hindurch, die Spieleransicht nur das Aufgedeckte — auch Marker
 unter dem Nebel bleiben dort verborgen.
@@ -30,6 +39,8 @@ unter dem Nebel bleiben dort verborgen.
 **Kampf** — Initiative (W10 plus Skill-Bonus), LP-Balken, stapelbare
 Statuseffekte, Rundenzähler und ein Log, das sich nach Runden filtern lässt. Der
 laufende Kampf übersteht einen Neustart; am Ende werden die LP zurückgeschrieben.
+Statuseffekte lassen sich befristen („3 Runden“) und laufen beim Rundenwechsel
+von selbst ab.
 
 **Gegenstände** — ein Katalog je Abenteuer: Art, Seltenheit, Wert, Anzahl,
 Beschreibung, Regelwirkung und optional der Fundort. Filterbar nach Art,
