@@ -88,12 +88,15 @@ export function apiOptionen(input = {}) {
   const { api } = getSettings();
   const text = (wert, ersatz) => (typeof wert === 'string' && wert.trim() ? wert.trim() : ersatz);
   const zahl = (wert, ersatz) => (typeof wert === 'number' && Number.isFinite(wert) ? wert : ersatz);
+  const apiBackend = text(input.apiBackend, api.apiBackend);
   return {
-    apiKey: text(input.apiKey, api.apiKey),
+    // Der gespeicherte Key des angefragten Anbieters, nicht des aktiven:
+    // sonst ginge beim Test eines anderen Anbieters der falsche Key raus.
+    apiKey: text(input.apiKey, api.apiKeys?.[apiBackend] || ''),
     model: text(input.model, api.model),
     temperature: zahl(input.temperature, api.temperature),
     maxTokens: zahl(input.maxTokens, api.maxTokens),
-    apiBackend: text(input.apiBackend, api.apiBackend),
+    apiBackend,
     ollamaEndpoint: text(input.ollamaEndpoint, api.ollamaEndpoint),
   };
 }

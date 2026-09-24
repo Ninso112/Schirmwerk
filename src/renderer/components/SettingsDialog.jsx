@@ -6,6 +6,7 @@ import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { CUSTOM_PROMPT_TEMPLATE, PROMPT_VARIABLES } from '../../shared/promptTemplate.js';
 import HotkeySettings from './HotkeySettings.jsx';
+import { PROVIDERS } from '../../shared/providers.js';
 
 // Die ids entsprechen den data-palette-Werten in themes.css.
 const PALETTES = [
@@ -19,13 +20,13 @@ const PALETTES = [
   { id: 'tokyonight', label: 'Tokyo Night' },
 ];
 
-const MODEL_OPTIONS = [
-  { value: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' },
-  { value: 'openai/gpt-4o-mini', label: 'GPT-4o mini (OpenAI)' },
-  { value: 'anthropic/claude-sonnet-4-6', label: 'Claude Sonnet 4.6 (Anthropic)' },
-  { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet (Anthropic)' },
-  { value: 'meta-llama/llama-3.1-70b-instruct', label: 'Llama 3.1 70B Instruct (Meta)' },
-  { value: 'mistralai/mistral-large', label: 'Mistral Large (Mistral)' },
+// Vorschläge für OpenRouter, solange die Modellliste nicht geladen ist.
+const OPENROUTER_SUGGESTIONS = [
+  'openai/gpt-4o',
+  'openai/gpt-4o-mini',
+  'anthropic/claude-sonnet-4-6',
+  'meta-llama/llama-3.1-70b-instruct',
+  'mistralai/mistral-large',
 ];
 
 const DEFAULT_SYSTEM_PROMPT_HINT = PROMPT_VARIABLES
@@ -46,15 +47,15 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   // API tab
   const [apiKey, setApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
-  const [apiKeyPresent, setApiKeyPresent] = useState(false);
-  const [model, setModel] = useState(MODEL_OPTIONS[1]?.value ?? 'openai/gpt-4o-mini');
+  const [apiKeysPresent, setApiKeysPresent] = useState({});
+  const [model, setModel] = useState(PROVIDERS.openrouter.defaultModel);
   const [temperature, setTemperature] = useState(0.7);
   const [maxTokens, setMaxTokens] = useState(4096);
   const [testResult, setTestResult] = useState(null);
   const [apiBackend, setApiBackend] = useState('openrouter');
   const [ollamaEndpoint, setOllamaEndpoint] = useState('http://localhost:11434');
-  const [ollamaModels, setOllamaModels] = useState([]);
-  const [loadingOllamaModels, setLoadingOllamaModels] = useState(false);
+  const [models, setModels] = useState([]);
+  const [loadingModels, setLoadingModels] = useState(false);
 
   // System-Prompt tab
   const [customSystemPrompt, setCustomSystemPrompt] = useState('');
@@ -83,8 +84,9 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       const res = await ipc.invoke('settings:get');
       const api = res?.api ?? {};
 
-      setApiKeyPresent(Boolean(api.apiKeyPresent));
+      setApiKeysPresent(api.apiKeysPresent || {});
       setApiKey('');
+      setModels([]);
       setShowApiKey(false);
       setModel(typeof api.model === 'string' && api.model.trim() ? api.model.trim() : model);
       setTemperature(
@@ -188,13 +190,13 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
       };
 
       const res = await ipc.invoke('settings:set', payload);
-      setApiKeyPresent(Boolean(res?.api?.apiKeyPresent));
+      setApiKeysPresent(res?.api?.apiKeysPresent || {});
       setApiKey('');
       setShowApiKey(false);
       setStatus(t('settingsSaved'));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setStatus(t('settingsSaveFailed', { message }));
+      setStatus(t('settingsSaveFailed', { msg: message }));
     } finally {
       setSaving(false);
     }
@@ -218,6 +220,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         setMaxTokens(res.api.maxTokens || 4096);
         setApiBackend(res.api.apiBackend || 'openrouter');
         setOllamaEndpoint(res.api.ollamaEndpoint || 'http://localhost:11434');
+        setModels([]);
       }
       if (res?.ui) {
         setTheme(res.ui.theme || 'system');
@@ -238,23 +241,35 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
     }
   }, [ipc, t]);
 
-  const handleLoadOllamaModels = useCallback(async () => {
+  // Ein Wechsel des Anbieters setzt dessen Standardmodell: die Modell-IDs
+  // der Anbieter sind nicht austauschbar.
+  const handleBackendChange = useCallback((next) => {
+    setApiBackend(next);
+    setApiKey('');
+    setShowApiKey(false);
+    setModels([]);
+    setModel(PROVIDERS[next]?.defaultModel ?? '');
+    setTestResult(null);
+    setStatus('');
+  }, []);
+
+  const handleLoadModels = useCallback(async () => {
     if (!ipc?.invoke) return;
-    setLoadingOllamaModels(true);
+    setLoadingModels(true);
     setStatus('');
     try {
-      const models = await ipc.invoke('settings:getOllamaModels', ollamaEndpoint);
-      setOllamaModels(Array.isArray(models) ? models : []);
-      if (models?.length > 0 && !models.includes(model)) {
-        setModel(models[0]);
-      }
-      setStatus(`${models?.length ?? 0} Ollama-Modelle gefunden.`);
+      const res = await ipc.invoke('settings:getModels', { apiBackend, apiKey: apiKey.trim(), ollamaEndpoint });
+      const list = Array.isArray(res) ? res : [];
+      setModels(list);
+      if (list.length > 0 && !list.includes(model)) setModel(list[0]);
+      setStatus(t('modelsFound', { count: list.length }));
     } catch (err) {
-      setStatus(`Ollama-Verbindung fehlgeschlagen: ${err.message}`);
+      const message = err instanceof Error ? err.message : String(err);
+      setStatus(t('modelsLoadFailed', { msg: message }));
     } finally {
-      setLoadingOllamaModels(false);
+      setLoadingModels(false);
     }
-  }, [ipc, ollamaEndpoint, model]);
+  }, [ipc, apiBackend, apiKey, ollamaEndpoint, model, t]);
 
   const handleTest = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -272,17 +287,23 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         ollamaEndpoint,
       });
       setTestResult(res);
-      setStatus('Verbindung erfolgreich.');
+      setStatus(t('connectionOk'));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setStatus(`Verbindung fehlgeschlagen: ${message}`);
+      setStatus(t('connectionFailed', { msg: message }));
       setTestResult({ ok: false, error: message });
     } finally {
       setTesting(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature, apiBackend, ollamaEndpoint]);
+  }, [apiKey, ipc, maxTokens, model, temperature, apiBackend, ollamaEndpoint, t]);
 
   if (!open) return null;
+
+  const provider = PROVIDERS[apiBackend];
+  const keyPresent = Boolean(apiKeysPresent[apiBackend]);
+  const modelSuggestions = models.length > 0
+    ? models
+    : apiBackend === 'openrouter' ? OPENROUTER_SUGGESTIONS : [];
 
   return (
     <div
@@ -325,63 +346,41 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
             {activeTab === 'api' && (
               <div className="settings-form">
                 <div className="settings-field">
-                  <label className="settings-label">{t('apiBackend')}</label>
-                  <div className="settings-theme-row">
-                    <label className="settings-theme-option">
-                      <input
-                        type="radio"
-                        name="apiBackend"
-                        value="openrouter"
-                        checked={apiBackend === 'openrouter'}
-                        onChange={() => setApiBackend('openrouter')}
-                        disabled={!canInteract || loading || saving}
-                      />
-                      <span className="settings-theme-preview">{t('backendOpenRouter')}</span>
-                    </label>
-                    <label className="settings-theme-option">
-                      <input
-                        type="radio"
-                        name="apiBackend"
-                        value="ollama"
-                        checked={apiBackend === 'ollama'}
-                        onChange={() => setApiBackend('ollama')}
-                        disabled={!canInteract || loading || saving}
-                      />
-                      <span className="settings-theme-preview">{t('backendOllama')}</span>
-                    </label>
-                  </div>
+                  <label className="settings-label" htmlFor="api-backend">{t('apiBackend')}</label>
+                  <select
+                    id="api-backend"
+                    className="settings-select"
+                    value={apiBackend}
+                    onChange={(e) => handleBackendChange(e.target.value)}
+                    disabled={!canInteract || loading || saving}
+                  >
+                    {Object.entries(PROVIDERS).map(([id, p]) => (
+                      <option key={id} value={id}>{p.label}</option>
+                    ))}
+                    <option value="ollama">{t('backendOllama')}</option>
+                  </select>
                 </div>
 
                 {apiBackend === 'ollama' && (
                   <div className="settings-field">
                     <label className="settings-label" htmlFor="ollama-endpoint">{t('ollamaEndpointLabel')}</label>
-                    <div className="settings-row">
-                      <input
-                        id="ollama-endpoint"
-                        className="settings-input"
-                        type="text"
-                        value={ollamaEndpoint}
-                        onChange={e => setOllamaEndpoint(e.target.value)}
-                        placeholder="http://localhost:11434"
-                        disabled={!canInteract || loading || saving}
-                      />
-                      <button
-                        type="button"
-                        className="settings-button"
-                        onClick={handleLoadOllamaModels}
-                        disabled={!canInteract || loading || saving || loadingOllamaModels}
-                      >
-                        {loadingOllamaModels ? t('loading') : t('ollamaLoadModels')}
-                      </button>
-                    </div>
+                    <input
+                      id="ollama-endpoint"
+                      className="settings-input"
+                      type="text"
+                      value={ollamaEndpoint}
+                      onChange={e => setOllamaEndpoint(e.target.value)}
+                      placeholder="http://localhost:11434"
+                      disabled={!canInteract || loading || saving}
+                    />
                     <div className="settings-help">{t('ollamaHint')}</div>
                   </div>
                 )}
 
-                {apiBackend === 'openrouter' && (
+                {provider && (
                   <div className="settings-field">
                     <label className="settings-label" htmlFor="api-key">
-                      OpenRouter API-Key
+                      {t('apiKeyFor', { provider: provider.label })}
                     </label>
                     <div className="settings-row">
                       <input
@@ -390,7 +389,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                         type={showApiKey ? 'text' : 'password'}
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
-                        placeholder={apiKeyPresent ? '•••••••• (gespeichert)' : 'sk-or-v1…'}
+                        placeholder={keyPresent ? t('apiKeyStoredPlaceholder') : provider.keyPlaceholder}
                         autoComplete="off"
                         spellCheck={false}
                         disabled={!canInteract || loading || saving}
@@ -405,9 +404,9 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                       </button>
                     </div>
                     <div className="settings-help">
-                      {apiKeyPresent && !apiKey.trim()
-                        ? 'Ein API-Key ist gespeichert. Leer lassen, um ihn beizubehalten.'
-                        : 'Der Key wird verschlüsselt gespeichert.'}
+                      {keyPresent && !apiKey.trim()
+                        ? t('apiKeyStoredHint')
+                        : t('apiKeyNewHint', { url: provider.keyUrl })}
                     </div>
                   </div>
                 )}
@@ -416,26 +415,32 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                   <label className="settings-label" htmlFor="model">
                     {t('modelLabel')}
                   </label>
-                  <select
-                    id="model"
-                    className="settings-select"
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                    disabled={!canInteract || loading || saving}
-                  >
-                    {apiBackend === 'ollama' ? (
-                      ollamaModels.length > 0
-                        ? ollamaModels.map(m => <option key={m} value={m}>{m}</option>)
-                        : <option value={model}>{model || '— Modelle laden —'}</option>
-                    ) : (
-                      MODEL_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))
-                    )}
-                  </select>
-                  {apiBackend === 'ollama' && ollamaModels.length === 0 && (
-                    <div className="settings-help">{t('ollamaModelsHint')}</div>
-                  )}
+                  <div className="settings-row">
+                    <input
+                      id="model"
+                      className="settings-input"
+                      type="text"
+                      list="model-suggestions"
+                      value={model}
+                      onChange={(e) => setModel(e.target.value)}
+                      spellCheck={false}
+                      disabled={!canInteract || loading || saving}
+                    />
+                    <datalist id="model-suggestions">
+                      {modelSuggestions.map((m) => <option key={m} value={m} />)}
+                    </datalist>
+                    <button
+                      type="button"
+                      className="settings-button"
+                      onClick={handleLoadModels}
+                      disabled={!canInteract || loading || saving || loadingModels}
+                    >
+                      {loadingModels ? t('loading') : t('loadModels')}
+                    </button>
+                  </div>
+                  <div className="settings-help">
+                    {apiBackend === 'opencode' ? t('opencodeModelsHint') : t('modelsHint')}
+                  </div>
                 </div>
 
                 <div className="settings-field">

@@ -136,13 +136,21 @@ export default {
   autoSaveActive: 'Auto-Save aktiv',
 
   // Settings
-  apiKey: 'API-Key',
+  apiKeyFor: '{provider} API-Key',
+  apiKeyStoredPlaceholder: '•••••••• (gespeichert)',
+  apiKeyStoredHint: 'Ein API-Key ist gespeichert. Leer lassen, um ihn beizubehalten.',
+  apiKeyNewHint: 'Den Key gibt es unter {url}. Er wird verschlüsselt gespeichert.',
+  loadModels: 'Modelle laden',
+  modelsHint: 'Modell-ID eintippen oder mit „Modelle laden“ die Liste des Anbieters abrufen.',
+  opencodeModelsHint: 'OpenCode Zen bedient hier nur Modelle mit Chat-Completions-API (z.B. DeepSeek, GLM, Kimi, MiniMax), nicht GPT oder Claude.',
+  modelsFound: '{count} Modelle gefunden.',
+  modelsLoadFailed: 'Modellliste nicht abrufbar: {msg}',
+  connectionOk: 'Verbindung erfolgreich.',
+  connectionFailed: 'Verbindung fehlgeschlagen: {msg}',
   apiKeyShow: 'Anzeigen',
   apiKeyHide: 'Verbergen',
   apiBackend: 'API-Backend',
-  backendOpenRouter: 'OpenRouter',
   backendOllama: 'Ollama (lokal)',
-  ollamaEndpoint: 'Ollama-Endpoint',
   testConnection: 'Verbindung testen',
   customPrompt: 'Eigener System-Prompt',
   useCustomPrompt: 'Eigenen System-Prompt verwenden',
@@ -522,7 +530,6 @@ export default {
   // Einstellungen
   settingsTabsAria: 'Einstellungs-Reiter',
   ollamaHint: 'Standard: http://localhost:11434 — Ollama muss laufen.',
-  ollamaModelsHint: 'Klicke auf "Modelle laden", um verfügbare Ollama-Modelle abzurufen.',
   temperatureHint: '0.00 = deterministisch · 1.00 = kreativer',
   settingsResetConfirm: 'Alle Einstellungen auf Standardwerte zurücksetzen? Bestehende API-Keys werden dabei nicht gelöscht.',
   hotkeyReset: 'Alle Hotkeys auf Standard zurücksetzen',
@@ -567,7 +574,6 @@ export default {
   diceUseW100: 'Für HTBAH-Proben den W100 verwenden.',
   markerNew: 'Neuer Marker',
   markerNameLabel: 'Marker-Name (oder existierenden Ort auswählen)',
-  ollamaLoadModels: 'Modelle laden',
   testing: 'Teste…',
 
   // NPC-Datenblatt

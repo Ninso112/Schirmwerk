@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu
+- **OpenCode Zen und Command Code als KI-Anbieter** neben OpenRouter und
+  Ollama. Jeder Anbieter hat seinen eigenen, verschlüsselt gespeicherten
+  Key; der bisherige Key wird als OpenRouter-Key übernommen.
+- **„Modelle laden" für alle Anbieter**, nicht nur Ollama. Das Modell ist
+  jetzt ein Textfeld mit Vorschlägen statt einer festen Auswahl.
+
+### Behoben (Einstellungen)
+- **Ein gespeichertes Modell ausserhalb der festen Liste wurde falsch
+  angezeigt**: das Auswahlfeld zeigte den ersten Eintrag, gespeichert war
+  ein anderer.
+- **„Speichern fehlgeschlagen" zeigte `{msg}` statt der Fehlermeldung.**
+- Letzte fest eingebaute Texte im API-Reiter übersetzbar gemacht.
+
 ### Behoben (zehnter Durchgang, Editoren)
 - **Änderungen an einer Sitzung gingen beim Speichern verloren.**
   `SessionsView` änderte nur seine lokale Kopie, `LogTab` speicherte den

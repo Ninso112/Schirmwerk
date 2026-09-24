@@ -48,7 +48,8 @@ describe('Farbschemata', () => {
 
   it('deckt genau die im Einstellungsdialog angebotenen Paletten ab', () => {
     const dialog = readFileSync('src/renderer/components/SettingsDialog.jsx', 'utf8');
-    const liste = dialog.slice(dialog.indexOf('const PALETTES'), dialog.indexOf('const MODEL_OPTIONS'));
+    const start = dialog.indexOf('const PALETTES');
+    const liste = dialog.slice(start, dialog.indexOf('];', start));
     const ids = [...liste.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]);
     expect(ids.sort()).toEqual([...paletten].sort());
   });

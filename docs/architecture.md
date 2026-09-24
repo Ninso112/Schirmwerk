@@ -10,7 +10,7 @@ Main-/Renderer-Trennung.
 │                   Electron Main Process                  │
 │  ┌────────────┐  ┌────────────┐  ┌──────────────────┐   │
 │  │ database/  │  │   api.js   │  │  systemPrompt.js │   │
-│  │  (SQLite)  │  │ (OpenRouter│  │  (PDF-Extraktion)│   │
+│  │  (SQLite)  │  │ (Cloud-APIs│  │  (PDF-Extraktion)│   │
 │  │            │  │  /Ollama)  │  │                  │   │
 │  └─────┬──────┘  └─────┬──────┘  └────────┬─────────┘   │
 │        │               │                  │             │
@@ -105,7 +105,7 @@ nicht, damit neue Schemata ohne Eingriff dort auskommen.
 ### KI-Chat mit Tool-Use
 1. User sendet Nachricht
 2. `chat:sendMessage` mit Messages + Tools
-3. Main: `sendChatMessage` (OpenRouter / Ollama)
+3. Main: `sendChatMessage` (OpenRouter / OpenCode Zen / Command Code / Ollama, Anbieter in `src/shared/providers.js`)
 4. Loop: Wenn `tool_calls` zurückkommen:
    - Für jeden Tool-Call: User-Bestätigung (nur WRITE_TOOLS)
    - `executeTool(toolName, toolArgs)` → DB-Operation oder Klartext-Antwort

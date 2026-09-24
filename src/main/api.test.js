@@ -1,5 +1,44 @@
-import { describe, it, expect } from 'vitest';
-import { redactApiKey, validateOllamaEndpoint } from './api.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { redactApiKey, validateOllamaEndpoint, sendChatMessage, getModels } from './api.js';
+
+describe('Anbieter', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const antwort = (json) => ({ ok: true, headers: new Headers(), json: async () => json });
+
+  it.each([
+    ['openrouter', 'https://openrouter.ai/api/v1/chat/completions'],
+    ['opencode', 'https://opencode.ai/zen/v1/chat/completions'],
+    ['commandcode', 'https://api.commandcode.ai/provider/v1/chat/completions'],
+  ])('%s geht an den eigenen Endpunkt mit eigenem Key', async (apiBackend, url) => {
+    const fetchMock = vi.fn(async () => antwort({ choices: [{ message: { content: 'OK' } }] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await sendChatMessage([{ role: 'user', content: 'x' }], undefined, 'm', 0.7, 10,
+      { apiBackend, apiKey: 'schluessel-1234567890', maxRetries: 0 });
+
+    expect(res.content).toBe('OK');
+    const [aufgerufen, init] = fetchMock.mock.calls[0];
+    expect(aufgerufen).toBe(url);
+    expect(init.headers.Authorization).toBe('Bearer schluessel-1234567890');
+    // Die OpenRouter-Kennung geht nur an OpenRouter.
+    expect('X-Title' in init.headers).toBe(apiBackend === 'openrouter');
+  });
+
+  it('nennt den Anbieter, wenn der Key fehlt', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    await expect(sendChatMessage([{ role: 'user', content: 'x' }], undefined, 'm', 0.7, 10,
+      { apiBackend: 'commandcode', maxRetries: 0 })).rejects.toThrow(/Command Code API-Key fehlt/);
+  });
+
+  it('liest die Modellliste über /models', async () => {
+    const fetchMock = vi.fn(async () => antwort({ data: [{ id: 'b' }, { id: 'a' }, {}] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await getModels({ apiBackend: 'opencode', apiKey: 'k' })).toEqual(['a', 'b']);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://opencode.ai/zen/v1/models');
+  });
+});
 
 describe('redactApiKey', () => {
   it('lässt unveränderte Strings ohne Schlüssel-Muster', () => {

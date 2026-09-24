@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu, ipcMain, dialog, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import { sendChatMessage, getOllamaModels } from './api.js';
+import { sendChatMessage, getModels } from './api.js';
 import { getPublicSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
 import { initSystemPrompt } from './systemPrompt.js';
 import {
@@ -193,7 +193,7 @@ async function activateCampaign(name) {
 // Gruppe still ein veraltetes Bild zeigen. Deshalb der Umweg über die
 // Negativliste.
 const NUR_LESENDE_KANAELE = new Set([
-  'settings:get', 'settings:testConnection', 'settings:getOllamaModels',
+  'settings:get', 'settings:testConnection', 'settings:getModels',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
   'factions:getAll', 'items:getAll',
@@ -304,8 +304,8 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('settings:getOllamaModels', async (_event, endpoint) =>
-    getOllamaModels(apiOptionen({ ollamaEndpoint: endpoint }).ollamaEndpoint));
+  ipcMain.handle('settings:getModels', async (_event, payload) =>
+    getModels(apiOptionen(payload && typeof payload === 'object' ? payload : {})));
 
   // Datei-Dialoge
   ipcMain.handle('dialog:openFile', async (_e, options = {}) => {

@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CUSTOM_PROMPT_TEMPLATE } from '../shared/promptTemplate.js';
+import { PROVIDERS, normalizeBackend } from '../shared/providers.js';
 
 const SETTINGS_VERSION = 1;
 const CONFIG_FILENAME = 'config.json';
@@ -14,8 +15,9 @@ const DEFAULT_SETTINGS = {
     model: 'openai/gpt-4o-mini',
     temperature: 0.7,
     maxTokens: 4096,
-    apiKeyEncrypted: '',
-    apiKeyEncryption: '',
+    // Ein Key je Anbieter: { openrouter: { encrypted, encryption }, … }.
+    // Ein gemeinsamer Key ginge beim Wechsel an den falschen Anbieter.
+    apiKeys: {},
     apiBackend: 'openrouter',
     ollamaEndpoint: 'http://localhost:11434',
   },
@@ -46,7 +48,8 @@ const DEFAULT_SETTINGS = {
 };
 
 let cachedSettings = structuredClone(DEFAULT_SETTINGS);
-let cachedApiKey = '';
+// Klartext-Keys je Anbieter, nur im Speicher.
+let cachedApiKeys = {};
 
 function getConfigPath() {
   return path.join(app.getPath('userData'), CONFIG_FILENAME);
@@ -71,13 +74,23 @@ function normalizeSettings(raw) {
   next.api.model = typeof api.model === 'string' && api.model.trim() ? api.model.trim() : next.api.model;
   next.api.temperature = normalizeNumber(api.temperature, next.api.temperature, { min: 0, max: 1 });
   next.api.maxTokens = Math.round(normalizeNumber(api.maxTokens, next.api.maxTokens, { min: 1, max: 200000 }));
-  next.api.apiBackend = api.apiBackend === 'ollama' ? 'ollama' : 'openrouter';
+  next.api.apiBackend = normalizeBackend(api.apiBackend);
   next.api.ollamaEndpoint = typeof api.ollamaEndpoint === 'string' && api.ollamaEndpoint.trim() ? api.ollamaEndpoint.trim() : next.api.ollamaEndpoint;
 
-  next.api.apiKeyEncrypted =
-    typeof api.apiKeyEncrypted === 'string' ? api.apiKeyEncrypted : typeof api.apiKey === 'string' ? api.apiKey : '';
-  next.api.apiKeyEncryption =
-    typeof api.apiKeyEncryption === 'string' ? api.apiKeyEncryption : typeof api.apiKeyEnc === 'string' ? api.apiKeyEnc : '';
+  const rawKeys = api.apiKeys && typeof api.apiKeys === 'object' ? api.apiKeys : {};
+  for (const id of Object.keys(PROVIDERS)) {
+    const entry = rawKeys[id];
+    if (entry && typeof entry.encrypted === 'string' && entry.encrypted && typeof entry.encryption === 'string') {
+      next.api.apiKeys[id] = { encrypted: entry.encrypted, encryption: entry.encryption };
+    }
+  }
+  // Ältere Konfigurationen kannten nur einen Key, und der war für OpenRouter.
+  if (!next.api.apiKeys.openrouter && typeof api.apiKeyEncrypted === 'string' && api.apiKeyEncrypted) {
+    next.api.apiKeys.openrouter = {
+      encrypted: api.apiKeyEncrypted,
+      encryption: typeof api.apiKeyEncryption === 'string' ? api.apiKeyEncryption : '',
+    };
+  }
 
   next.systemPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : next.systemPrompt;
   next.useCustomPrompt = Boolean(raw.useCustomPrompt);
@@ -145,15 +158,14 @@ function decryptWithLocalSecret(secret, payloadB64) {
 /** safeStorage, sonst AES-GCM mit einem lokal abgelegten Schlüssel. */
 async function encryptApiKey(apiKeyPlaintext) {
   const key = String(apiKeyPlaintext ?? '').trim();
-  if (!key) return { apiKeyEncrypted: '', apiKeyEncryption: '' };
 
   if (safeStorage?.isEncryptionAvailable?.()) {
     const buf = safeStorage.encryptString(key);
-    return { apiKeyEncrypted: buf.toString('base64'), apiKeyEncryption: 'safeStorage' };
+    return { encrypted: buf.toString('base64'), encryption: 'safeStorage' };
   }
 
   const { payload, enc } = encryptWithLocalSecret(await ensureLocalSecret(), key);
-  return { apiKeyEncrypted: payload, apiKeyEncryption: enc };
+  return { encrypted: payload, encryption: enc };
 }
 
 async function schreibeConfig() {
@@ -162,13 +174,13 @@ async function schreibeConfig() {
   await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
 }
 
-async function decryptApiKey({ apiKeyEncrypted, apiKeyEncryption }) {
-  if (!apiKeyEncrypted || typeof apiKeyEncrypted !== 'string') return '';
-  const enc = typeof apiKeyEncryption === 'string' ? apiKeyEncryption : '';
+async function decryptApiKey({ encrypted, encryption }) {
+  if (!encrypted || typeof encrypted !== 'string') return '';
+  const enc = typeof encryption === 'string' ? encryption : '';
 
   if (enc === 'safeStorage') {
     try {
-      const buf = Buffer.from(apiKeyEncrypted, 'base64');
+      const buf = Buffer.from(encrypted, 'base64');
       return safeStorage.decryptString(buf);
     } catch {
       return '';
@@ -178,7 +190,7 @@ async function decryptApiKey({ apiKeyEncrypted, apiKeyEncryption }) {
   if (enc === 'local-aes-256-gcm') {
     try {
       const secret = await ensureLocalSecret();
-      return decryptWithLocalSecret(secret, apiKeyEncrypted);
+      return decryptWithLocalSecret(secret, encrypted);
     } catch {
       return '';
     }
@@ -199,33 +211,46 @@ export async function loadSettings() {
   }
 
   const normalized = normalizeSettings(raw);
-  cachedApiKey = await decryptApiKey(normalized.api);
+  const keys = {};
+  for (const [id, entry] of Object.entries(normalized.api.apiKeys)) {
+    const key = await decryptApiKey(entry);
+    if (key) keys[id] = key;
+  }
+  cachedApiKeys = keys;
   cachedSettings = normalized;
   return getPublicSettings();
 }
 
 export function getSettings() {
+  const apiBackend = cachedSettings.api.apiBackend || 'openrouter';
   return {
     api: {
-      apiKey: cachedApiKey,
+      // Key des aktiven Anbieters; apiKeys für Anfragen an einen anderen.
+      apiKey: cachedApiKeys[apiBackend] || '',
+      apiKeys: { ...cachedApiKeys },
       model: cachedSettings.api.model,
       temperature: cachedSettings.api.temperature,
       maxTokens: cachedSettings.api.maxTokens,
-      apiBackend: cachedSettings.api.apiBackend || 'openrouter',
+      apiBackend,
       ollamaEndpoint: cachedSettings.api.ollamaEndpoint || 'http://localhost:11434',
     },
   };
 }
 
 export function getPublicSettings() {
+  const apiBackend = cachedSettings.api.apiBackend || 'openrouter';
+  const apiKeysPresent = Object.fromEntries(
+    Object.keys(PROVIDERS).map((id) => [id, Boolean(cachedApiKeys[id])]),
+  );
   return {
     api: {
-      apiKeyPresent: Boolean(cachedApiKey && cachedApiKey.trim().length > 0),
+      apiKeyPresent: Boolean(apiKeysPresent[apiBackend]),
+      apiKeysPresent,
       model: cachedSettings.api.model,
       temperature: cachedSettings.api.temperature,
       maxTokens: cachedSettings.api.maxTokens,
-      encryption: cachedSettings.api.apiKeyEncryption || (safeStorage?.isEncryptionAvailable?.() ? 'safeStorage' : 'local'),
-      apiBackend: cachedSettings.api.apiBackend || 'openrouter',
+      encryption: safeStorage?.isEncryptionAvailable?.() ? 'safeStorage' : 'local',
+      apiBackend,
       ollamaEndpoint: cachedSettings.api.ollamaEndpoint || 'http://localhost:11434',
     },
     systemPrompt: cachedSettings.systemPrompt || '',
@@ -259,18 +284,18 @@ export async function saveSettings(next) {
   const model = typeof api.model === 'string' && api.model.trim() ? api.model.trim() : current.api.model;
   const temperature = normalizeNumber(api.temperature, current.api.temperature, { min: 0, max: 1 });
   const maxTokens = Math.round(normalizeNumber(api.maxTokens, current.api.maxTokens, { min: 1, max: 200000 }));
-  const apiBackend = api.apiBackend === 'ollama' ? 'ollama' : (api.apiBackend === 'openrouter' ? 'openrouter' : current.api.apiBackend);
+  const apiBackend = normalizeBackend(api.apiBackend, current.api.apiBackend);
   const ollamaEndpoint = typeof api.ollamaEndpoint === 'string' && api.ollamaEndpoint.trim() ? api.ollamaEndpoint.trim() : current.api.ollamaEndpoint;
 
   const apiKeyCandidate = typeof api.apiKey === 'string' ? api.apiKey : typeof api.apiKeyPlaintext === 'string' ? api.apiKeyPlaintext : null;
-  const apiKey =
-    apiKeyCandidate === null
-      ? current.api.apiKey
-      : String(apiKeyCandidate).trim().length === 0
-        ? current.api.apiKey
-        : String(apiKeyCandidate).trim();
-
-  const { apiKeyEncrypted, apiKeyEncryption } = await encryptApiKey(apiKey);
+  // Ein neuer Key gehört zum gewählten Anbieter; leer heisst "behalten".
+  const newKey = apiKeyCandidate === null ? '' : String(apiKeyCandidate).trim();
+  const apiKeys = { ...cachedSettings.api.apiKeys };
+  const nextApiKeys = { ...cachedApiKeys };
+  if (newKey && PROVIDERS[apiBackend]) {
+    apiKeys[apiBackend] = await encryptApiKey(newKey);
+    nextApiKeys[apiBackend] = newKey;
+  }
 
   // Alles außerhalb von api.* unverändert übernehmen
   const systemPrompt = typeof input.systemPrompt === 'string' ? input.systemPrompt : (cachedSettings.systemPrompt || '');
@@ -289,15 +314,14 @@ export async function saveSettings(next) {
     hotkeys: { ...(bisherigesUi.hotkeys || {}), ...(eingehendesUi.hotkeys || {}) },
   };
 
-  cachedApiKey = apiKey;
+  cachedApiKeys = nextApiKeys;
   cachedSettings = {
     version: SETTINGS_VERSION,
     api: {
       model,
       temperature,
       maxTokens,
-      apiKeyEncrypted,
-      apiKeyEncryption,
+      apiKeys,
       apiBackend,
       ollamaEndpoint,
     },
@@ -315,17 +339,10 @@ export async function saveSettings(next) {
 }
 
 /**
- * Setzt alle Einstellungen auf die Standardwerte zurück. API-Key bleibt
- * erhalten, da er separat verschlüsselt gespeichert wird.
+ * Setzt alle Einstellungen auf die Standardwerte zurück. Die API-Keys
+ * bleiben erhalten, da sie separat verschlüsselt gespeichert werden.
  */
 export async function resetSettings() {
-  // Der Klartext-Key liegt in cachedApiKey, NICHT in cachedSettings.api.apiKey
-  // — dieses Feld existiert dort gar nicht. Vorher wurde hier undefined
-  // gelesen und cachedApiKey damit überschrieben: nach einem Reset war der
-  // Key bis zum nächsten App-Start scheinbar weg und der Chat kaputt.
-  const currentApiKey = cachedApiKey;
-  const currentApiKeyEncrypted = cachedSettings.api.apiKeyEncrypted;
-  const currentApiKeyEncryption = cachedSettings.api.apiKeyEncryption;
   // Die geöffnete Kampagne ist keine Einstellung, sondern Sitzungszustand.
   // Ein Reset darf die laufende DB nicht heimlich auf 'default' umbiegen.
   const currentCampaign = cachedSettings.lastCampaign || 'default';
@@ -337,11 +354,10 @@ export async function resetSettings() {
   // Nur die verschlüsselte Form übernehmen. Der Klartext darf hier nicht
   // hinein: cachedSettings wird unten unverändert nach config.json
   // geschrieben, der Key läge sonst im Klartext auf der Platte.
-  defaults.api.apiKeyEncrypted = currentApiKeyEncrypted;
-  defaults.api.apiKeyEncryption = currentApiKeyEncryption;
+  // cachedApiKeys bleibt unangetastet.
+  defaults.api.apiKeys = { ...cachedSettings.api.apiKeys };
 
   cachedSettings = defaults;
-  cachedApiKey = currentApiKey;
 
   await schreibeConfig();
 

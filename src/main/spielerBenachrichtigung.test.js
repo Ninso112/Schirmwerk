@@ -35,7 +35,7 @@ describe('Leseliste fuer die Spieler-Benachrichtigung', () => {
     // Kein Korrektheits-, sondern ein Sparsamkeitstest: diese Kanaele
     // aendern nichts, ein Neuladen waere reine Arbeit ohne Anlass.
     const siehtLesendAus = registrierteKanaele.filter((k) =>
-      /:(get|getAll|getById|getActive|getMany|list|load|facets|history|backups|isOpen|global|getVersion|getOllamaModels)$/.test(k),
+      /:(get|getAll|getById|getActive|getMany|list|load|facets|history|backups|isOpen|global|getVersion|getModels)$/.test(k),
     );
     expect(siehtLesendAus.length).toBeGreaterThan(20);
     const fehlend = siehtLesendAus.filter((k) => !leseliste.includes(k));

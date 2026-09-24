@@ -32,7 +32,7 @@ describe('settings – API-Key-Lebenszyklus', () => {
     expect(getSettings().api.apiKey).toBe('sk-or-testschluessel123456');
 
     const raw = JSON.parse(await fs.readFile(path.join(tmpRoot, 'config.json'), 'utf8'));
-    expect(raw.api.apiKeyEncryption).toBe('local-aes-256-gcm');
+    expect(raw.api.apiKeys.openrouter.encryption).toBe('local-aes-256-gcm');
     expect(JSON.stringify(raw)).not.toContain('sk-or-testschluessel123456');
   });
 
@@ -55,6 +55,45 @@ describe('settings – API-Key-Lebenszyklus', () => {
     await resetSettings();
     const text = await fs.readFile(path.join(tmpRoot, 'config.json'), 'utf8');
     expect(text).not.toContain('sk-or-testschluessel123456');
+  });
+});
+
+describe('settings – ein Key je Anbieter', () => {
+  beforeEach(async () => {
+    await fs.rm(tmpRoot, { recursive: true, force: true });
+    await fs.mkdir(tmpRoot, { recursive: true });
+    await loadSettings();
+  });
+
+  it('hält die Keys der Anbieter getrennt, auch über einen Neustart', async () => {
+    await saveSettings({ api: { apiBackend: 'openrouter', apiKey: 'sk-or-testschluessel123456' } });
+    await saveSettings({ api: { apiBackend: 'opencode', apiKey: 'sk-zen-testschluessel12345' } });
+    await loadSettings();
+
+    const { api } = getSettings();
+    expect(api.apiBackend).toBe('opencode');
+    expect(api.apiKey).toBe('sk-zen-testschluessel12345');
+    expect(api.apiKeys.openrouter).toBe('sk-or-testschluessel123456');
+    expect(getPublicSettings().api.apiKeysPresent).toEqual({ openrouter: true, opencode: true, commandcode: false });
+  });
+
+  it('gibt einem Anbieter ohne Key nicht den eines anderen', async () => {
+    await saveSettings({ api: { apiBackend: 'openrouter', apiKey: 'sk-or-testschluessel123456' } });
+    await saveSettings({ api: { apiBackend: 'commandcode' } });
+    expect(getSettings().api.apiKey).toBe('');
+    expect(getPublicSettings().api.apiKeyPresent).toBe(false);
+  });
+
+  it('übernimmt den einzelnen Key älterer Konfigurationen für OpenRouter', async () => {
+    await saveSettings({ api: { apiKey: 'sk-or-testschluessel123456' } });
+    const configPath = path.join(tmpRoot, 'config.json');
+    const raw = JSON.parse(await fs.readFile(configPath, 'utf8'));
+    const { encrypted, encryption } = raw.api.apiKeys.openrouter;
+    raw.api = { ...raw.api, apiKeys: undefined, apiKeyEncrypted: encrypted, apiKeyEncryption: encryption };
+    await fs.writeFile(configPath, JSON.stringify(raw), 'utf8');
+
+    await loadSettings();
+    expect(getSettings().api.apiKeys.openrouter).toBe('sk-or-testschluessel123456');
   });
 });
 

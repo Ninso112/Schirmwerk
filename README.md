@@ -75,7 +75,8 @@ wo er Vorrang vor der laufenden Szene hat. Auch hier bleibt draussen, was hinter
 den Schirm gehört — die Geheimnisse eines Ortes und die Notizen zu einem
 Gegenstand wandern nicht mit.
 
-**KI-Assistent** — Chat mit Streaming über OpenRouter oder Ollama. Der Assistent
+**KI-Assistent** — Chat mit Streaming über OpenRouter, OpenCode Zen, Command Code
+oder Ollama. Der Assistent
 kann die Datenbank lesen und, nach einer Bestätigung im Dialog, auch schreiben:
 NSCs und Gegenstände anlegen, LP ändern, Szenen-Status setzen,
 Sitzungsprotokolle erstellen, im Bestiarium suchen und Vorlagen daraus einsetzen. Jeder
@@ -157,10 +158,18 @@ eine Kurzfassung der Regeln.
 
 Unter *Einstellungen → API* wählst du das Backend.
 
-**OpenRouter** braucht einen Schlüssel von [openrouter.ai](https://openrouter.ai/keys).
-Er wird verschlüsselt abgelegt — über den Schlüsselbund des Systems, wenn einer
+**OpenRouter**, **OpenCode Zen** und **Command Code** brauchen je einen eigenen
+Schlüssel: [openrouter.ai](https://openrouter.ai/keys),
+[opencode.ai](https://opencode.ai/auth) bzw. [commandcode.ai](https://commandcode.ai/provider).
+Jeder Anbieter behält seinen Key, ein Wechsel schickt also nie den falschen mit.
+Ersatzweise gelten `OPENROUTER_API_KEY`, `OPENCODE_API_KEY` bzw. `CMD_API_KEY`
+aus der Umgebung. OpenCode Zen bedient über die Chat-Completions-API nur einen
+Teil seiner Modelle (DeepSeek, GLM, Kimi, MiniMax u.a.), nicht GPT oder Claude.
+„Modelle laden" holt die Liste des gewählten Anbieters.
+
+Die Keys werden verschlüsselt abgelegt — über den Schlüsselbund des Systems, wenn einer
 verfügbar ist, sonst mit AES-256-GCM gegen ein lokal erzeugtes Geheimnis. In der
-Konfigurationsdatei steht er nie im Klartext.
+Konfigurationsdatei stehen sie nie im Klartext.
 
 **Ollama** braucht keinen Schlüssel, nur eine laufende Instanz. Der Endpoint wird
 gegen SSRF geprüft und akzeptiert deshalb nur Loopback- und private Adressen.

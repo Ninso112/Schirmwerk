@@ -15,7 +15,7 @@ registriert. Auf der Renderer-Seite erreichbar via
 | `settings:get`                | R → M      | —                                    | PublicSettings            |
 | `settings:set`                | R → M      | `SettingsInput`                      | gespeicherte Settings     |
 | `settings:testConnection`     | R → M      | `{ apiKey?, model?, temperature?, maxTokens?, apiBackend?, ollamaEndpoint? }` | `{ ok, latencyMs, model, preview }` |
-| `settings:getOllamaModels`    | R → M      | `endpoint?`                          | `OllamaModel[]`           |
+| `settings:getModels`          | R → M      | `{ apiBackend?, apiKey?, ollamaEndpoint? }` | `string[]` (Modell-IDs) |
 | `settings:reset`              | R → M      | —                                    | PublicSettings (API-Key bleibt) |
 
 ## Kampagnen

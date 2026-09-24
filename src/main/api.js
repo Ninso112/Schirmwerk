@@ -1,4 +1,4 @@
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+import { PROVIDERS } from '../shared/providers.js';
 
 /**
  * Entfernt versehentlich in Fehlermeldungen oder Log-Strings enthaltene
@@ -41,21 +41,29 @@ export function validateOllamaEndpoint(raw) {
   return { ok: true, url: parsed.toString().replace(/\/$/, '') };
 }
 
-function getChatUrl(options) {
-  if (options?.apiBackend === 'ollama') {
-    const validation = validateOllamaEndpoint(options?.ollamaEndpoint || 'http://localhost:11434');
-    if (!validation.ok) {
-      throw new Error(`Ollama-Endpoint ungültig: ${validation.error}`);
-    }
-    return `${validation.url}/v1/chat/completions`;
-  }
-  return OPENROUTER_URL;
+/** Anbieter-Eintrag; Unbekanntes fällt auf OpenRouter zurück. */
+function getProvider(apiBackend) {
+  return PROVIDERS[apiBackend] || PROVIDERS.openrouter;
 }
 
-class OpenRouterError extends Error {
+function getOllamaBase(ollamaEndpoint) {
+  const validation = validateOllamaEndpoint(ollamaEndpoint || 'http://localhost:11434');
+  if (!validation.ok) {
+    throw new Error(`Ollama-Endpoint ungültig: ${validation.error}`);
+  }
+  return validation.url;
+}
+
+/** Wurzel der OpenAI-kompatiblen API (…/v1) des gewählten Backends. */
+function getApiBase({ apiBackend, ollamaEndpoint } = {}) {
+  if (apiBackend === 'ollama') return `${getOllamaBase(ollamaEndpoint)}/v1`;
+  return getProvider(apiBackend).baseUrl;
+}
+
+class ProviderError extends Error {
   constructor(message, { status = null, retryAfterMs = null, cause = null } = {}) {
     super(redactApiKey(String(message || '')));
-    this.name = 'OpenRouterError';
+    this.name = 'ProviderError';
     this.status = status;
     this.retryAfterMs = retryAfterMs;
     if (cause) this.cause = cause;
@@ -66,14 +74,23 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function getApiKey(explicitKey) {
+function getApiKey(explicitKey, apiBackend) {
   const key =
     explicitKey ||
-    process.env.OPENROUTER_API_KEY ||
-    process.env.OPENROUTER_KEY ||
-    process.env.OPENROUTER_TOKEN ||
+    getProvider(apiBackend).envKeys.map((name) => process.env[name]).find(Boolean) ||
     '';
   return typeof key === 'string' ? key.trim() : '';
+}
+
+/** Auth- und Kennungs-Header für den Anbieter; Ollama braucht keine. */
+function providerHeaders(apiBackend, apiKey) {
+  if (apiBackend === 'ollama') return {};
+  const headers = { Authorization: `Bearer ${apiKey}` };
+  if (getProvider(apiBackend) === PROVIDERS.openrouter) {
+    headers['HTTP-Referer'] = process.env.OPENROUTER_HTTP_REFERER || 'http://localhost';
+    headers['X-Title'] = process.env.OPENROUTER_APP_TITLE || 'Schirmwerk';
+  }
+  return headers;
 }
 
 async function readErrorBody(response) {
@@ -119,7 +136,7 @@ async function antwortFehler(response, art) {
       : response.status === 429
         ? ' (Rate-Limit)'
         : '';
-  return new OpenRouterError(
+  return new ProviderError(
     `${art} fehlgeschlagen (${response.status} ${response.statusText})${hint}${details ? `: ${details}` : ''}`,
     { status: response.status, retryAfterMs: getRetryAfterMs(response) },
   );
@@ -189,7 +206,7 @@ function isRetryableError(err) {
   // Ein abgebrochener Stream, der schon Text ausgeliefert hat, darf nicht
   // wiederholt werden — der Nutzer sähe den Anfang sonst doppelt.
   if (err?.noRetry) return false;
-  if (err instanceof OpenRouterError) {
+  if (err instanceof ProviderError) {
     if (typeof err.status === 'number') return isRetryableStatus(err.status);
     return false;
   }
@@ -215,19 +232,13 @@ function normalizeMessages(messages) {
 }
 
 async function postChatJson({ apiKey, body, extraHeaders = {}, signal, apiBackend, ollamaEndpoint }) {
-  const url = getChatUrl({ apiBackend, ollamaEndpoint });
-  const isOllama = apiBackend === 'ollama';
+  const url = `${getApiBase({ apiBackend, ollamaEndpoint })}/chat/completions`;
 
   const headers = {
     'Content-Type': 'application/json',
     ...extraHeaders,
+    ...providerHeaders(apiBackend, apiKey),
   };
-
-  if (!isOllama) {
-    headers['Authorization'] = `Bearer ${apiKey}`;
-    headers['HTTP-Referer'] = process.env.OPENROUTER_HTTP_REFERER || 'http://localhost';
-    headers['X-Title'] = process.env.OPENROUTER_APP_TITLE || 'Schirmwerk';
-  }
 
   return fetch(url, {
     method: 'POST',
@@ -257,7 +268,7 @@ async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollama
   if (!response.ok) throw await antwortFehler(response, 'API-Stream');
 
   if (!response.body) {
-    throw new OpenRouterError('OpenRouter-Stream: keine Response-Body erhalten.');
+    throw new ProviderError('API-Stream: kein Response-Body erhalten.');
   }
 
   const decoder = new TextDecoder();
@@ -347,7 +358,7 @@ async function sendWithRetry(executor, { maxRetries, baseDelayMs }) {
       if (attempt === maxRetries) throw err;
 
       const backoff = Math.round(baseDelayMs * 2 ** attempt + Math.random() * 200);
-      const retryAfterMs = err instanceof OpenRouterError ? err.retryAfterMs : null;
+      const retryAfterMs = err instanceof ProviderError ? err.retryAfterMs : null;
       const delay = typeof retryAfterMs === 'number' ? Math.max(backoff, retryAfterMs) : backoff;
       await sleep(delay);
     }
@@ -365,14 +376,15 @@ export async function sendChatMessage(
   options = {},
 ) {
   const normalized = normalizeMessages(messages);
-  const apiKey = getApiKey(options.apiKey);
+  const apiBackend = options.apiBackend || 'openrouter';
+  const apiKey = getApiKey(options.apiKey, apiBackend);
 
   // Ollama läuft lokal und kennt keine Authentifizierung — postChatJson
-  // setzt dort auch keinen Authorization-Header. Nur OpenRouter braucht
-  // den Key. Vorher wurde er unbedingt verlangt, wodurch das gesamte
-  // Ollama-Backend ohne einen (ungenutzten) OpenRouter-Key unbenutzbar war.
-  if (!apiKey && options.apiBackend !== 'ollama') {
-    throw new Error('OpenRouter API-Key fehlt. Hinterlege ihn in den Einstellungen oder setze `OPENROUTER_API_KEY` in der Umgebung.');
+  // setzt dort auch keinen Authorization-Header. Nur die Cloud-Anbieter
+  // brauchen einen Key.
+  if (!apiKey && apiBackend !== 'ollama') {
+    const provider = getProvider(apiBackend);
+    throw new Error(`${provider.label} API-Key fehlt. Hinterlege ihn in den Einstellungen oder setze \`${provider.envKeys[0]}\` in der Umgebung.`);
   }
 
   const body = {
@@ -388,7 +400,6 @@ export async function sendChatMessage(
 
   const tryStreaming = Boolean(options.stream);
   const onDelta = typeof options.onDelta === 'function' ? options.onDelta : null;
-  const apiBackend = options.apiBackend || 'openrouter';
   const ollamaEndpoint = options.ollamaEndpoint || 'http://localhost:11434';
 
   // Merkt sich, ob bereits Text beim Aufrufer angekommen ist. Sobald das
@@ -461,24 +472,42 @@ export async function sendChatMessage(
   try {
     return await sendWithRetry(executor, { maxRetries, baseDelayMs });
   } catch (err) {
-    if (tryStreaming && onDelta && !deltaDelivered && err instanceof OpenRouterError && isRetryableStatus(err.status)) {
+    if (tryStreaming && onDelta && !deltaDelivered && err instanceof ProviderError && isRetryableStatus(err.status)) {
       return await sendWithRetry(ohneStream, { maxRetries, baseDelayMs });
     }
     throw err;
   }
 }
 
-export async function getOllamaModels(ollamaEndpoint = 'http://localhost:11434') {
-  const validation = validateOllamaEndpoint(ollamaEndpoint);
-  if (!validation.ok) {
-    throw new Error(`Ollama-Endpoint ungültig: ${validation.error}`);
-  }
-  const base = validation.url;
-  const response = await fetch(`${base}/api/tags`, { method: 'GET' });
-  if (!response.ok) {
-    throw new Error(`Ollama antwortet nicht (${response.status}). Läuft Ollama auf ${base}?`);
-  }
-  const json = await response.json();
-  return (json?.models || []).map(m => m.name || m.model || String(m));
-}
+// Ohne Limit blieb "Modelle laden" bei einem stummen Endpunkt ewig hängen.
+const MODELS_TIMEOUT_MS = 15_000;
 
+/**
+ * Listet die Modell-IDs des Backends. Ollama über /api/tags (liefert auch
+ * Modelle, die /v1/models nicht kennt), alle anderen über das
+ * OpenAI-übliche /models.
+ */
+export async function getModels({ apiBackend = 'openrouter', apiKey, ollamaEndpoint } = {}) {
+  if (apiBackend === 'ollama') {
+    const base = getOllamaBase(ollamaEndpoint);
+    const response = await fetch(`${base}/api/tags`, { method: 'GET', signal: AbortSignal.timeout(MODELS_TIMEOUT_MS) });
+    if (!response.ok) {
+      throw new Error(`Ollama antwortet nicht (${response.status}). Läuft Ollama auf ${base}?`);
+    }
+    const json = await response.json();
+    return (json?.models || []).map((m) => m.name || m.model || String(m));
+  }
+
+  const key = getApiKey(apiKey, apiBackend);
+  const response = await fetch(`${getApiBase({ apiBackend })}/models`, {
+    method: 'GET',
+    headers: key ? providerHeaders(apiBackend, key) : {},
+    signal: AbortSignal.timeout(MODELS_TIMEOUT_MS),
+  });
+  if (!response.ok) throw await antwortFehler(response, 'Modellliste');
+  const json = await response.json();
+  return (json?.data || [])
+    .map((m) => m?.id)
+    .filter((id) => typeof id === 'string' && id)
+    .sort((a, b) => a.localeCompare(b));
+}
