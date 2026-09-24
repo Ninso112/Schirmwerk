@@ -48,6 +48,21 @@ Würfelt eine Formel (z.B. `3W6+5`).
 - **Args:** `formula: string`
 - **Unterstützt:** `D` und `W`, Modifier `+/-`
 
+### read_chronicle
+Liest die Chronik der Spielwelt, sortiert nach Spielwelt-Zeit.
+- **Args:** —
+
+### search_rules
+Durchsucht das ganze Regelwerk aus `Regelwerk.pdf` — auch den Teil, der nicht
+mehr in den Prompt passt — und liefert bis zu fünf Stellen.
+- **Args:** `query: string`
+
+### roll_group_check
+Gruppenprobe: jeder Spielercharakter würfelt W100 gegen seinen eigenen Wert
+im genannten Skill; wer ihn nicht hat, würfelt nicht. Jeder Wurf landet im
+Würfel-Log.
+- **Args:** `skill: string`
+
 ### read_random_tables
 Listet die Zufallstabellen der Kampagne mit der Zahl ihrer Einträge. Mit
 `name` stattdessen die nummerierten Einträge dieser einen Tabelle.
@@ -65,6 +80,11 @@ Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
   - `skill: string` – Name des Skills
 
 ## Schreib-Tools (Bestätigung erforderlich)
+
+### add_chronicle_entry
+Hält ein Ereignis in der Chronik fest — mit der aktuellen Zeit des
+Spielwelt-Kalenders, falls er eingeschaltet ist.
+- **Args:** `text: string`
 
 ### create_random_table
 Legt eine Zufallstabelle an. Leere Einträge fallen weg, höchstens 1000.

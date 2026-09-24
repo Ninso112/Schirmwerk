@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { sendChatMessage, getModels } from './api.js';
 import { getPublicSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
 import { initSystemPrompt } from './systemPrompt.js';
+import { sucheImRegelwerk } from './regelwerk.js';
 import {
   initDatabase,
   closeDatabase,
@@ -20,6 +21,7 @@ import {
   getAllFactions, createFaction, updateFaction, deleteFaction, reorderFactions,
   getAllItems, createItem, updateItem, deleteItem,
   getAllRandomTables, createRandomTable, updateRandomTable, deleteRandomTable,
+  getAllChronicle, createChronicleEntry, updateChronicleEntry, deleteChronicleEntry,
   buildContext,
   globalSearch,
   getCombatState,
@@ -198,10 +200,10 @@ async function activateCampaign(name) {
 // Gruppe still ein veraltetes Bild zeigen. Deshalb der Umweg über die
 // Negativliste.
 const NUR_LESENDE_KANAELE = new Set([
-  'settings:get', 'settings:testConnection', 'settings:getModels',
+  'settings:get', 'settings:testConnection', 'settings:getModels', 'rules:search',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
-  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll',
+  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll',
   // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
   // Eintrag lud das Spielerfenster jedes Mal komplett neu.
   'context:build',
@@ -387,6 +389,15 @@ function registerIpcHandlers() {
   ipcMain.handle('items:update', (_e, { id, data }) => updateItem(id, data));
   ipcMain.handle('items:delete', (_e, id) => deleteItem(id));
 
+  // Chronik der Spielwelt
+  ipcMain.handle('chronicle:getAll', () => getAllChronicle());
+  ipcMain.handle('chronicle:create', (_e, data) => createChronicleEntry(data));
+  ipcMain.handle('chronicle:update', (_e, { id, data }) => updateChronicleEntry(id, data));
+  ipcMain.handle('chronicle:delete', (_e, id) => deleteChronicleEntry(id));
+
+  // Regelwerk-Suche (Text aus Regelwerk.pdf)
+  ipcMain.handle('rules:search', (_e, anfrage) => sucheImRegelwerk(String(anfrage ?? '')));
+
   // Karten
   ipcMain.handle('maps:getAll', () => listMaps());
   ipcMain.handle('maps:create', (_e, data) => createMap(data));
@@ -553,11 +564,11 @@ function registerIpcHandlers() {
   });
 
   // --- KI-Chat-Verlauf ---
-  ipcMain.handle('chat:history', () => {
-    try { return listChatMessages(); } catch (err) { swallowError(err, 'chat:history'); return []; }
+  ipcMain.handle('chat:history', (_e, thread) => {
+    try { return listChatMessages(thread); } catch (err) { swallowError(err, 'chat:history'); return []; }
   });
-  ipcMain.handle('chat:clearHistory', () => {
-    try { clearChatMessages(); return { ok: true }; }
+  ipcMain.handle('chat:clearHistory', (_e, thread) => {
+    try { clearChatMessages(thread); return { ok: true }; }
     catch (err) { swallowError(err, 'chat:clearHistory'); return { ok: false }; }
   });
 
@@ -668,7 +679,7 @@ function registerIpcHandlers() {
     // der Datenbank, wenn das Fenster während der Antwort geschlossen wird.
     const letzteFrage = [...prepared.messages].reverse().find((m) => m.role === 'user');
     if (letzteFrage) {
-      try { appendChatMessage('user', letzteFrage.content); }
+      try { appendChatMessage('user', letzteFrage.content, payload?.thread); }
       catch (err) { swallowError(err, 'chat:persistUser'); }
     }
 
@@ -679,7 +690,7 @@ function registerIpcHandlers() {
         requestConfirmation,
         signal: controller.signal,
       });
-      try { appendChatMessage('assistant', ergebnis?.content); }
+      try { appendChatMessage('assistant', ergebnis?.content, payload?.thread); }
       catch (err) { swallowError(err, 'chat:persistAssistant'); }
       return ergebnis;
     } catch (err) {

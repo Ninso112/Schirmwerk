@@ -65,11 +65,11 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `plotHooks:delete`   | R → M    | `id`           | —                 |
 | `plotHooks:reorder`  | R → M    | `id[]`         | —                 |
 
-## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen, Karten
+## Locations, Sessions, Notes, Quests, Factions, Items, Zufallstabellen, Karten, Chronik
 
 Folgen dem gleichen `<domäne>:{getAll, create, update, delete}`-
 Schema wie oben. Die Kanäle heißen `locations:`, `sessions:`, `notes:`,
-`quests:`, `factions:`, `items:`, `randomTables:` und `maps:`.
+`quests:`, `factions:`, `items:`, `randomTables:`, `maps:` und `chronicle:`.
 `randomTables:*` speichert `entries` als Liste von Texten.
 
 `maps:*` verwaltet die Karten einer Kampagne (`name`, `image_path`, `fog` als
@@ -77,6 +77,19 @@ JSON des Nebels) ohne Changelog. `maps:getAll` liefert sie ohne Filter;
 `maps:delete` entfernt auch die Marker der Orte auf dieser Karte. Welche
 Karte das Spielerfenster zeigt, steht in `meta:get('activeMapId')`. Orte
 verweisen über `map_id` auf ihre Karte.
+
+`chronicle:*` hält Ereignisse der Spielwelt fest (`text`, `world_minutes` als
+Zeit des Spielwelt-Kalenders oder `null`); `chronicle:getAll` sortiert nach
+Spielwelt-Zeit, Einträge ohne Zeit hinten.
+
+## Regelwerk
+
+| Channel        | Richtung | Payload         | Rückgabe |
+|----------------|----------|-----------------|----------|
+| `rules:search` | R → M    | `query: string` | `{ verfuegbar, treffer: [{ ausschnitt, position }] }` |
+
+Durchsucht den vollständigen Text aus `Regelwerk.pdf` (der System-Prompt
+bekommt nur den Anfang). `verfuegbar` ist `false`, wenn kein PDF geladen ist.
 
 `story:reorder`, `quests:reorder`, `factions:reorder` und `plotHooks:reorder` nehmen die IDs
 in der per Drag-and-Drop gesetzten Reihenfolge und schreiben `sort_order`

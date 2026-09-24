@@ -5,6 +5,16 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Links im KI-Chat**: Namen von Einträgen (auch gerade angelegte) sind
+  verlinkt und öffnen den Eintrag.
+- **Getrennte KI-Verläufe** für Spielabend und Vorbereitung.
+- **Gruppenprobe** im Würfel-Tab und als KI-Werkzeug `roll_group_check`.
+- **Regelwerk-Suche** über den ganzen PDF-Text — in der Volltextsuche und
+  als KI-Werkzeug `search_rules` (der Prompt enthält nur den Anfang).
+- **Chronik der Spielwelt** (Log-Tab), mit Spielwelt-Zeit; KI-Werkzeuge
+  `read_chronicle` und `add_chronicle_entry`; im Kompendium.
+- **Pinnwand** mit angehefteten Einträgen neben dem Chat.
+- **Befehlspalette** (`Strg+P`, umbelegbar).
 - **Mehrere Karten je Kampagne**, jede mit eigenen Markern und eigenem
   Nebel; welche die Spieler sehen, wird getrennt freigegeben. Die bisherige
   Einzelkarte wird beim ersten Start samt Nebel und Markern übernommen.
@@ -39,6 +49,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - **Helle Farbschemata: blasser, kaum lesbarer Text** in Würfel-Tab,
   Chat, Einstellungen, Story, Log, Karte und Kampf — 23 Stellen hatten
   fest eingebautes Beinahe-Weiss statt der Textfarbe des Schemas.
+- **Hotkey-Einstellungen nur auf Deutsch** und die Standardbelegung an
+  vier Stellen gepflegt; jetzt übersetzbar und aus einer Quelle.
+- **Notizen: „Bearbeiten“/„Vorschau“ fest auf Deutsch.**
 - **Statuseffekte liessen sich nicht mehr abschalten**: der Stapel blieb
   bei 2 hängen, weil die Einträge statt der Stapelzahl gezählt wurden.
 - **Dashboard, Vorbereitung und Suche ohne Hintergrund und Rahmen**: sie

@@ -174,6 +174,42 @@ export const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'read_chronicle',
+      description: 'Liest die Chronik der Spielwelt: was wann geschah, in Spielwelt-Zeit sortiert.',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_rules',
+      description: 'Durchsucht das ganze HTBAH-Regelwerk (auch Teile, die nicht im Prompt stehen) und liefert die passenden Stellen.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Suchwörter, z.B. "Fernkampf Deckung"' },
+        },
+        required: ['query'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'roll_group_check',
+      description: 'Gruppenprobe: alle Spielercharaktere würfeln W100 auf denselben Skill, jeder gegen seinen eigenen Wert.',
+      parameters: {
+        type: 'object',
+        properties: {
+          skill: { type: 'string', description: 'Name des Skills, z.B. "Wahrnehmung"' },
+        },
+        required: ['skill'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'read_random_tables',
       description: 'Listet die Zufallstabellen der Kampagne (Beute, Wetter, Gerüchte …). '
         + 'Mit name die Einträge einer Tabelle.',
@@ -197,6 +233,20 @@ export const TOOLS = [
           name: { type: 'string', description: 'Name der Tabelle' },
         },
         required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_chronicle_entry',
+      description: 'Hält ein Ereignis in der Chronik der Spielwelt fest, zur aktuellen Spielwelt-Zeit (falls der Kalender läuft).',
+      parameters: {
+        type: 'object',
+        properties: {
+          text: { type: 'string', description: 'Was geschah, in einem Satz' },
+        },
+        required: ['text'],
       },
     },
   },
@@ -540,6 +590,7 @@ export const TOOLS = [
 // Set der Schreib-Tools die Bestätigung brauchen
 export const WRITE_TOOLS = new Set([
   'create_item',
+  'add_chronicle_entry',
   'create_random_table',
   'create_enemy_template',
   'spawn_from_template',
@@ -580,6 +631,8 @@ export function getToolHumanDescription(name, args) {
       const menge = Math.max(1, Math.round(Number(args.quantity) || 1));
       return `Gegenstand "${args.name}"${menge > 1 ? ` (${menge}x)` : ''} im Katalog anlegen`;
     }
+    case 'add_chronicle_entry':
+      return `In der Chronik festhalten: "${String(args.text ?? '').slice(0, 80)}"`;
     case 'create_random_table':
       return `Zufallstabelle "${args.name}" mit ${Array.isArray(args.entries) ? args.entries.length : 0} Einträgen anlegen`;
     case 'create_enemy_template':

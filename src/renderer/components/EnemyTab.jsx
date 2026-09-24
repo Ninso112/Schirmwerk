@@ -5,6 +5,7 @@ import { useNpcs } from '../hooks/useDatabase.js';
 import { confirmDialog, promptDialog } from './ConfirmDialog.jsx';
 import BestiaryDialog from './BestiaryDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
+import PinKnopf from './PinKnopf.jsx';
 import { showToast } from '../hooks/useToast.js';
 import { npcToTemplate } from '../../shared/bestiary.js';
 import { NPC_CATEGORY, NPC_CATEGORIES, NPC_DISPOSITION, NPC_DISPOSITIONS } from '../../shared/constants.js';
@@ -211,6 +212,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
             </span>
           </div>
           <div className="npc-sheet-topbar-right">
+            {!isNew && <PinKnopf type="npcs" id={form.id} className="npc-btn" />}
             {!isNew && (
               <button
                 className="npc-btn npc-btn--danger"

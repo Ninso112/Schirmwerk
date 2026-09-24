@@ -6,6 +6,7 @@ import React from 'react';
 import SafeMarkdown from './SafeMarkdown.jsx';
 import { useT } from '../hooks/useT.js';
 import { zeigeSpielern } from '../utils/handout.js';
+import PinKnopf from './PinKnopf.jsx';
 
 export default function NotesView({
   notes,
@@ -80,6 +81,7 @@ export default function NotesView({
                 </span>
               )}
               <div className="log-editor-actions">
+                <PinKnopf type="notes" id={local.id} className="log-btn" />
                 {local.id && (
                   <button
                     type="button"
@@ -91,7 +93,7 @@ export default function NotesView({
                   </button>
                 )}
                 <button type="button" className={`log-btn ${notePreview ? 'log-btn--active' : ''}`} onClick={() => setNotePreview((p) => !p)}>
-                  {notePreview ? 'Bearbeiten' : 'Vorschau'}
+                  {notePreview ? t('edit') : t('notePreview')}
                 </button>
                 {local.id && <button type="button" className="log-btn log-btn--danger" onClick={onDeleteNote}>{t('delete')}</button>}
                 <button type="button" className="log-btn log-btn--primary" onClick={handleSave} disabled={savingNote}>

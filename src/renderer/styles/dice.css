@@ -290,6 +290,27 @@
   min-width: 0;
 }
 
+.dice-gruppe-card { grid-column: 1 / -1; }
+
+.dice-gruppe-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  animation: dicePop 220ms ease-out;
+}
+
+.dice-gruppe-tabelle td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.dice-mono-zelle { font-variant-numeric: tabular-nums; text-align: right; width: 4em; }
+.dice-gruppe-tabelle .is-criticalSuccess td:last-child { color: #d4af37; font-weight: 700; }
+.dice-gruppe-tabelle .is-success td:last-child { color: #2ecc71; }
+.dice-gruppe-tabelle .is-failure td:last-child { color: #e67e22; }
+.dice-gruppe-tabelle .is-criticalFailure td:last-child { color: #e74c3c; font-weight: 700; }
+.dice-gruppe-tabelle .is-ohne { color: var(--color-text-muted); }
+
 /* Responsive: Dice-Tab */
 @media (max-width: 960px) {
   .dice-grid { grid-template-columns: 1fr; }

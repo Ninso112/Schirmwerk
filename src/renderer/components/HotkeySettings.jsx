@@ -1,31 +1,12 @@
 // Hotkey-Konfiguration in den Settings.
-// Erlaubt dem User, Ctrl+F, Ctrl+K, Ctrl+Z neu zu belegen.
+// Erlaubt dem User, die Tastenkürzel aus HOTKEY_DEFAULTS neu zu belegen.
 
 import React, { useState, useEffect } from 'react';
 import { useHotkeyRecorder, formatKeyCode } from '../hooks/useHotkeyRecorder.js';
 import { useT } from '../hooks/useT.js';
+import { HOTKEY_DEFAULTS } from '../../shared/constants.js';
 
-const HOTKEY_LABELS = {
-  tabPrefix: 'Tab-Wechsel (Präfix)',
-  search: 'Suche',
-  combat: 'Kampf-Tracker',
-  undo: 'Rückgängig',
-};
-
-const HOTKEY_DESCRIPTIONS = {
-  tabPrefix: 'Verwendet Ctrl+[Zahl] für die Tab-Navigation. Standard: Zifferntasten.',
-  search: 'Öffnet die Volltextsuche.',
-  combat: 'Öffnet/schließt den Kampf-Tracker.',
-  undo: 'Macht die letzte Aktion rückgängig (Shift+Ctrl+Z für Redo).',
-};
-
-const HOTKEY_DEFAULTS = {
-  tabPrefix: 'Digit',
-  search: 'KeyF',
-  combat: 'KeyK',
-  undo: 'KeyZ',
-};
-
+// Beschriftungen: hotkeyLabel_<name> und hotkeyDesc_<name> in den Locales.
 export default function HotkeySettings({ hotkeys, onChange }) {
   const t = useT();
   // Erkennt, ob der User von den Standardwerten abweicht
@@ -52,12 +33,12 @@ export default function HotkeySettings({ hotkeys, onChange }) {
       <div className="settings-help" style={{ marginBottom: 8 }}>
         {t('hotkeyHelp')}
       </div>
-      {Object.keys(HOTKEY_LABELS).map((key) => (
+      {Object.keys(HOTKEY_DEFAULTS).map((key) => (
         <HotkeyRow
           key={key}
           hotkeyKey={key}
-          label={HOTKEY_LABELS[key]}
-          description={HOTKEY_DESCRIPTIONS[key]}
+          label={t(`hotkeyLabel_${key}`)}
+          description={t(`hotkeyDesc_${key}`)}
           value={hotkeys[key] || HOTKEY_DEFAULTS[key]}
           onChange={(newValue) => onChange({ ...hotkeys, [key]: newValue })}
         />

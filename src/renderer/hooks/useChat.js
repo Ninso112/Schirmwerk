@@ -26,7 +26,9 @@ const WILLKOMMEN = createMessage(
   ].join('\n'),
 );
 
+/** @param {{thread?: 'spiel'|'vorbereitung', tools?: any, model?: string, temperature?: number, maxTokens?: number}} options */
 export default function useChat(options = {}) {
+  const thread = options.thread || 'spiel';
   const [messages, setMessages] = useState(() => [WILLKOMMEN]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +47,7 @@ export default function useChat(options = {}) {
     // Antworten verwerfen, die nach einem weiteren Wechsel eintreffen —
     // sonst überschreibt der Verlauf der alten Kampagne den neuen.
     let veraltet = false;
-    api.invoke('chat:history')
+    api.invoke('chat:history', thread)
       .then((rows) => {
         if (veraltet) return;
         if (!Array.isArray(rows) || rows.length === 0) {
@@ -62,7 +64,7 @@ export default function useChat(options = {}) {
       .catch(() => { /* Kein Verlauf verfügbar: Willkommensnachricht bleibt */ });
 
     return () => { veraltet = true; };
-  }, [verlaufToken]);
+  }, [verlaufToken, thread]);
 
   useEffect(() => {
     const api = window?.electron?.ipc;
@@ -74,13 +76,13 @@ export default function useChat(options = {}) {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     try {
-      await api.invoke('chat:clearHistory');
+      await api.invoke('chat:clearHistory', thread);
       setMessages([WILLKOMMEN]);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, []);
+  }, [thread]);
 
   const activeRequestRef = useRef(null);
   // Merkt sich, dass der Nutzer selbst abgebrochen hat: die Meldung soll
@@ -172,6 +174,7 @@ export default function useChat(options = {}) {
 
         const result = await api.invoke('chat:sendMessage', {
           requestId,
+          thread,
           messages: historyForApi,
           tools: options.tools,
           model: options.model,
@@ -215,7 +218,7 @@ export default function useChat(options = {}) {
         setMessages((prev) => [...prev.filter((m) => m.id !== assistantMsg.id), createMessage('error', message)]);
       }
     },
-    [cleanupStream, loading, options.maxTokens, options.model, options.temperature, options.tools],
+    [cleanupStream, loading, thread, options.maxTokens, options.model, options.temperature, options.tools],
   );
 
   return { messages, loading, error, sendMessage, clearHistory, abort };

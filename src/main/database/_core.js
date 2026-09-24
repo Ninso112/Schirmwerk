@@ -220,6 +220,16 @@ CREATE TABLE IF NOT EXISTS maps (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Chronik der Spielwelt: was wann geschah. world_minutes ist die Zeit
+-- des Spielwelt-Kalenders (shared/kalender.js), NULL ohne Kalender.
+CREATE TABLE IF NOT EXISTS chronicle (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  text TEXT NOT NULL,
+  world_minutes INTEGER,
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 -- Zufallstabellen (Beute, Wetter, Gerüchte …). entries ist eine
 -- JSON-Liste von Texten; jeder Eintrag ist gleich wahrscheinlich, ein
 -- doppelter zählt entsprechend doppelt.
@@ -392,6 +402,8 @@ export function initDatabase(campaignName = 'default') {
       .map((t) => `ALTER TABLE ${t} ADD COLUMN sort_order INTEGER DEFAULT 0`),
     // Auf welcher Karte der Marker eines Ortes sitzt.
     'ALTER TABLE locations ADD COLUMN map_id INTEGER',
+    // Getrennte KI-Verläufe (siehe chat.js); Bestehendes gehört zum Spielabend.
+    "ALTER TABLE chat_messages ADD COLUMN thread TEXT DEFAULT 'spiel'",
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
@@ -528,7 +540,7 @@ export function stringifyJsonFields(data, jsonFields) {
 
 const ALLOWED_TABLES = new Set([
   'characters', 'npcs', 'story_scenes', 'plot_hooks', 'locations',
-  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables',
+  'sessions', 'notes', 'quests', 'factions', 'items', 'random_tables', 'chronicle',
 ]);
 
 const ALLOWED_WHERE_COLUMNS = {

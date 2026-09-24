@@ -5,6 +5,7 @@ import { showToast } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
+import PinKnopf from './PinKnopf.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
@@ -511,6 +512,7 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
           {t('backOverview')}
         </button>
         <div className="char-sheet-actions">
+          {!isNew && <PinKnopf type="characters" id={form.id} className="char-btn" />}
           <button className="char-btn char-btn--primary" onClick={handleSave} disabled={saving}>
             {saving ? t('saving') : t('save')}
           </button>

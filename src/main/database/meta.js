@@ -18,6 +18,8 @@ export const META_KEYS = new Set([
   'activeMapId',
   // Spielwelt-Kalender (JSON, siehe shared/kalender.js), opt-in.
   'worldCalendar',
+  // Angeheftete Einträge (JSON, siehe shared/pinnwand.js).
+  'pinboard',
 ]);
 
 export function getMeta(key) {

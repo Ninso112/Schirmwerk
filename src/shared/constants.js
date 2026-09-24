@@ -129,3 +129,16 @@ export const MAX_TOOL_ITERATIONS = 5;
 // liess jede Anfrage über einen Spielabend immer teurer werden, bis zum
 // Kontextlimit des Modells.
 export const MAX_VERLAUF_NACHRICHTEN = 40;
+
+/**
+ * Standard-Tastenkürzel (Strg + Taste, als KeyboardEvent.code). Einzige
+ * Quelle für Einstellungen, App und Hotkey-Editor — vorher an vier
+ * Stellen gepflegt.
+ */
+export const HOTKEY_DEFAULTS = Object.freeze({
+  tabPrefix: 'Digit', // Strg+1..N für Tab-Wechsel
+  search: 'KeyF', // Volltextsuche
+  combat: 'KeyK', // Kampf-Tracker
+  undo: 'KeyZ', // Rückgängig (mit Shift: Wiederholen)
+  palette: 'KeyP', // Befehlspalette
+});

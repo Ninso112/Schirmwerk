@@ -8,6 +8,7 @@
 
 import { SCENE_STATUS } from './constants.js';
 import { leseBeziehungen, beziehungsZielName } from './beziehungsnetz.js';
+import { zeitText } from './kalender.js';
 
 const text = (wert) => (wert == null ? '' : String(wert).trim());
 const liste = (wert) => (Array.isArray(wert) ? wert.map(text).filter(Boolean) : []);
@@ -129,6 +130,13 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
       [t('kompEffect'), i.effect],
       [t('kompNotes'), i.notes, true],
     ]),
+  })));
+
+  // Was in der Spielwelt geschah, ist auch für die Spieler Geschichte.
+  kapitelMit(t('chronikTitle'), (d.chronicle || []).map((e) => ({
+    titel: text(e.text),
+    untertitel: e.world_minutes != null ? zeitText(e.world_minutes, t) : '',
+    felder: [],
   })));
 
   const sitzungen = [...(d.sessions || [])].sort((a, b) => (a.session_number ?? 0) - (b.session_number ?? 0));

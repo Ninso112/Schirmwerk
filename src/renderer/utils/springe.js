@@ -16,6 +16,8 @@ export const TYPE_TABS = {
   // Vorlagen aus dem globalen Bestiarium. Sie liegen nicht in der
   // Kampagnen-Datenbank, werden aber im Gegner-Tab verwaltet.
   enemy_templates: 'enemies',
+  // Von der Pinnwand aus: Zufallstabellen leben im Würfel-Tab.
+  random_tables: 'dice',
 };
 
 export const SPRUNG_EVENT = 'schirmwerk:springe';

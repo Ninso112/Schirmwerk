@@ -325,3 +325,35 @@
   border-color: rgb(var(--accent-rgb));
   color: var(--color-text);
 }
+
+/* Verweis auf einen Eintrag der Kampagne (siehe shared/chatLinks.js) */
+.md-eintrag-link {
+  color: rgb(var(--accent-soft-rgb));
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.md-eintrag-link:hover { text-decoration-style: solid; }
+
+.chat-thread-row {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+}
+
+.chat-thread-btn {
+  flex: 1;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chat-thread-btn.is-active {
+  color: var(--color-text);
+  border-color: rgba(var(--accent-soft-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.12);
+}

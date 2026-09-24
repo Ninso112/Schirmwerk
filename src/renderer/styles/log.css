@@ -307,3 +307,26 @@
   padding: 0 8px;
   font-size: 11px;
 }
+
+/* Chronik der Spielwelt */
+.chronik-view { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); min-height: 0; overflow: auto; }
+.chronik-eingabe { display: flex; gap: var(--space-sm); }
+.chronik-eingabe .log-input { flex: 1; }
+.chronik-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.chronik-eintrag {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 13px;
+}
+
+.chronik-zeit { flex-shrink: 0; min-width: 11em; color: rgb(var(--accent-soft-rgb)); font-variant-numeric: tabular-nums; }
+.chronik-text { flex: 1; color: var(--color-text); }
+.chronik-loeschen { background: none; border: none; color: var(--color-text-muted); cursor: pointer; font-size: 16px; }
+.chronik-loeschen:hover { color: #ff6b6b; }
+.log-hint { font-size: 11px; color: var(--color-text-muted); }

@@ -1,4 +1,5 @@
 import { swallowError } from './logger.js';
+import { sucheImRegelwerk } from './regelwerk.js';
 import {
   getDb, appendDiceLog, parseJsonFields,
   getAllCharacters,
@@ -11,12 +12,15 @@ import {
   createLocation, updateLocation,
   getAllItems, createItem,
   getAllRandomTables, createRandomTable,
+  getAllChronicle, createChronicleEntry, getMeta,
   listTemplates, createTemplate,
   copyPortrait,
 } from './database/index.js';
-import { rollFormula, evaluateW100, rollDie } from '../shared/dice.js';
+import { rollFormula, evaluateW100, rollDie, findeSkillWert, gruppenprobe } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
 import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js';
+import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
+import { t } from '../shared/uiStrings.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
@@ -54,6 +58,8 @@ function beziehungenText(roh) {
     .map((b) => (b.text ? `${b.name} (${b.text})` : b.name))
     .join('; ');
 }
+
+const chronikZeit = (minuten) => zeitText(minuten, (key, params) => t(key, params, 'de'));
 
 // Haupt-Dispatcher
 export function executeTool(toolName, toolArgs = {}) {
@@ -243,19 +249,7 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'roll_skill_check': {
         const char = findCharacterByName(toolArgs.character);
         if (!char) return toolError(toolName, 'NOT_FOUND', `Charakter "${toolArgs.character}" nicht gefunden.`);
-        const skills = char.skills || {};
-        let skillValue = null;
-        for (const cat of Object.values(skills)) {
-          if (typeof cat === 'object') {
-            for (const [sName, sVal] of Object.entries(cat)) {
-              if (sName.toLowerCase() === toolArgs.skill.toLowerCase()) {
-                skillValue = sVal;
-                break;
-              }
-            }
-          }
-          if (skillValue !== null) break;
-        }
+        const skillValue = findeSkillWert(char.skills, toolArgs.skill);
         if (skillValue === null) return toolError(toolName, 'NOT_FOUND', `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden.`);
         const roll = rollDie(100);
         const outcome = evaluateW100(roll, skillValue);
@@ -272,7 +266,47 @@ export function executeTool(toolName, toolArgs = {}) {
         return `**W100-Probe:** ${char.name} → ${toolArgs.skill} (${skillValue})\nWurf: ${roll} → **${outcome}**`;
       }
 
+      case 'read_chronicle': {
+        const eintraege = getAllChronicle();
+        if (!eintraege.length) return 'Die Chronik ist noch leer.';
+        return eintraege.map((e) => `- ${e.world_minutes != null ? `${chronikZeit(e.world_minutes)}: ` : ''}${e.text}`).join('\n');
+      }
+
+      case 'search_rules': {
+        const { verfuegbar, treffer } = sucheImRegelwerk(String(toolArgs.query || ''), { max: 5, umfeld: 500 });
+        if (!verfuegbar) return toolError(toolName, 'NOT_FOUND', 'Kein Regelwerk.pdf geladen.');
+        if (!treffer.length) return `Keine Stelle im Regelwerk zu "${toolArgs.query}".`;
+        return treffer.map((t, i) => `[${i + 1}] ${t.ausschnitt}`).join('\n\n');
+      }
+
+      case 'roll_group_check': {
+        const skill = String(toolArgs.skill || '').trim();
+        if (!skill) return toolError(toolName, 'INVALID_ARGS', 'Welcher Skill soll geprobt werden?');
+        const ergebnisse = gruppenprobe(getAllCharacters().filter((c) => c.is_player_character !== 0), skill);
+        const mitWert = ergebnisse.filter((e) => e.wurf !== null);
+        if (mitWert.length === 0) return toolError(toolName, 'NOT_FOUND', `Niemand in der Gruppe hat den Skill "${skill}".`);
+        for (const e of mitWert) {
+          try {
+            appendDiceLog({ character_name: e.name, skill_name: skill, skill_value: e.wert,
+              roll_result: e.wurf, formula: 'W100', outcome: evaluateW100(e.wurf, e.wert) });
+          } catch (err) { swallowError(err, 'roll_group_check:append'); }
+        }
+        return `**Gruppenprobe ${skill}:**\n` + ergebnisse.map((e) => (e.wurf === null
+          ? `- ${e.name}: hat den Skill nicht`
+          : `- ${e.name} (${e.wert}): ${e.wurf} → **${evaluateW100(e.wurf, e.wert)}**`)).join('\n');
+      }
+
       // --- SCHREIB-TOOLS ---
+
+      case 'add_chronicle_entry': {
+        const text = String(toolArgs.text || '').trim();
+        if (!text) return toolError(toolName, 'INVALID_ARGS', 'Was soll in die Chronik?');
+        // Mit Kalender zur aktuellen Spielwelt-Zeit, sonst ohne Zeit.
+        const kalender = leseKalender(getMeta(KALENDER_META_KEY));
+        const minuten = kalender.enabled ? kalender.minuten : null;
+        createChronicleEntry({ text, world_minutes: minuten });
+        return `In der Chronik festgehalten${minuten != null ? ` (${chronikZeit(minuten)})` : ''}: ${text}`;
+      }
       case 'create_character': {
         const skills = toolArgs.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
         const hp = toolArgs.hp || 10;

@@ -6,6 +6,8 @@ import { confirmDialog } from './ConfirmDialog.jsx';
 import { useT } from '../hooks/useT.js';
 import { showToast } from '../hooks/useToast.js';
 import { KI_AUFTRAG_EVENT } from '../utils/kiAuftrag.js';
+import { useVerlinkbareNamen } from '../hooks/useVerlinkbareNamen.js';
+import { verlinkeNamen } from '../../shared/chatLinks.js';
 import '../styles/chat.css';
 
 const QUICK_PROMPTS = [
@@ -29,10 +31,20 @@ function formatTimestamp(timestamp) {
 
 export default function ChatPanel({ collapsed, onToggle }) {
   const t = useT();
-  const { messages, loading, error, sendMessage, clearHistory, abort } = useChat();
+  // Spielabend oder Vorbereitung. Gemerkt je Rechner — reine Bequemlichkeit.
+  const [thread, setThread] = useState(() => {
+    try { return localStorage.getItem('schirmwerk.chatThread') === 'vorbereitung' ? 'vorbereitung' : 'spiel'; } catch { return 'spiel'; }
+  });
+  const waehleThread = useCallback((naechster) => {
+    setThread(naechster);
+    try { localStorage.setItem('schirmwerk.chatThread', naechster); } catch { /* ohne Speicher gilt es nur bis zum Neustart */ }
+  }, []);
+  const { messages, loading, error, sendMessage, clearHistory, abort } = useChat({ thread });
   const [inputValue, setInputValue] = useState('');
   const [contextInfo, setContextInfo] = useState(null);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  // Nach jeder Antwort neu: die KI kann gerade etwas angelegt haben.
+  const verlinkbar = useVerlinkbareNamen(loading);
 
   useEffect(() => {
     const api = window?.electron?.ipc;
@@ -168,6 +180,25 @@ export default function ChatPanel({ collapsed, onToggle }) {
           </>
         )}
       </header>
+      {!collapsed && (
+        <div className="chat-thread-row" role="tablist" aria-label={t('chatThreadAria')}>
+          {[['spiel', 'chatThreadGame'], ['vorbereitung', 'chatThreadPrep']].map(([id, key]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={thread === id}
+              className={`chat-thread-btn ${thread === id ? 'is-active' : ''}`}
+              onClick={() => waehleThread(id)}
+              // Mitten in einer Antwort umzuschalten, schriebe sie in den falschen Verlauf.
+              disabled={loading && thread !== id}
+              title={t(`${key}Title`)}
+            >
+              {t(key)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {!collapsed && (
         <div className="chat-panel-body">
@@ -197,7 +228,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
                   <div className="chat-bubble">
                     {isAssistant ? (
                       <div className="chat-markdown">
-                        <SafeMarkdown>{msg.content}</SafeMarkdown>
+                        <SafeMarkdown>{verlinkeNamen(msg.content, verlinkbar)}</SafeMarkdown>
                       </div>
                     ) : (
                       <div className="chat-plain">{msg.content}</div>

@@ -81,6 +81,19 @@ describe('Datenbank-Integration', () => {
     expect(() => db.updateMap(zweite, { name: '  ' })).toThrow();
   });
 
+  it('sortiert die Chronik nach Spielwelt-Zeit, Zeitloses hinten, und kennt Undo', () => {
+    db.createChronicleEntry({ text: 'Ohne Zeit' });
+    db.createChronicleEntry({ text: 'Tag 2', world_minutes: 2000 });
+    db.createChronicleEntry({ text: 'Tag 1', world_minutes: 600 });
+    expect(db.getAllChronicle().map((e) => e.text)).toEqual(['Tag 1', 'Tag 2', 'Ohne Zeit']);
+    expect(() => db.createChronicleEntry({ text: '  ' })).toThrow();
+
+    const eintrag = db.listChangelog(1)[0];
+    expect(eintrag.entity_type).toBe('chronicle_entry');
+    expect(db.undoChangelogEntry(eintrag.id)).toEqual({ ok: true });
+    expect(db.getAllChronicle().map((e) => e.text)).toEqual(['Tag 2', 'Ohne Zeit']);
+  });
+
   it('schreibt nichts, wenn der Changelog-Eintrag scheitert', () => {
     const vorher = db.getAllQuests().length;
     db.getDb().exec('ALTER TABLE changelog RENAME TO changelog_weg');

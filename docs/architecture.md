@@ -105,7 +105,7 @@ nicht, damit neue Schemata ohne Eingriff dort auskommen.
 ### KI-Chat mit Tool-Use
 1. User sendet Nachricht
 2. `chat:sendMessage` mit Messages + Tools
-3. Main: `sendChatMessage` (OpenRouter / OpenCode Zen / Command Code / Ollama, Anbieter in `src/shared/providers.js`)
+3. Main: `sendChatMessage` (OpenRouter / OpenCode Zen / Command Code / Ollama, Anbieter in `src/shared/providers.js`); das Regelwerk liest `src/main/regelwerk.js` einmal aus — gekürzt für den Prompt, vollständig für die Suche
 4. Loop: Wenn `tool_calls` zurückkommen:
    - Für jeden Tool-Call: User-Bestätigung (nur WRITE_TOOLS)
    - `executeTool(toolName, toolArgs)` → DB-Operation oder Klartext-Antwort

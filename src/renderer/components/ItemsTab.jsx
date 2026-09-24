@@ -6,6 +6,7 @@ import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import { zeigeSpielern } from '../utils/handout.js';
+import PinKnopf from './PinKnopf.jsx';
 import { showToast } from '../hooks/useToast.js';
 import { inventarErgaenzen, traegerNachGegenstand, vergleichsName } from '../../shared/inventory.js';
 import { ITEM_CATEGORIES, ITEM_RARITIES } from '../../shared/constants.js';
@@ -334,6 +335,7 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
               )}
 
               <div className="items-actions">
+                <PinKnopf type="items" id={draft.id} className="items-btn" />
                 {draft.id && (
                   <button
                     type="button"

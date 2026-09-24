@@ -49,7 +49,7 @@ export default function QuestsView({ quests, bearbeitung, onNewQuest, onReorderQ
       <main className="story-main">
         {local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('questNew')} titelBearbeiten={t('questEdit')} />
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('questNew')} titelBearbeiten={t('questEdit')} pinTyp="quests" />
             <div className="story-editor-form">
               <div className="story-field">
                 <label className="story-label">{t('questTitle')}</label>

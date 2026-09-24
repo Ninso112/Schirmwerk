@@ -82,6 +82,50 @@
   overflow: auto;
 }
 
+/* Pinnwand zwischen Inhalt und Chat */
+.pinnwand {
+  width: 240px;
+  flex-shrink: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.pinnwand-titel { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); padding: 2px 4px; }
+.pinnwand-leer { font-size: 12px; color: var(--color-text-muted); padding: 4px; }
+
+.pinnwand-karte {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 12px;
+}
+
+.pinnwand-kopf { display: flex; align-items: center; gap: 4px; }
+.pinnwand-name {
+  flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 0;
+  color: var(--color-text); font-weight: 650; font-size: 13px; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pinnwand-name:hover { color: rgb(var(--accent-soft-rgb)); }
+.pinnwand-weg { background: none; border: none; color: var(--color-text-muted); cursor: pointer; font-size: 15px; }
+.pinnwand-zeile { color: var(--color-text-muted); margin-top: 3px; line-height: 1.4; white-space: pre-line; }
+.pinnwand-wurf { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.pinnwand-wuerfeln {
+  padding: 2px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
+  border: 1px solid rgba(var(--accent-soft-rgb), 0.35); background: rgba(var(--accent-rgb), 0.14); color: var(--color-text);
+}
+.pinnwand-ergebnis { color: var(--color-text); font-weight: 600; }
+
+/* Anheften-Knopf in Editoren und Suche */
+.pin-knopf.is-angeheftet { border-color: rgba(var(--accent-soft-rgb), 0.5); color: var(--color-text); }
+
 .app-main-chat {
   position: relative;
   display: flex;

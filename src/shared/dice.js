@@ -113,3 +113,50 @@ const LOG_TEXT = {
 export function evaluateW100(roll, skillValue) {
   return LOG_TEXT[evaluateW100Detailed(roll, skillValue).kind];
 }
+
+/**
+ * Wert eines Skills, egal in welcher Kategorie und in welcher Schreibweise.
+ * @returns {number|null} null, wenn der Charakter den Skill nicht hat
+ */
+export function findeSkillWert(skills, name) {
+  const gesucht = String(name ?? '').trim().toLowerCase();
+  if (!gesucht || !skills || typeof skills !== 'object') return null;
+  for (const kategorie of Object.values(skills)) {
+    if (!kategorie || typeof kategorie !== 'object') continue;
+    for (const [skill, wert] of Object.entries(kategorie)) {
+      const zahl = Number(wert);
+      if (skill.trim().toLowerCase() === gesucht && Number.isFinite(zahl)) return zahl;
+    }
+  }
+  return null;
+}
+
+/** Alle Skill-Namen der Gruppe, alphabetisch und ohne Doppel. */
+export function alleSkillNamen(charaktere) {
+  const namen = new Map();
+  for (const c of charaktere || []) {
+    for (const kategorie of Object.values(c?.skills || {})) {
+      if (kategorie && typeof kategorie === 'object') {
+        for (const skill of Object.keys(kategorie)) {
+          const schluessel = skill.trim().toLowerCase();
+          if (!namen.has(schluessel)) namen.set(schluessel, skill.trim());
+        }
+      }
+    }
+  }
+  return [...namen.values()].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Gruppenprobe: jeder Charakter würfelt W100 gegen seinen eigenen Wert.
+ * Wer den Skill nicht hat, würfelt nicht (wurf und kind bleiben null).
+ * @returns {Array<{id: number, name: string, wert: number|null, wurf: number|null, kind: string|null}>}
+ */
+export function gruppenprobe(charaktere, skill, wuerfeln = () => rollDie(100)) {
+  return (charaktere || []).map((c) => {
+    const wert = findeSkillWert(c.skills, skill);
+    if (wert === null) return { id: c.id, name: c.name, wert: null, wurf: null, kind: null };
+    const wurf = wuerfeln();
+    return { id: c.id, name: c.name, wert, wurf, kind: evaluateW100Detailed(wurf, wert).kind };
+  });
+}

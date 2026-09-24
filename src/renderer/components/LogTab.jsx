@@ -9,6 +9,7 @@ import { useEintragBearbeiten } from '../hooks/useEintragBearbeiten.js';
 import PrepView from './PrepView.jsx';
 import SessionsView from './SessionsView.jsx';
 import NotesView from './NotesView.jsx';
+import ChronikView from './ChronikView.jsx';
 import '../styles/log.css';
 import '../styles/prep.css';
 
@@ -197,6 +198,7 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
           <button type="button" className={`log-subtab ${activeSubTab === 'sessions' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('sessions')}>{t('tabSessions')}</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'notes' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('notes')}>{t('tabNotes')}</button>
           <button type="button" className={`log-subtab ${activeSubTab === 'prep' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('prep')}>{t('tabPrep')}</button>
+          <button type="button" className={`log-subtab ${activeSubTab === 'chronik' ? 'is-active' : ''}`} onClick={() => setActiveSubTab('chronik')}>{t('chronikTitle')}</button>
         </div>
       </header>
 
@@ -224,6 +226,8 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
           onNewFolder={handleNewFolder}
         />
       )}
+
+      {activeSubTab === 'chronik' && <ChronikView />}
 
       {activeSubTab === 'prep' && (
         <PrepView

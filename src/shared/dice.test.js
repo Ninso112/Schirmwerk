@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollDie, rollFormula, isPasch, evaluateW100, evaluateW100Detailed } from './dice.js';
+import { rollDie, rollFormula, isPasch, evaluateW100, evaluateW100Detailed, findeSkillWert, alleSkillNamen, gruppenprobe } from './dice.js';
 
 describe('rollDie', () => {
   it('liefert Ganzzahlen im Bereich [1, sides]', () => {
@@ -141,5 +141,33 @@ describe('rollFormula – Syntax', () => {
 
   it('lehnt abgezogene Würfel ab, statt sie zu addieren', () => {
     expect(() => rollFormula('W20-W4')).toThrow(/nicht unterstützt/);
+  });
+});
+
+describe('Gruppenprobe', () => {
+  const gruppe = [
+    { id: 1, name: 'Alrik', skills: { Handeln: { Wahrnehmung: 60 } } },
+    { id: 2, name: 'Bela', skills: { Wissen: { ' wahrnehmung ': '40' } } },
+    { id: 3, name: 'Cato', skills: { Handeln: { Klettern: 50 } } },
+  ];
+
+  it('findet den Skill in jeder Kategorie und Schreibweise', () => {
+    expect(findeSkillWert(gruppe[1].skills, 'Wahrnehmung')).toBe(40);
+    expect(findeSkillWert(gruppe[2].skills, 'Wahrnehmung')).toBeNull();
+    expect(findeSkillWert(null, 'x')).toBeNull();
+  });
+
+  it('würfelt für jeden mit dem Skill gegen seinen eigenen Wert', () => {
+    const wuerfe = [55, 44];
+    const ergebnis = gruppenprobe(gruppe, 'wahrnehmung', () => wuerfe.shift());
+    expect(ergebnis).toEqual([
+      { id: 1, name: 'Alrik', wert: 60, wurf: 55, kind: 'criticalSuccess' },
+      { id: 2, name: 'Bela', wert: 40, wurf: 44, kind: 'criticalFailure' },
+      { id: 3, name: 'Cato', wert: null, wurf: null, kind: null },
+    ]);
+  });
+
+  it('sammelt die Skill-Namen der Gruppe ohne Doppel', () => {
+    expect(alleSkillNamen(gruppe)).toEqual(['Klettern', 'Wahrnehmung']);
   });
 });

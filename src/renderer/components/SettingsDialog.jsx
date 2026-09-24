@@ -7,6 +7,7 @@ import { confirmDialog } from './ConfirmDialog.jsx';
 import { CUSTOM_PROMPT_TEMPLATE, PROMPT_VARIABLES } from '../../shared/promptTemplate.js';
 import HotkeySettings from './HotkeySettings.jsx';
 import { PROVIDERS } from '../../shared/providers.js';
+import { HOTKEY_DEFAULTS } from '../../shared/constants.js';
 
 // Die ids entsprechen den data-palette-Werten in themes.css.
 const PALETTES = [
@@ -67,7 +68,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   const [fontSize, setFontSize] = useState(13);
   const [backupInterval, setBackupInterval] = useState(30);
   const [playerPortraits, setPlayerPortraits] = useState(false);
-  const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
+  const [hotkeys, setHotkeys] = useState(HOTKEY_DEFAULTS);
 
   const [status, setStatus] = useState('');
 

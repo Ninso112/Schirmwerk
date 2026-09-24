@@ -1,62 +1,13 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-import { app } from 'electron';
 import { getSettings } from './settings.js';
 import { TOOLS, WRITE_TOOLS } from '../shared/tools.js';
 import { MAX_TOOL_ITERATIONS } from '../shared/constants.js';
 import { beschreibeZeit } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
-
-// Pfad zum PDF-Regelwerk (liegt im Projektstamm, relativ zu app.getAppPath()).
-const PDF_PATH = path.join(app.getAppPath(), 'Regelwerk.pdf');
-
-// Maximale Zeichenanzahl aus dem PDF (~5000–6000 Tokens)
-const MAX_RULES_CHARS = 18_000;
-
-let rulesCache = null;
-
-async function extractRulesFromPdf() {
-  if (rulesCache !== null) return rulesCache;
-
-  if (!existsSync(PDF_PATH)) {
-    console.warn('[SystemPrompt] Regelwerk.pdf nicht gefunden:', PDF_PATH);
-    rulesCache = '';
-    return rulesCache;
-  }
-
-  try {
-    // pdf-parse ist auf 1.1.1 gepinnt und darf NICHT auf 2.x angehoben
-    // werden: v2 nutzt intern ein pdfjs, das die DOM-APIs DOMMatrix,
-    // Path2D und ImageData braucht. Die gibt es nur im Renderer — im
-    // Hauptprozess sind sie auch unter Electron 44 undefined (nachgemessen),
-    // das Parsing schlägt dort mit 'DOMMatrix is not defined' fehl.
-    // (Die frühere zweite Sperre, das fehlende process.getBuiltinModule,
-    // ist mit Node 24 weggefallen — die DOM-APIs bleiben der Grund.)
-    // v1.1.1 ist reines JS und CommonJS, deshalb createRequire statt import.
-    const require = createRequire(import.meta.url);
-    const pdfParse = require('pdf-parse');
-    const dataBuffer = readFileSync(PDF_PATH);
-    const data = await pdfParse(dataBuffer);
-    const fullText = (data.text || '')
-      .replace(/  +/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim()
-      .slice(0, MAX_RULES_CHARS);
-
-    rulesCache = fullText;
-    console.log(`[SystemPrompt] Regelwerk geladen: ${rulesCache.length} Zeichen aus ${data.numpages || 0} Seiten extrahiert.`);
-  } catch (err) {
-    console.error('[SystemPrompt] PDF-Parsing fehlgeschlagen:', err.message);
-    rulesCache = '';
-  }
-
-  return rulesCache;
-}
+import { ladeRegelwerk, regelwerkFuerPrompt } from './regelwerk.js';
 
 // Beim App-Start im Hintergrund laden und cachen
 export async function initSystemPrompt() {
-  await extractRulesFromPdf();
+  await ladeRegelwerk();
 }
 
 /**
@@ -174,7 +125,7 @@ function buildSections(context = {}) {
     location: formatLocation(context.location),
     lastSession: formatLastSession(context.lastSession),
     worldTime: formatWorldTime(context.kalender),
-    rules: rulesCache || '',
+    rules: regelwerkFuerPrompt(),
   };
 }
 

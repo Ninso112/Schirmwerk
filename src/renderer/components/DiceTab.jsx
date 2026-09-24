@@ -3,6 +3,7 @@ import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } fro
 import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
 import { useT } from '../hooks/useT.js';
 import RandomTablesCard from './RandomTablesCard.jsx';
+import GruppenprobeKarte from './GruppenprobeKarte.jsx';
 import '../styles/dice.css';
 
 export default function DiceTab() {
@@ -181,6 +182,8 @@ export default function DiceTab() {
             </div>
           )}
         </section>
+
+        <GruppenprobeKarte onRolled={reloadLog} />
 
         <RandomTablesCard onRolled={reloadLog} />
 

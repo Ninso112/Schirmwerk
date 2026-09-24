@@ -30,7 +30,8 @@ const AKTION_LABEL = {
  * mit dem er festgehalten wird. Im Protokoll hat sie nichts zu suchen.
  */
 // Zufallstabellen sind Vorbereitung, kein Geschehen am Spieltisch.
-const NICHT_PROTOKOLLIEREN = new Set(['session', 'random_table']);
+// Die Chronik ist selbst schon das Protokoll der Spielwelt.
+const NICHT_PROTOKOLLIEREN = new Set(['session', 'random_table', 'chronicle_entry']);
 
 function alsObjekt(roh) {
   if (roh && typeof roh === 'object') return roh;

@@ -7,6 +7,11 @@ import { KI_AUFTRAG_EVENT } from '../utils/kiAuftrag.js';
 import { SPRUNG_EVENT, TYPE_TABS } from '../utils/springe.js';
 import { useKalender } from '../hooks/useKalender.js';
 import { beschreibeZeit } from '../../shared/kalender.js';
+import { usePinnwand } from '../hooks/usePinnwand.js';
+import PinnwandPanel from './PinnwandPanel.jsx';
+import { HOTKEY_DEFAULTS } from '../../shared/constants.js';
+import CommandPalette from './CommandPalette.jsx';
+import { vorstellen, naechsterMorgen } from '../../shared/kalender.js';
 import TabBar from './TabBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import '../styles/app.css';
@@ -96,6 +101,9 @@ export default function App() {
   const [themeSetting, setThemeSetting] = useState('system');
   const [palette, setPalette] = useState('standard');
   const [searchOpen, setSearchOpen] = useState(false);
+  // Suchbegriff, mit dem die Suche öffnet (aus der Befehlspalette).
+  const [suchStart, setSuchStart] = useState('');
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [playerOpen, setPlayerOpen] = useState(false);
   // Gegner-IDs eines frisch gebauten Encounters, die der Kampf-Tracker
   // beim Öffnen gleich als Teilnehmer übernehmen soll.
@@ -104,7 +112,16 @@ export default function App() {
   // Knopf zum Leeren Sinn.
   const [handoutAktiv, setHandoutAktiv] = useState(false);
   const systemTheme = useSystemTheme();
-  const [kalender] = useKalender();
+  const [kalender, speichereKalender] = useKalender();
+  const { pins } = usePinnwand();
+  // Pinnwand ein-/ausgeblendet; gemerkt je Rechner.
+  const [pinnwandOffen, setPinnwandOffen] = useState(() => {
+    try { return localStorage.getItem('schirmwerk.pinnwand') !== 'zu'; } catch { return true; }
+  });
+  const togglePinnwand = useCallback(() => setPinnwandOffen((offen) => {
+    try { localStorage.setItem('schirmwerk.pinnwand', offen ? 'zu' : 'auf'); } catch { /* nur bis zum Neustart */ }
+    return !offen;
+  }), []);
 
   // Theme beim Start aus den Settings laden
 
@@ -224,7 +241,7 @@ export default function App() {
   // Keyboard shortcuts: Ctrl+1-N for tabs, Ctrl+K for combat, Ctrl+F search,
   // Ctrl+Z für Undo (letzter Changelog-Eintrag), Ctrl+Shift+Z für Redo.
   // Hotkeys sind in den Settings konfigurierbar.
-  const [hotkeys, setHotkeys] = useState({ tabPrefix: 'Digit', search: 'KeyF', combat: 'KeyK', undo: 'KeyZ' });
+  const [hotkeys, setHotkeys] = useState(HOTKEY_DEFAULTS);
 
   // Eine Abfrage für alles, was aus den Einstellungen gebraucht wird —
   // beim Start und nach jedem Schliessen des Einstellungsdialogs. Vorher
@@ -312,7 +329,13 @@ export default function App() {
       }
       if (e.code === hotkeys.search) {
         e.preventDefault();
+        setSuchStart('');
         setSearchOpen(prev => !prev);
+        return;
+      }
+      if (e.code === hotkeys.palette) {
+        e.preventDefault();
+        setPaletteOpen(prev => !prev);
         return;
       }
       if (e.code === hotkeys.undo) {
@@ -337,6 +360,33 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleUndo, handleRedo, hotkeys]);
+
+  // Feste Aktionen der Befehlspalette; was von Daten abhängt (Tabellen,
+  // Karten, Einträge), ergänzt die Palette selbst.
+  const paletteAktionen = useMemo(() => {
+    const liste = TABS.map((tab) => ({
+      id: `tab:${tab.id}`, titel: t('paletteGoTo', { name: t(tab.i18nKey) }), stichwoerter: 'tab gehe',
+      run: () => setActiveTab(tab.id),
+    }));
+    liste.push(
+      { id: 'kampf', titel: t('paletteCombat'), stichwoerter: 'kampf combat initiative', run: () => setCombatOpen(true) },
+      { id: 'spieler', titel: t('palettePlayerView'), stichwoerter: 'spielersicht beamer', run: () => void handleTogglePlayer() },
+      { id: 'suche', titel: t('paletteSearch'), stichwoerter: 'suche finden', run: () => { setSuchStart(''); setSearchOpen(true); } },
+      { id: 'chat', titel: t('paletteChat'), stichwoerter: 'ki chat', run: () => setChatCollapsed((c) => !c) },
+      { id: 'kampagne', titel: t('paletteCampaign'), stichwoerter: 'kampagne backup export', run: () => setCampaignOpen(true) },
+      { id: 'einstellungen', titel: t('paletteSettings'), stichwoerter: 'einstellungen settings', run: () => setSettingsOpen(true) },
+    );
+    if (pins.length > 0) liste.push({ id: 'pinnwand', titel: t('palettePinboard'), stichwoerter: 'pinnwand', run: togglePinnwand });
+    if (handoutAktiv) liste.push({ id: 'handout', titel: t('handoutClear'), stichwoerter: 'spieler handout', run: () => verbergeHandout(t) });
+    if (kalender?.enabled) {
+      liste.push(
+        { id: 'zeit1h', titel: t('paletteTime', { schritt: t('kalPlus1h') }), stichwoerter: 'kalender zeit uhr', run: () => speichereKalender(vorstellen(kalender, 60)) },
+        { id: 'zeit4h', titel: t('paletteTime', { schritt: t('kalPlus4h') }), stichwoerter: 'kalender zeit uhr', run: () => speichereKalender(vorstellen(kalender, 240)) },
+        { id: 'morgen', titel: t('paletteTime', { schritt: t('kalNextMorning') }), stichwoerter: 'kalender zeit rast', run: () => speichereKalender(naechsterMorgen(kalender)) },
+      );
+    }
+    return liste;
+  }, [t, pins.length, handoutAktiv, kalender, speichereKalender, togglePinnwand, handleTogglePlayer]);
 
   const handleResizeStart = useCallback(
     (event) => {
@@ -379,6 +429,17 @@ export default function App() {
                 title={t('kalTitle')}
               >
                 {beschreibeZeit(kalender, t)}
+              </button>
+            )}
+            {pins.length > 0 && (
+              <button
+                type="button"
+                className={`app-header-button ${pinnwandOffen ? 'is-active' : ''}`}
+                onClick={togglePinnwand}
+                aria-pressed={pinnwandOffen}
+                title={t('pinboardToggleTitle')}
+              >
+                {t('pinboardButton', { n: pins.length })}
               </button>
             )}
             <button
@@ -440,6 +501,8 @@ export default function App() {
               Auto-Save einen alten Datensatz unter derselben ID in die neue. */}
           <main className="app-main-content" key={datenStand}>{renderActiveTab(activeTab, { sprungziel, onSprungzielErledigt: sprungzielErledigt })}</main>
 
+          {pinnwandOffen && pins.length > 0 && <PinnwandPanel stand={`${activeTab}:${datenStand}`} />}
+
           <div
             className={`app-main-chat ${chatCollapsed ? 'is-collapsed' : ''}`}
             style={chatCollapsed ? undefined : { width: `${chatWidth}px` }}
@@ -469,7 +532,15 @@ export default function App() {
       />
       <Toast />
       <ConfirmDialogHost />
+      {paletteOpen && (
+        <CommandPalette
+          aktionen={paletteAktionen}
+          onClose={() => setPaletteOpen(false)}
+          onRegelsuche={(q) => { setSuchStart(q); setSearchOpen(true); }}
+        />
+      )}
       {searchOpen && <SearchModal
+        startAnfrage={suchStart}
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onNavigate={(tab, treffer) => {

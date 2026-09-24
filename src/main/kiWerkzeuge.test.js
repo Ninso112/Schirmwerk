@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
   vorlagen: [], angelegteNpcs: [], angelegteVorlagen: [], angelegteItems: [],
   figuren: [], charUpdates: [], letzterFilter: null,
-  tabellen: [], angelegteTabellen: [], wuerfe: [],
+  tabellen: [], angelegteTabellen: [], wuerfe: [], chronik: [], meta: {},
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
@@ -58,6 +58,9 @@ vi.mock('./database/index.js', () => ({
   },
   createTemplate: (daten) => { mocks.angelegteVorlagen.push(daten); return 1; },
   getAllRandomTables: () => mocks.tabellen,
+  getAllChronicle: () => mocks.chronik,
+  createChronicleEntry: (daten) => { mocks.chronik.push(daten); return mocks.chronik.length; },
+  getMeta: (key) => mocks.meta[key] ?? null,
   createRandomTable: (daten) => { mocks.angelegteTabellen.push(daten); return 1; },
 }));
 
@@ -300,5 +303,45 @@ describe('read_character', () => {
     mocks.figuren = [{ id: 1, name: 'Alrik', skills: '{}', inventory: [],
       relationships: JSON.stringify([{ typ: 'npc', id: 2, text: 'schuldet ihr Geld' }, { typ: 'npc', id: 99, text: 'weg' }]) }];
     expect(executeTool('read_character', { name: 'Alrik' })).toContain('Beziehungen: Bela Krämer (schuldet ihr Geld)');
+  });
+});
+
+describe('roll_group_check', () => {
+  beforeEach(() => {
+    mocks.wuerfe = [];
+    mocks.figuren = [
+      { id: 1, name: 'Alrik', is_player_character: 1, skills: { Handeln: { Wahrnehmung: 60 } } },
+      { id: 2, name: 'Bela', is_player_character: 1, skills: {} },
+    ];
+  });
+
+  it('würfelt für jeden mit dem Skill und nennt, wer ihn nicht hat', () => {
+    const antwort = executeTool('roll_group_check', { skill: 'wahrnehmung' });
+    expect(antwort).toMatch(/Alrik \(60\): \d+ → \*\*/);
+    expect(antwort).toContain('Bela: hat den Skill nicht');
+    expect(mocks.wuerfe).toHaveLength(1);
+    expect(mocks.wuerfe[0]).toMatchObject({ character_name: 'Alrik', skill_value: 60 });
+  });
+
+  it('meldet, wenn niemand den Skill hat', () => {
+    expect(executeTool('roll_group_check', { skill: 'Fliegen' })).toMatch(/NOT_FOUND/);
+  });
+});
+
+describe('Chronik', () => {
+  beforeEach(() => { mocks.chronik = []; mocks.meta = {}; });
+
+  it('hält mit laufendem Kalender die Spielwelt-Zeit fest', () => {
+    mocks.meta.worldCalendar = JSON.stringify({ enabled: true, minuten: 1440 + 600, wetter: '' });
+    expect(executeTool('add_chronicle_entry', { text: 'Der Hafenmeister flieht.' }))
+      .toContain('(Tag 2, 10:00 (Mittag))');
+    expect(mocks.chronik).toEqual([{ text: 'Der Hafenmeister flieht.', world_minutes: 2040 }]);
+  });
+
+  it('hält ohne Kalender ohne Zeit fest und liest die Chronik', () => {
+    executeTool('add_chronicle_entry', { text: 'Ein Schuss fällt.' });
+    expect(mocks.chronik[0].world_minutes).toBeNull();
+    mocks.chronik = [{ text: 'A', world_minutes: 600 }, { text: 'B', world_minutes: null }];
+    expect(executeTool('read_chronicle')).toBe('- Tag 1, 10:00 (Mittag): A\n- B');
   });
 });

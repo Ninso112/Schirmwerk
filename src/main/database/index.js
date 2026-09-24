@@ -53,6 +53,10 @@ export {
 } from './items.js';
 
 export {
+  getAllChronicle, createChronicleEntry, updateChronicleEntry, deleteChronicleEntry,
+} from './chronicle.js';
+
+export {
   getAllRandomTables, createRandomTable, updateRandomTable, deleteRandomTable,
 } from './randomTables.js';
 

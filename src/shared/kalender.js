@@ -52,6 +52,12 @@ export function zeitTeile(k) {
   return { tag, uhrzeit, tageszeit };
 }
 
+/** Nur die Zeit, z.B. für Chronik-Einträge: "Tag 3, 14:30 (Nachmittag)". */
+export function zeitText(minuten, t) {
+  const { tag, uhrzeit, tageszeit } = zeitTeile({ minuten });
+  return t('kalLine', { tag, uhrzeit, tageszeit: t(tageszeit) });
+}
+
 /** Eine Zeile wie "Tag 3, 14:30 (Nachmittag) · Regen". */
 export function beschreibeZeit(k, t) {
   const { tag, uhrzeit, tageszeit } = zeitTeile(k);

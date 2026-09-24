@@ -52,7 +52,8 @@ schlägt beim Eintippen die Gegenstände des Abenteuers vor.
 
 **Würfel** — W4 bis W100 und ein Formelfeld (`3W6+5`). W100-Würfe werden nach
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
-Wurf landet im Log. Dazu **Zufallstabellen** für Beute, Wetter oder Gerüchte:
+Wurf landet im Log. Eine **Gruppenprobe** lässt alle Spielercharaktere auf
+denselben Skill würfeln, jeden gegen seinen eigenen Wert. Dazu **Zufallstabellen** für Beute, Wetter oder Gerüchte:
 eine Zeile je Eintrag, ein Klick zieht einen, und das Ergebnis lässt sich den
 Spielern zeigen. Der KI-Assistent kann Tabellen lesen, darauf würfeln und neue
 anlegen.
@@ -103,6 +104,11 @@ Sitzungsprotokolle erstellen, im Bestiarium suchen und Vorlagen daraus einsetzen
 schreibende Aufruf lässt sich einzeln ablehnen. Der Verlauf gehört zur Kampagne
 und ist beim nächsten Start wieder da. Eine laufende Antwort lässt sich jederzeit
 abbrechen; bleibt der Anbieter stumm, bricht sie nach 90 Sekunden von selbst ab.
+Namen von Einträgen in den Antworten sind **verlinkt** — auch, was die KI
+gerade erst angelegt hat; ein Klick öffnet den Eintrag. Es gibt **zwei getrennte
+Verläufe**, *Spielabend* und *Vorbereitung*, damit lange Planungsgespräche am
+Tisch nicht den Kontext füllen. Die KI kann im ganzen Regelwerk nachschlagen,
+auch in dem Teil, der nicht mehr in den Prompt passt.
 Der Knopf **Schnell-NSC** an Szenen und Orten lässt die KI einen passenden NSC
 improvisieren und — nach Bestätigung — anlegen und mit dem Ort verknüpfen.
 
@@ -114,12 +120,24 @@ bleiben liegen. Unter *Kampagne* stehen sie mit Datum zur Auswahl und lassen sic
 zurückspielen; vom überschriebenen Stand entsteht dabei vorher eine
 Sicherheitskopie.
 
+**Chronik** — im Log-Tab hältst du fest, was in der Spielwelt geschah; mit
+laufendem Kalender automatisch zur Spielwelt-Zeit. Die KI kann die Chronik lesen
+und ergänzen.
+
+**Pinnwand** — NSCs, Orte, Szenen, Notizen, Zufallstabellen und mehr lassen sich
+anheften und stehen dann als Spickzettel neben dem Chat; Tabellen würfelst du
+direkt dort.
+
+**Befehlspalette** (`Strg+P`) — Tabs wechseln, Kampf öffnen, `3W6+2` würfeln,
+auf einer Tabelle würfeln, eine Karte freigeben, Einträge öffnen oder anheften,
+im Regelwerk suchen: alles per Tastatur.
+
 **Kompendium** — unter *Kampagne* die ganze offene Kampagne als lesbares
 Dokument: zum Drucken beziehungsweise als PDF oder als Markdown-Datei. Die
 *Spielerfassung* lässt alles hinter dem Schirm weg (SL-Notizen, Geheimnisse,
 Motive, NSC-Werte, geplante Szenen, Plot-Hooks, Notizen, Zufallstabellen).
 
-Dazu Volltextsuche über alle Inhalte (`Strg+F`), Druckexport für Charakterbögen
+Dazu Volltextsuche über alle Inhalte und das Regelwerk (`Strg+F`), Druckexport für Charakterbögen
 und eine deutsche sowie englische Oberfläche.
 
 ## Aussehen

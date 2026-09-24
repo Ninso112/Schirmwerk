@@ -231,7 +231,7 @@ export default function ScenesView({
           </div>
         ) : local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('titleNewScene')} titelBearbeiten={t('sceneEdit')}>
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('titleNewScene')} titelBearbeiten={t('sceneEdit')} pinTyp="story_scenes">
               {local.id && (
                 <button
                   type="button"

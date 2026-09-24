@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CUSTOM_PROMPT_TEMPLATE } from '../shared/promptTemplate.js';
 import { PROVIDERS, normalizeBackend } from '../shared/providers.js';
+import { HOTKEY_DEFAULTS } from '../shared/constants.js';
 
 const SETTINGS_VERSION = 1;
 const CONFIG_FILENAME = 'config.json';
@@ -38,12 +39,7 @@ const DEFAULT_SETTINGS = {
     // Gruppe zu sehen bekommt, soll eine bewusste Entscheidung sein und
     // nicht daraus folgen, dass jemand ein Bild hinterlegt hat.
     playerPortraits: false,
-    hotkeys: {
-      tabPrefix: 'Digit',  // Ctrl+1..N für Tab-Wechsel
-      search: 'KeyF',     // Ctrl+F für Volltextsuche
-      combat: 'KeyK',     // Ctrl+K für Kampf-Tracker
-      undo: 'KeyZ',       // Ctrl+Z für Undo
-    },
+    hotkeys: { ...HOTKEY_DEFAULTS },
   },
 };
 

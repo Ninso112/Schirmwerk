@@ -1,42 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import Database from 'better-sqlite3';
 
-// Minimaler In-Memory-Ersatz fuer die drei Statements aus chat.js.
-const mocks = vi.hoisted(() => ({ zeilen: [], naechsteId: 1 }));
-
-vi.mock('./_core.js', () => ({
-  getDb: () => ({
-    prepare: (sql) => ({
-      all: (limit) => {
-        const sortiert = [...mocks.zeilen].sort((a, b) => b.id - a.id);
-        return sortiert.slice(0, limit);
-      },
-      run: (...args) => {
-        if (sql.startsWith('INSERT')) {
-          const [role, content] = args;
-          const id = mocks.naechsteId++;
-          mocks.zeilen.push({ id, role, content, created_at: '2026-09-03 20:00:00' });
-          return { lastInsertRowid: id };
-        }
-        if (sql.startsWith('DELETE FROM chat_messages WHERE id NOT IN')) {
-          const [keep] = args;
-          const behalten = new Set([...mocks.zeilen].sort((a, b) => b.id - a.id).slice(0, keep).map((z) => z.id));
-          mocks.zeilen = mocks.zeilen.filter((z) => behalten.has(z.id));
-          return {};
-        }
-        mocks.zeilen = [];
-        return {};
-      },
-    }),
-  }),
-}));
+// Echtes SQLite im Speicher. Vorher bildete eine Attrappe die einzelnen
+// SQL-Befehle nach und brach bei jeder Änderung an einer Abfrage.
+const mocks = vi.hoisted(() => ({ db: null }));
+vi.mock('./_core.js', () => ({ getDb: () => mocks.db }));
 
 const { listChatMessages, appendChatMessage, clearChatMessages, MAX_CHAT_MESSAGES } =
   await import('./chat.js');
 
 describe('chat_messages', () => {
   beforeEach(() => {
-    mocks.zeilen = [];
-    mocks.naechsteId = 1;
+    mocks.db = new Database(':memory:');
+    mocks.db.exec(`CREATE TABLE chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, content TEXT NOT NULL DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now')), thread TEXT DEFAULT 'spiel')`);
   });
 
   it('gibt den Verlauf in chronologischer Reihenfolge zurück', () => {
@@ -74,7 +52,20 @@ describe('chat_messages', () => {
 
   it('begrenzt ein überhöhtes Limit', () => {
     appendChatMessage('user', 'Hallo');
-    expect(listChatMessages(99999)).toHaveLength(1);
+    expect(listChatMessages('spiel', 99999)).toHaveLength(1);
+  });
+
+  it('hält Spielabend und Vorbereitung getrennt', () => {
+    appendChatMessage('user', 'Am Tisch');
+    appendChatMessage('user', 'Beim Planen', 'vorbereitung');
+    expect(listChatMessages('spiel').map((m) => m.content)).toEqual(['Am Tisch']);
+    expect(listChatMessages('vorbereitung').map((m) => m.content)).toEqual(['Beim Planen']);
+    // Unbekanntes landet im Spielabend statt in einem Geisterverlauf.
+    appendChatMessage('user', 'Irgendwo', 'quatsch');
+    expect(listChatMessages('spiel')).toHaveLength(2);
+    clearChatMessages('vorbereitung');
+    expect(listChatMessages('vorbereitung')).toEqual([]);
+    expect(listChatMessages('spiel')).toHaveLength(2);
   });
 
   it('leert den Verlauf', () => {

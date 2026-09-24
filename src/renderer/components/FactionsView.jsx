@@ -47,7 +47,7 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
       <main className="story-main">
         {local ? (
           <div className="story-editor">
-            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('factionNew')} titelBearbeiten={t('factionEdit')} />
+            <EditorKopf bearbeitung={bearbeitung} titelNeu={t('factionNew')} titelBearbeiten={t('factionEdit')} pinTyp="factions" />
             <div className="story-editor-form">
               <div className="story-field">
                 <label className="story-label">{t('factionName')}</label>

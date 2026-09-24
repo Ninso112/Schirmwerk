@@ -2,12 +2,17 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { swallow } from '../hooks/useSwallowError.js';
 import { useT } from '../hooks/useT.js';
 import { TYPE_TABS } from '../utils/springe.js';
+import { markiereTreffer } from '../../shared/regelsuche.js';
+import { PIN_TYPEN } from '../../shared/pinnwand.js';
+import PinKnopf from './PinKnopf.jsx';
 import '../styles/search.css';
 
-export default function SearchModal({ open, onClose, onNavigate }) {
+export default function SearchModal({ open, onClose, onNavigate, startAnfrage = '' }) {
   const t = useT();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(startAnfrage);
   const [results, setResults] = useState([]);
+  // Stellen aus dem Regelwerk; eigene Liste, sie führen in keinen Tab.
+  const [regeln, setRegeln] = useState([]);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const debounceRef = useRef(null);
@@ -31,6 +36,7 @@ export default function SearchModal({ open, onClose, onNavigate }) {
     if (q.length < 2) {
       anfrageRef.current++; // eine noch laufende Anfrage verwerfen
       setResults([]);
+      setRegeln([]);
       setLoading(false);
       return;
     }
@@ -38,12 +44,23 @@ export default function SearchModal({ open, onClose, onNavigate }) {
     // überschrieb sonst die Treffer zum aktuellen Suchbegriff.
     const nummer = ++anfrageRef.current;
     setLoading(true);
-    const res = await swallow(() => window?.electron?.ipc?.invoke('search:global', q), []);
+    const [res, regelwerk] = await Promise.all([
+      swallow(() => window?.electron?.ipc?.invoke('search:global', q), []),
+      swallow(() => window?.electron?.ipc?.invoke('rules:search', q), null),
+    ]);
     if (nummer !== anfrageRef.current) return;
     setResults(Array.isArray(res) ? res : []);
+    setRegeln(Array.isArray(regelwerk?.treffer) ? regelwerk.treffer.slice(0, 8) : []);
     setActiveIndex(0);
     setLoading(false);
   }, []);
+
+  // Mit Suchbegriff geöffnet (Befehlspalette): gleich suchen.
+  useEffect(() => {
+    if (startAnfrage.trim().length < 2) return undefined;
+    const timer = setTimeout(() => runSearch(startAnfrage.trim()), 0);
+    return () => clearTimeout(timer);
+  }, [startAnfrage, runSearch]);
 
   const handleChange = useCallback((e) => {
     const next = e.target.value;
@@ -101,16 +118,15 @@ export default function SearchModal({ open, onClose, onNavigate }) {
               {t('typeAtLeast2')}
             </div>
           )}
-          {query.length >= 2 && !loading && results.length === 0 && (
+          {query.length >= 2 && !loading && results.length === 0 && regeln.length === 0 && (
             <div className="search-modal-empty">{t('noResults')}</div>
           )}
           {results.map((r, idx) => (
+            <div key={`${r.type}-${r.id}`} className="search-modal-result-row" onMouseEnter={() => setActiveIndex(idx)}>
             <button
               type="button"
-              key={`${r.type}-${r.id}`}
               className={`search-modal-result ${idx === activeIndex ? 'is-active' : ''}`}
               onClick={() => selectResult(r)}
-              onMouseEnter={() => setActiveIndex(idx)}
             >
               <span className="search-modal-result-body">
                 <span className="search-modal-result-title">{r.title || '(ohne Titel)'}</span>
@@ -120,7 +136,19 @@ export default function SearchModal({ open, onClose, onNavigate }) {
                 )}
               </span>
             </button>
+            {PIN_TYPEN.includes(r.type) && <PinKnopf type={r.type} id={r.id} className="search-modal-pin" />}
+            </div>
           ))}
+          {regeln.length > 0 && (
+            <div className="search-modal-regeln">
+              <div className="search-modal-section">{t('rulesSearchSection')}</div>
+              {regeln.map((r) => (
+                <p key={r.position} className="search-modal-regel">
+                  {markiereTreffer(r.ausschnitt, query).map((teil, i) => (teil.treffer ? <mark key={i}>{teil.text}</mark> : teil.text))}
+                </p>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="search-modal-footer">

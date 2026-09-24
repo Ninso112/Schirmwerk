@@ -21,6 +21,7 @@ const ENTITY_TABLE_MAP = Object.freeze({
   faction: 'factions',
   item: 'items',
   random_table: 'random_tables',
+  chronicle_entry: 'chronicle',
 });
 
 export function getTableForEntity(entityType) {
