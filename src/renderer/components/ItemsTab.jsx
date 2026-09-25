@@ -91,7 +91,9 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
     loeschDialog: { title: t('dialogDeleteItem'), message: t('dialogDeleteItemMsg'), confirmLabel: t('delete') },
   });
   const handleNew = useCallback(() => neu(emptyItem()), [neu]);
-  useSprungziel(sprungziel, 'items', items, (i) => setSelectedId(i.id), onSprungzielErledigt);
+  // Ein Sprung (Suche, Pinnwand, Chat-Link) zeigt den Eintrag im Katalog —
+  // auch wenn gerade die Bibliothek offen ist.
+  useSprungziel(sprungziel, 'items', items, (i) => { setAnsicht('katalog'); setSelectedId(i.id); }, onSprungzielErledigt);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

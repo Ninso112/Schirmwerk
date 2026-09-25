@@ -26,6 +26,8 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - Geistesblitz-Neuwurf mit Schwarzzahl zeigt jetzt auch eine Patzerfolge.
 - Das Zurückspielen des Bestiariums sagt dazu, dass es die
   Gegenstands-Bibliothek mit umfasst.
+- Ein Sprung zu einem Gegenstand (Suche, Pinnwand, Chat-Link) blieb in der
+  offenen Bibliothek hängen, statt den Gegenstand im Katalog zu zeigen.
 
 ### Neu (neunte Runde)
 - **Moral der Gegner**: fällt die Hälfte der Gegner oder ihr Anführer

@@ -38,3 +38,12 @@ for (const [suchwort, { title }] of Object.entries(TREFFER)) {
     );
   });
 }
+
+test('öffnet einen Gegenstand auch aus der offenen Bibliothek heraus', async ({ page }) => {
+  await page.locator('.tabbar-tab', { hasText: 'Gegenstände' }).click();
+  await page.getByRole('tab', { name: 'Bibliothek' }).click();
+  await page.keyboard.press('Control+f');
+  await page.locator('.search-modal-input').fill('gegenstand');
+  await page.locator('.search-modal-result').first().click();
+  await expect(page.locator('#item-name')).toHaveValue('Laterne des Hafenmeisters');
+});
