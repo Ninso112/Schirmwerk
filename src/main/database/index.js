@@ -86,3 +86,7 @@ export { buildContext } from './context.js';
 export { listChangelog, undoChangelogEntry, redoChangelogEntry, getTableForEntity, zaehleQuelle, undoQuelle, changelogFuerEintrag } from './changelog.js';
 
 export { listeAusKampagne, kopiereAusKampagne } from './uebernahme.js';
+
+export { getAllRuhmeshalle, verabschiede, updateRuhmeshalle, deleteRuhmeshalle, holeZurueck } from './ruhmeshalle.js';
+export { listItemVorlagen, createItemVorlage, updateItemVorlage, deleteItemVorlage } from './itemBibliothek.js';
+export { spieleVorlageEin } from './vorlage.js';

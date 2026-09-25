@@ -68,6 +68,8 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
   const [fontSize, setFontSize] = useState(13);
   const [backupInterval, setBackupInterval] = useState(30);
   const [playerPortraits, setPlayerPortraits] = useState(false);
+  const [playerScale, setPlayerScale] = useState(100);
+  const [playerContrast, setPlayerContrast] = useState(false);
   const [hotkeys, setHotkeys] = useState(HOTKEY_DEFAULTS);
 
   const [status, setStatus] = useState('');
@@ -116,6 +118,8 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         setFontSize(res.ui.fontSize || 13);
         setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
         setPlayerPortraits(Boolean(res.ui.playerPortraits));
+        setPlayerScale(Number(res.ui.playerScale) || 100);
+        setPlayerContrast(Boolean(res.ui.playerContrast));
         if (res.ui.hotkeys) setHotkeys((prev) => ({ ...prev, ...res.ui.hotkeys }));
       }
     } catch (err) {
@@ -187,7 +191,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         },
         systemPrompt: customSystemPrompt,
         useCustomPrompt,
-        ui: { theme, palette, fontSize, hotkeys, backupIntervalMinutes: backupInterval, playerPortraits },
+        ui: { theme, palette, fontSize, hotkeys, backupIntervalMinutes: backupInterval, playerPortraits, playerScale, playerContrast },
       };
 
       const res = await ipc.invoke('settings:set', payload);
@@ -201,7 +205,7 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
     } finally {
       setSaving(false);
     }
-  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, playerPortraits, apiBackend, ollamaEndpoint, t]);
+  }, [apiKey, ipc, maxTokens, model, temperature, customSystemPrompt, useCustomPrompt, theme, palette, fontSize, hotkeys, backupInterval, playerPortraits, playerScale, playerContrast, apiBackend, ollamaEndpoint, t]);
 
   const handleReset = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -229,6 +233,8 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
         setFontSize(res.ui.fontSize || 13);
         setBackupInterval(typeof res.ui.backupIntervalMinutes === 'number' ? res.ui.backupIntervalMinutes : 30);
         setPlayerPortraits(Boolean(res.ui.playerPortraits));
+        setPlayerScale(Number(res.ui.playerScale) || 100);
+        setPlayerContrast(Boolean(res.ui.playerContrast));
         if (res.ui.hotkeys) setHotkeys((prev) => ({ ...prev, ...res.ui.hotkeys }));
       }
       if (res?.systemPrompt !== undefined) {
@@ -615,6 +621,17 @@ export default function SettingsDialog({ open, onClose, onThemeChange }) {
                     {t('settingsPlayerPortraits')}
                   </label>
                   <div className="settings-help">{t('settingsPlayerPortraitsHelp')}</div>
+                </div>
+
+                <div className="settings-field">
+                  <label className="settings-label" htmlFor="player-scale">{t('settingsPlayerScale', { n: playerScale })}</label>
+                  <input id="player-scale" type="range" min={100} max={250} step={10} value={playerScale}
+                    onChange={(e) => setPlayerScale(Number(e.target.value))} />
+                  <label className="settings-checkbox">
+                    <input type="checkbox" checked={playerContrast} onChange={(e) => setPlayerContrast(e.target.checked)} />
+                    {t('settingsPlayerContrast')}
+                  </label>
+                  <div className="settings-help">{t('settingsPlayerScaleHelp')}</div>
                 </div>
 
                 <div className="settings-field">

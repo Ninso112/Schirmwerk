@@ -24,7 +24,7 @@ registriert. Auf der Renderer-Seite erreichbar via
 |----------------------|------------|-------------------|-----------------------------------|
 | `campaign:list`      | R → M      | —                 | `string[]` (Kampagnen-Namen)      |
 | `campaign:getActive` | R → M      | —                 | `string` (offene Kampagne)        |
-| `campaign:create`    | R → M      | `name: string`    | `string` (sanitized Name)         |
+| `campaign:create`    | R → M      | `name: string, vorlage?: 'fantasy'\|'modern'\|'endzeit'` | `string` (sanitized Name); die Vorlage füllt Tabellen, Gegenstands-Filter und Kalender |
 | `campaign:switch`    | R → M      | `name: string`    | `string`                          |
 | `campaign:export`    | R → M      | `name: string`    | `{ ok, canceled?, path? }`        |
 | `campaign:import`    | R → M      | —                 | `{ ok, canceled?, name? }`        |
@@ -44,6 +44,15 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `characters:create`        | R → M    | `CharacterInput`       | `number` (neue ID) |
 | `characters:update`        | R → M    | `{ id, data }`         | `number` (changes) |
 | `characters:delete`        | R → M    | `id: number`           | —               |
+| `hall:getAll`              | R → M    | —                      | Ruhmeshalle, neueste zuerst (`charakter` als Objekt) |
+| `hall:farewell`            | R → M    | `{ id, data: { art: 'tot'\|'ruhestand', datum?, letzte_worte?, taten? } }` | ID des Eintrags — der Charakter wandert samt Porträt in die Halle |
+| `hall:update`              | R → M    | `{ id, data }`         | Anzahl geänderter Zeilen |
+| `hall:delete`              | R → M    | `id: number`           | Anzahl gelöschter Zeilen |
+| `hall:restore`             | R → M    | `id: number`           | neue Charakter-ID |
+| `itemLibrary:list`         | R → M    | `{ suche?, gefiltert? }` | Vorlagen der Gegenstands-Bibliothek; mit `gefiltert` ohne das, was der Gegenstands-Filter der Kampagne ausschliesst |
+| `itemLibrary:create`       | R → M    | `{ name, category?, rarity?, value?, description?, effect?, tags? }` | ID der Vorlage |
+| `itemLibrary:update`       | R → M    | `{ id, data }`         | Anzahl geänderter Zeilen |
+| `itemLibrary:delete`       | R → M    | `id: number`           | Anzahl gelöschter Zeilen |
 
 ## NPCs
 

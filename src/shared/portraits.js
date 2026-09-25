@@ -11,7 +11,8 @@
 // eines Bogens gelesen wird. Die Listenansichten fassen sie nie an.
 
 /** Wozu es Porträts gibt. Alles andere wird abgewiesen. */
-export const PORTRAIT_TYPEN = Object.freeze(['character', 'npc', 'template']);
+// hall: verabschiedete Charaktere in der Ruhmeshalle (database/ruhmeshalle.js).
+export const PORTRAIT_TYPEN = Object.freeze(['character', 'npc', 'template', 'hall']);
 
 /** Höhe, auf die ein Bild beim Import gebracht wird. */
 export const PORTRAIT_HOEHE = 320;

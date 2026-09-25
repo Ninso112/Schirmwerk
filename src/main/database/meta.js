@@ -24,6 +24,8 @@ export const META_KEYS = new Set([
   'spotlight',
   // Lines & Veils und X-Karte (JSON, siehe shared/sicherheit.js).
   'safety',
+  // Gegenstands-Filter: Schlagworte, die es hier nicht gibt (shared/tags.js).
+  'itemFilter',
 ]);
 
 export function getMeta(key) {

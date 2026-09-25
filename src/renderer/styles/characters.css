@@ -598,3 +598,20 @@
 .char-ziel-fortschritt span.is-voll { background: var(--color-accent); border-color: var(--color-accent); }
 .char-ziel-schritte { flex: 0 0 auto; width: auto; }
 .char-ziel-leer { font-size: 12px; color: var(--color-text-muted); padding: 4px 0; }
+
+/* Ruhmeshalle */
+.halle { margin-top: var(--space-lg); }
+.halle-titel { font-size: 15px; color: var(--color-text-muted); margin: 0 0 var(--space-sm); }
+.halle-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-md); }
+.halle-karte { display: flex; gap: 12px; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border-subtle); background: var(--color-bg-elevated); }
+.halle-karte--tot { border-left: 3px solid var(--color-text-muted); }
+.halle-karte--ruhestand { border-left: 3px solid var(--color-accent); }
+.halle-bild { width: 64px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); filter: grayscale(0.6); }
+.halle-inhalt { flex: 1; min-width: 0; }
+.halle-name { margin: 0; font-size: 15px; }
+.halle-meta { font-size: 12px; color: var(--color-text-muted); }
+.halle-worte { margin: 8px 0; font-style: italic; }
+.halle-taten { margin: 0 0 8px; font-size: 13px; white-space: pre-wrap; }
+.halle-aktionen { display: flex; flex-wrap: wrap; gap: 6px; }
+.abschied-dialog { max-width: 520px; }
+.abschied-feld { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-muted); }

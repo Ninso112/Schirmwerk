@@ -1,4 +1,6 @@
 import React, { memo, useState, useCallback, useEffect, useRef } from 'react';
+import BeziehungenFeld from './BeziehungenFeld.jsx';
+import { leseBeziehungen } from '../../shared/beziehungsnetz.js';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { useNpcs } from '../hooks/useDatabase.js';
@@ -33,6 +35,7 @@ const EMPTY_NPC = {
   specials: '',
   location_id: null,
   notes: '',
+  relationships: [],
 };
 
 const CATEGORY_CLASS = {
@@ -81,8 +84,18 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
       ...base,
       skills: parseSkills(base.skills),
       attacks: parseAttacks(base.attacks),
+      relationships: leseBeziehungen(base.relationships),
     };
   });
+  // Mögliche Gegenüber für Beziehungen.
+  const [beziehungsZiele, setBeziehungsZiele] = useState({ characters: [], npcs: [], factions: [], locations: [] });
+  useEffect(() => {
+    const ipc = window?.electron?.ipc;
+    if (!ipc?.invoke) return;
+    const hole = (k) => ipc.invoke(k).then((l) => (Array.isArray(l) ? l : [])).catch(() => []);
+    Promise.all(['characters:getAll', 'npcs:getAll', 'factions:getAll', 'locations:getAll'].map(hole))
+      .then(([characters, npcs, factions, locations]) => setBeziehungsZiele({ characters, npcs, factions, locations }));
+  }, []);
 
   // Formular neu aufbauen, wenn ein anderer NPC geöffnet wird
   useEffect(() => {
@@ -92,6 +105,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
       ...base,
       skills: parseSkills(base.skills),
       attacks: parseAttacks(base.attacks),
+      relationships: leseBeziehungen(base.relationships),
     });
   }, [initial?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -518,6 +532,17 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
               rows={3}
             />
           </div>
+        </div>
+
+        <div className="npc-sheet-section">
+          <div className="npc-sheet-section-title">{t('charRelations')}</div>
+          <BeziehungenFeld
+            beziehungen={form.relationships}
+            onChange={(liste) => set('relationships', liste)}
+            ziele={beziehungsZiele}
+            eigenerTyp="npc"
+            eigeneId={form.id}
+          />
         </div>
 
         <div className="npc-sheet-section">

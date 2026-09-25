@@ -13,6 +13,7 @@ import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { app } from 'electron';
 import { TEMPLATE_DIFFICULTIES } from '../../shared/constants.js';
+import { normalisiereTags, tagsAlsListe } from '../../shared/tags.js';
 
 let bestiarium = null;
 
@@ -32,6 +33,22 @@ CREATE TABLE IF NOT EXISTS enemy_templates (
   attacks TEXT DEFAULT '[]',
   specials TEXT DEFAULT '',
   difficulty TEXT DEFAULT 'Mittel',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Gegenstands-Bibliothek: Vorlagen für Gegenstände, die in jeder Kampagne
+-- wiederverwendbar sind (database/itemBibliothek.js). Liegt in derselben
+-- Datei wie das Bestiarium und wird damit auch mitgesichert.
+CREATE TABLE IF NOT EXISTS item_templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT DEFAULT 'Ausrüstung',
+  rarity TEXT DEFAULT 'Gewöhnlich',
+  value TEXT DEFAULT '',
+  description TEXT DEFAULT '',
+  effect TEXT DEFAULT '',
+  tags TEXT NOT NULL DEFAULT '',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -102,23 +119,8 @@ export function closeBestiary() {
 
 const JSON_FELDER = ['skills', 'attacks'];
 
-/**
- * Schlagworte als kommagetrennte Liste ablegen — mit Kommas an beiden
- * Enden. So findet ein LIKE '%,fliegt,%' genau das Schlagwort und nicht
- * jedes, das es als Teilwort enthält ("fliegt" vs. "entfliegt").
- */
-export function normalisiereTags(roh) {
-  const liste = Array.isArray(roh) ? roh : String(roh ?? '').split(',');
-  const sauber = [...new Set(
-    liste.map((t) => String(t).trim().toLowerCase()).filter(Boolean),
-  )].sort();
-  return sauber.length ? `,${sauber.join(',')},` : '';
-}
-
-/** Umkehrung: aus der Ablageform wieder eine lesbare Liste machen. */
-export function tagsAlsListe(roh) {
-  return String(roh ?? '').split(',').map((t) => t.trim()).filter(Boolean);
-}
+// Schlagwort-Helfer liegen in shared/tags.js (auch für die Oberfläche).
+export { normalisiereTags, tagsAlsListe };
 
 function ausDb(row) {
   if (!row) return null;

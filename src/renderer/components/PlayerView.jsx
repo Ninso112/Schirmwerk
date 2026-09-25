@@ -63,6 +63,8 @@ export default function PlayerView() {
   // Teilnehmer nur einmal geholt und gemerkt — die Ansicht fragt im
   // Sekundentakt ab, ein Bild je Runde wäre Unfug.
   const [zeigePortraits, setZeigePortraits] = useState(false);
+  // Beamer-Darstellung, getrennt vom Fenster der Spielleitung.
+  const [anzeige, setAnzeige] = useState({ skala: 100, kontrast: false });
   const [portraits, setPortraits] = useState({});
 
   const laden = useCallback(async () => {
@@ -128,6 +130,7 @@ export default function PlayerView() {
     document.documentElement.setAttribute('data-palette', res?.ui?.palette || 'standard');
     document.documentElement.setAttribute('data-theme', resolveTheme(res?.ui?.theme, systemTheme));
     setZeigePortraits(Boolean(res?.ui?.playerPortraits));
+    setAnzeige({ skala: Number(res?.ui?.playerScale) || 100, kontrast: Boolean(res?.ui?.playerContrast) });
   }, [systemTheme]);
 
   useEffect(() => {
@@ -186,7 +189,10 @@ export default function PlayerView() {
   }, [zeigePortraits, teilnehmer, portraits]);
 
   return (
-    <div className={`player-root ${stimmungVon(szene?.mood) ? `player-mood--${stimmungVon(szene?.mood)}` : ''}`}>
+    <div
+      className={`player-root ${stimmungVon(szene?.mood) ? `player-mood--${stimmungVon(szene?.mood)}` : ''} ${anzeige.kontrast ? 'player-kontrast' : ''}`}
+      style={{ '--player-skala': anzeige.skala / 100 }}
+    >
       {/* X-Karte: über allem, bis die Spielleitung sie aufhebt. */}
       {xKarte && (
         <div className="player-xkarte" role="alert">

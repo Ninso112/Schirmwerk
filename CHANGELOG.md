@@ -4,6 +4,30 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (neunte Runde)
+- **Moral der Gegner**: fällt die Hälfte der Gegner oder ihr Anführer
+  (Rolle „Anführer“, „Hauptmann“ …), schlägt der Kampf-Tracker eine
+  Moral-Probe vor (W100 gegen 50, ohne Anführer 30, anpassbar).
+- **Patzerfolgen** bei Schwarzzahlen: Würfel-Tab, Gruppenprobe und die
+  KI-Werkzeuge ziehen eine Folge passend zur Begabung; eine Zufallstabelle
+  „Patzer: Handeln“ (Wissen, Soziales) ersetzt die eingebauten.
+- **Beziehungen zwischen NSCs** (Spalte `npcs.relationships`): am NSC-Bogen,
+  im Beziehungsnetz, in `read_npc` und im Kompendium (nur SL-Fassung).
+- **Ruhmeshalle**: Charaktere verabschieden statt löschen — Schnappschuss
+  des Bogens, Porträt, letzte Worte, Taten; zurückholbar, im Kompendium
+  (`hall:*`, Tabelle `hall_of_fame`).
+- **Rückblick für die Gruppe** in „Abend abschließen“: eigener Text,
+  Cliffhanger, enthüllte Hinweise, Chronik und bewegte Ziele als Markdown
+  oder zum Drucken.
+- **Kampagnen-Vorlagen** Fantasy, Modern, Endzeit: Zufallstabellen,
+  Gegenstands-Filter und Kalender (`campaign:create` mit Vorlage).
+- **Gegenstands-Bibliothek** über alle Kampagnen (im Bestiarium,
+  `itemLibrary:*`), **Schlagworte** an Gegenständen und ein
+  **Gegenstands-Filter** je Kampagne: was ausgeschlossen ist, blendet die
+  Bibliothek aus, lässt sich nicht übernehmen und legt auch die KI nicht an
+  (`read_item_library`, `create_item` mit `tags`, Prompt `{{item_filter}}`).
+- **Spielerfenster**: eigene Grösse (100–250 %) und Kontrastmodus.
+
 ### Neu (achte Runde)
 - **Schnellnotiz** (`Strg+N`, einstellbar, auch in der Palette): eine Zeile
   mit Uhrzeit und Spielwelt-Zeit, Ordner „Schnellnotizen“; der nächste

@@ -8,12 +8,15 @@ import { useT } from '../hooks/useT.js';
 import { alleSkillNamen, gruppenprobe, evaluateW100, evaluateW100Detailed, rollDie } from '../../shared/dice.js';
 import { begabungVon, geistesblitzRest } from '../../shared/regelwerk.js';
 import { zeigeFehler } from '../hooks/useToast.js';
+import { patzerFolge } from '../../shared/patzer.js';
 
 export default function GruppenprobeKarte({ onRolled }) {
   const t = useT();
   const [charaktere, setCharaktere] = useState([]);
   const [skill, setSkill] = useState('');
   const [ergebnis, setErgebnis] = useState(null);
+  // Für eigene Patzer-Tabellen der Kampagne ("Patzer: Handeln" …).
+  const [tabellen, setTabellen] = useState([]);
 
   const ipc = window?.electron?.ipc;
 
@@ -22,6 +25,7 @@ export default function GruppenprobeKarte({ onRolled }) {
     ipc.invoke('characters:getAll')
       .then((liste) => setCharaktere((Array.isArray(liste) ? liste : []).filter((c) => c.is_player_character !== 0)))
       .catch(() => {});
+    ipc.invoke('randomTables:getAll').then((l) => setTabellen(Array.isArray(l) ? l : [])).catch(() => {});
   }, [ipc]);
   useEffect(() => { laden(); }, [laden]);
   useEffect(() => {
@@ -61,14 +65,17 @@ export default function GruppenprobeKarte({ onRolled }) {
   const wuerfeln = useCallback(() => {
     const name = skill.trim();
     if (!name) return;
-    const wuerfe = gruppenprobe(charaktere, name);
+    // Schwarzzahl: gleich eine Folge dazu, passend zur Begabung des Skills.
+    const wuerfe = gruppenprobe(charaktere, name).map((w) => (w.kind === 'criticalFailure'
+      ? { ...w, patzer: patzerFolge(begabungVon(charaktere.find((c) => c.id === w.id)?.skills, name), tabellen) }
+      : w));
     setErgebnis({ skill: name, wuerfe, at: Date.now() });
     const eintraege = wuerfe.filter((w) => w.wurf !== null).map((w) => ipc?.invoke('diceLog:append', {
       character_name: w.name, skill_name: name, skill_value: w.wert,
       roll_result: w.wurf, formula: 'W100', outcome: evaluateW100(w.wurf, w.wert),
     }));
     Promise.all(eintraege).then(onRolled).catch(() => {});
-  }, [charaktere, skill, ipc, onRolled]);
+  }, [charaktere, skill, ipc, onRolled, tabellen]);
 
   return (
     <section className="dice-card dice-gruppe-card">
@@ -105,6 +112,7 @@ export default function GruppenprobeKarte({ onRolled }) {
                 <td>
                   {w.kind ? t(`groupCheck_${w.kind}`) : t('groupCheckNoSkill')}
                   {w.geistesblitz && ` (${t('gbpReroll')})`}
+                  {w.patzer && <div className="dice-patzer">{t('fumbleConsequence', { folge: w.patzer })}</div>}
                 </td>
                 <td>
                   {w.kind === 'failure' && !w.geistesblitz && (() => {

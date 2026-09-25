@@ -237,3 +237,19 @@
 .player-mood--nebel  { background-image: linear-gradient(to top, rgba(180, 190, 200, 0.28), transparent 70%); }
 .player-mood--gruft  { background-image: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.55)); }
 .player-mood--sturm  { background-image: linear-gradient(160deg, rgba(70, 80, 100, 0.4), transparent 60%), radial-gradient(ellipse at top right, rgba(200, 220, 255, 0.18), transparent 50%); }
+
+/* Beamer-Darstellung (Einstellungen → Darstellung): Vergrösserung über
+   zoom, weil die Grössen hier in px stehen; die Höhe wird zurückgerechnet,
+   damit das vergrösserte Fenster nicht über den Bildschirm hinauswächst. */
+.player-root { zoom: var(--player-skala, 1); height: calc(100vh / var(--player-skala, 1)); }
+.player-kontrast {
+  --color-bg: #000;
+  --color-bg-elevated: #000;
+  --color-bg-subtle: #111;
+  --color-text: #fff;
+  --color-text-muted: #f0f0f0;
+  --color-border-subtle: #fff;
+  --color-border-strong: #fff;
+  background-image: none !important;
+  font-weight: 600;
+}

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
+import { patzerFolge } from '../../shared/patzer.js';
 import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
 import { useT } from '../hooks/useT.js';
 import RandomTablesCard from './RandomTablesCard.jsx';
@@ -47,9 +48,16 @@ export default function DiceTab() {
 
   const handleRoll = useCallback((sides) => {
     const value = rollDie(sides);
-    setLastRoll({ sides, value, rolledAt: Date.now() });
+    const rolledAt = Date.now();
+    setLastRoll({ sides, value, rolledAt });
     if (sides === 100) {
       const outcome = evaluateW100Detailed(value, clampedSkill);
+      // Schwarzzahl: eine Folge dazu. Ohne Skill ist die Begabung unbekannt,
+      // gezogen wird aus allen dreien (eigene Patzer-Tabellen zuerst).
+      if (outcome.kind === 'criticalFailure') {
+        window?.electron?.ipc?.invoke('randomTables:getAll').catch(() => [])
+          .then((tabellen) => setLastRoll((r) => (r?.rolledAt === rolledAt ? { ...r, patzer: patzerFolge(null, Array.isArray(tabellen) ? tabellen : []) } : r)));
+      }
       window?.electron?.ipc?.invoke('diceLog:append', {
         roll_result: value,
         formula: 'W100',
@@ -219,6 +227,9 @@ export default function DiceTab() {
             <div className={`dice-result-label is-${evaluation.kind}`}>
               <div className="dice-result-label-text">{evaluation.label}</div>
               <div className="dice-result-label-detail">{evaluation.detail}</div>
+              {evaluation.kind === 'criticalFailure' && lastRoll?.patzer && (
+                <div className="dice-patzer">{t('fumbleConsequence', { folge: lastRoll.patzer })}</div>
+              )}
             </div>
           ) : lastRoll?.sides === 100 ? (
             <div className="dice-result-label">

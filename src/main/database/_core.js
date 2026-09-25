@@ -221,6 +221,21 @@ CREATE TABLE IF NOT EXISTS maps (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Ruhmeshalle: verabschiedete Spielercharaktere (gestorben oder im
+-- Ruhestand). charakter ist ein Schnappschuss des Bogens als JSON, damit
+-- sich die Figur zurückholen lässt.
+CREATE TABLE IF NOT EXISTS hall_of_fame (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  art TEXT DEFAULT 'tot',
+  datum TEXT DEFAULT '',
+  letzte_worte TEXT DEFAULT '',
+  taten TEXT DEFAULT '',
+  charakter TEXT DEFAULT '{}',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 -- Hinweise und Geheimnisse, die die Gruppe entdecken kann. revealed: 1,
 -- sobald die Spieler davon wissen (Datum in revealed_at).
 CREATE TABLE IF NOT EXISTS clues (
@@ -467,6 +482,10 @@ export function initDatabase(campaignName = 'default') {
     "ALTER TABLE story_scenes ADD COLUMN mood TEXT DEFAULT ''",
     // Persönliche Ziele eines Charakters (JSON, siehe shared/ziele.js).
     "ALTER TABLE characters ADD COLUMN ziele TEXT DEFAULT '[]'",
+    // Beziehungen eines NSC (JSON wie characters.relationships).
+    "ALTER TABLE npcs ADD COLUMN relationships TEXT DEFAULT '[]'",
+    // Schlagworte eines Gegenstands (",a,b,", siehe shared/tags.js).
+    "ALTER TABLE items ADD COLUMN tags TEXT DEFAULT ''",
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }

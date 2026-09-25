@@ -12,6 +12,9 @@ import { showToast } from '../hooks/useToast.js';
 import { inventarErgaenzen, traegerNachGegenstand, vergleichsName } from '../../shared/inventory.js';
 import { ITEM_CATEGORIES, ITEM_RARITIES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
+import ItemBibliothek, { tagsText, inhalt } from './ItemBibliothek.jsx';
+import { useItemFilter } from '../hooks/useItemFilter.js';
+import { ausgeschlosseneTags, tagsAlsListe } from '../../shared/tags.js';
 import '../styles/items.css';
 
 const ALL = 'Alle';
@@ -27,6 +30,7 @@ function emptyItem() {
     quantity: 1,
     location_id: null,
     notes: '',
+    tags: '',
   };
 }
 
@@ -49,6 +53,9 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
   const [characters, setCharacters] = useState([]);
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState(ALL);
+  // Katalog dieser Kampagne oder die Bibliothek über alle Kampagnen.
+  const [ansicht, setAnsicht] = useState('katalog');
+  const [itemFilter] = useItemFilter();
 
   const load = useCallback(async () => {
     if (!ipc?.invoke) return;
@@ -91,13 +98,25 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
     return items.filter((item) => {
       const matchSearch = !q
         || (item.name || '').toLowerCase().includes(q)
-        || (item.description || '').toLowerCase().includes(q);
+        || (item.description || '').toLowerCase().includes(q)
+        || tagsAlsListe(item.tags).some((tag) => tag.includes(q));
       const matchCategory = filterCategory === ALL || item.category === filterCategory;
       return matchSearch && matchCategory;
     });
   }, [items, search, filterCategory]);
 
   const locationName = (id) => locations.find((l) => l.id === id)?.name || '';
+  const passtNicht = draft ? ausgeschlosseneTags(draft.tags, itemFilter) : [];
+
+  const inBibliothek = useCallback(async () => {
+    if (!draft?.name?.trim()) return;
+    try {
+      await ipc.invoke('itemLibrary:create', inhalt(draft));
+      showToast(t('libAdded', { name: draft.name }), 'success');
+    } catch (err) {
+      showToast(t('errorPrefix', { message: err.message }), 'error');
+    }
+  }, [draft, ipc, t]);
 
   // Wer trägt was? Beantwortet im Katalog die Frage, ohne jeden
   // Charakterbogen einzeln aufzuschlagen.
@@ -128,12 +147,19 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
       <header className="tab-page-header">
         <div className="items-header-row">
           <h1 className="tab-page-title">{t('tabItems')}</h1>
-          <button type="button" className="items-btn items-btn--primary" onClick={handleNew}>
-            {t('itemNewButton')}
-          </button>
+          <div className="items-ansicht" role="tablist" aria-label={t('libViewAria')}>
+            <button type="button" role="tab" aria-selected={ansicht === 'katalog'} className={`items-filter-btn ${ansicht === 'katalog' ? 'is-active' : ''}`} onClick={() => setAnsicht('katalog')}>{t('libCatalog')}</button>
+            <button type="button" role="tab" aria-selected={ansicht === 'bibliothek'} className={`items-filter-btn ${ansicht === 'bibliothek' ? 'is-active' : ''}`} onClick={() => setAnsicht('bibliothek')}>{t('libLibrary')}</button>
+          </div>
+          {ansicht === 'katalog' && (
+            <button type="button" className="items-btn items-btn--primary" onClick={handleNew}>
+              {t('itemNewButton')}
+            </button>
+          )}
         </div>
       </header>
 
+      {ansicht === 'bibliothek' ? <ItemBibliothek onUebernommen={load} /> : (
       <div className="items-layout">
         <aside className="items-sidebar">
           <input
@@ -272,6 +298,18 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
               </div>
 
               <div className="items-field">
+                <label className="items-label" htmlFor="item-tags">{t('itemTags')}</label>
+                <input
+                  id="item-tags"
+                  className="items-input"
+                  value={tagsText(draft.tags)}
+                  onChange={(e) => update({ tags: e.target.value })}
+                  placeholder={t('itemTagsPlaceholder')}
+                />
+                {passtNicht.length > 0 && <div className="items-warnung">{t('itemNotInSetting', { tags: passtNicht.join(', ') })}</div>}
+              </div>
+
+              <div className="items-field">
                 <label className="items-label" htmlFor="item-description">{t('npcDescription')}</label>
                 <textarea
                   id="item-description"
@@ -354,6 +392,11 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
                   </button>
                 )}
                 {draft.id && (
+                  <button type="button" className="items-btn" onClick={inBibliothek} title={t('libAddTitle')}>
+                    {t('libAdd')}
+                  </button>
+                )}
+                {draft.id && (
                   <button type="button" className="items-btn items-btn--danger" onClick={handleDelete}>
                     {t('delete')}
                   </button>
@@ -377,6 +420,7 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }

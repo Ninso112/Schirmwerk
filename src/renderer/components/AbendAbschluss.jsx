@@ -1,5 +1,6 @@
 // "Abend abschliessen": die Handgriffe am Sitzungsende an einer Stelle —
-// Steigerung, Sitzungsprotokoll, Spotlight, Geistesblitze, Sicherung. Die
+// Steigerung, Sitzungsprotokoll, Spotlight, Geistesblitze, Rückblick für die
+// Gruppe, Sicherung. Die
 // Steigerung steht zuerst: sie zählt Proben seit dem letzten Protokoll,
 // nach dem Speichern wären die dieses Abends nicht mehr dabei.
 
@@ -11,6 +12,9 @@ import { showToast, zeigeFehler } from '../hooks/useToast.js';
 import { abendEntwurf } from '../../shared/sessionRecap.js';
 import { auswertung } from '../../shared/spotlight.js';
 import SteigerungDialog from './SteigerungDialog.jsx';
+import { baueRueckblick } from '../../shared/rueckblick.js';
+import { kompendiumAlsMarkdown } from '../../shared/kompendium.js';
+import { speichereTextdatei, openPrintableHtml, exportKompendium } from '../utils/export.js';
 import '../styles/confirm.css';
 
 // Ausserhalb der Komponente: innen definiert wäre es bei jedem Rendern ein
@@ -31,16 +35,21 @@ export default function AbendAbschluss({ onClose }) {
   const [charaktere, setCharaktere] = useState([]);
   const [entwurf, setEntwurf] = useState(null);
   const [steigerungOffen, setSteigerungOffen] = useState(false);
+  // Für den Rückblick: was seit der letzten Sitzung für die Gruppe neu ist.
+  const [quellen, setQuellen] = useState({ hinweise: [], chronik: [], seit: null });
+  const [rueckblickText, setRueckblickText] = useState('');
   const [spotlight, speichereSpotlight] = useSpotlight();
   const ipc = window?.electron?.ipc;
 
   useEffect(() => {
     if (!ipc?.invoke) return;
     const hole = (k, a) => ipc.invoke(k, a).catch(() => []);
-    Promise.all([hole('sessions:getAll'), hole('changelog:getAll'), hole('chronicle:getAll'), hole('diceLog:list', { limit: 1000 }), hole('characters:getAll')])
-      .then(([sessions, changelog, chronik, wuerfe, chars]) => {
+    Promise.all([hole('sessions:getAll'), hole('changelog:getAll'), hole('chronicle:getAll'), hole('diceLog:list', { limit: 1000 }), hole('characters:getAll'), hole('clues:getAll')])
+      .then(([sessions, changelog, chronik, wuerfe, chars, hinweise]) => {
         setCharaktere((chars || []).filter((c) => c.is_player_character !== 0));
         setEntwurf(abendEntwurf({ sessions, changelog, chronik, wuerfe, t }));
+        const seit = (sessions || []).map((x) => x?.created_at).filter(Boolean).sort().at(-1) ?? null;
+        setQuellen({ hinweise: hinweise || [], chronik: chronik || [], seit });
       });
   }, [ipc, t]);
 
@@ -80,6 +89,18 @@ export default function AbendAbschluss({ onClose }) {
   };
 
   const spot = spotlight && charaktere.length ? auswertung(spotlight, charaktere) : null;
+
+  // Rückblick zum Weitergeben. Der Fliesstext ist leer vorbelegt: das
+  // Protokoll enthält, was hinter den Schirm gehört — übernehmen ist ein
+  // bewusster Klick, danach wird gekürzt.
+  const rueckblick = (format) => {
+    const kapitel = baueRueckblick({ ...quellen, text: rueckblickText, cliffhanger: entwurf?.cliffhanger ?? '', charaktere, t });
+    const titel = t('recapTitle', { n: entwurf?.session_number ?? '' });
+    const stand = entwurf?.date ?? new Date().toLocaleDateString();
+    if (format === 'markdown') speichereTextdatei(`${titel}.md`, kompendiumAlsMarkdown(titel, stand, kapitel));
+    else openPrintableHtml(exportKompendium(titel, stand, kapitel));
+    fertig('rueckblick');
+  };
 
   return createPortal(
     <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label={t('eveningTitle')}>
@@ -141,7 +162,26 @@ export default function AbendAbschluss({ onClose }) {
             </button>
           </Schritt>
 
-          <Schritt fertig={erledigt.sicherung} nummer="5" titel={t('eveningStepBackup')}>
+          <Schritt fertig={erledigt.rueckblick} nummer="5" titel={t('recapStep')}>
+            <p className="steigerung-hinweis">{t('recapStepHint')}</p>
+            <textarea
+              className="abend-text"
+              rows={5}
+              value={rueckblickText}
+              onChange={(e) => setRueckblickText(e.target.value)}
+              placeholder={t('recapTextPlaceholder')}
+              aria-label={t('recapWhat')}
+            />
+            <div className="abend-knoepfe">
+              <button type="button" className="confirm-btn" onClick={() => setRueckblickText(entwurf?.summary ?? '')} disabled={!entwurf?.summary}>
+                {t('recapTakeLog')}
+              </button>
+              <button type="button" className="confirm-btn" onClick={() => rueckblick('markdown')}>{t('recapMarkdown')}</button>
+              <button type="button" className="confirm-btn" onClick={() => rueckblick('druck')}>{t('recapPrint')}</button>
+            </div>
+          </Schritt>
+
+          <Schritt fertig={erledigt.sicherung} nummer="6" titel={t('eveningStepBackup')}>
             <button type="button" className="confirm-btn" onClick={sichern} disabled={erledigt.sicherung}>{t('backupNow')}</button>
           </Schritt>
         </div>

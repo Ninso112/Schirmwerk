@@ -62,6 +62,7 @@ vi.mock('./database/index.js', () => ({
   updateLocation: (id, data) => { mocks.ortUpdates.push({ id, data }); },
   getAllItems: () => [],
   createItem: (daten) => { mocks.angelegteItems.push(daten); return mocks.angelegteItems.length; },
+  listItemVorlagen: () => [],
   listTemplates: (filter) => {
     mocks.letzterFilter = filter;
     if (!filter?.suche) return mocks.vorlagen;
@@ -455,5 +456,15 @@ describe('create_clue', () => {
     expect(mocks.angelegteHinweise.at(-1)).toEqual({ title: 'Siegelring', text: 'Wappen der Gilde', linked_scene_id: 7, linked_location_id: null });
     expect(ergebnis).toContain('Ort "Nirgendwo"');
     expect(executeTool('create_clue', {})).toContain('INVALID_ARGS');
+  });
+});
+
+describe('Gegenstands-Filter', () => {
+  it('lehnt Gegenstände mit ausgeschlossenen Schlagworten ab', () => {
+    mocks.meta.itemFilter = JSON.stringify({ ausgeschlossen: ['schusswaffe'] });
+    expect(executeTool('create_item', { name: 'Pistole', tags: ['Schusswaffe'] })).toContain('NOT_ALLOWED');
+    expect(executeTool('create_item', { name: 'Dolch', tags: ['Nahkampf'] })).toContain('angelegt');
+    expect(mocks.angelegteItems.at(-1)).toMatchObject({ name: 'Dolch', tags: ',nahkampf,' });
+    delete mocks.meta.itemFilter;
   });
 });

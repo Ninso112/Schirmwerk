@@ -2,6 +2,8 @@ import { memo, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import ZieleFeld from './ZieleFeld.jsx';
+import BeziehungenFeld from './BeziehungenFeld.jsx';
+import { AbschiedDialog, RuhmeshalleListe } from './Ruhmeshalle.jsx';
 import { leseZiele } from '../../shared/ziele.js';
 import { showToast, zeigeFehler } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
@@ -15,7 +17,7 @@ import CharakterAssistent, { VorNachteilZeile } from './CharakterAssistent.jsx';
 import { exportCharacter, openPrintableHtml } from '../utils/export.js';
 import { SKILL_CATEGORIES } from '../../shared/constants.js';
 import { inventarErgaenzen, findeImKatalog } from '../../shared/inventory.js';
-import { leseBeziehungen, beziehungsZielName } from '../../shared/beziehungsnetz.js';
+import { leseBeziehungen } from '../../shared/beziehungsnetz.js';
 import { BEGABUNGEN, START_LP, geistesblitzMax, geistesblitzRest } from '../../shared/regelwerk.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import '../styles/characters.css';
@@ -206,7 +208,7 @@ const CharacterCard = memo(function CharacterCard({ char, onClick }) {
 
 // Übersicht aller Charaktere
 
-function CharacterOverview({ characters, onSelect, onNew, onUpdate, onCreate }) {
+function CharacterOverview({ characters, onSelect, onNew, onUpdate, onCreate, onReload }) {
   const t = useT();
   const [steigerungOffen, setSteigerungOffen] = useState(false);
   const [assistentOffen, setAssistentOffen] = useState(false);
@@ -248,6 +250,7 @@ function CharacterOverview({ characters, onSelect, onNew, onUpdate, onCreate }) 
           ))}
         </div>
       )}
+      <RuhmeshalleListe onZurueckgeholt={onReload} aktualisierung={characters.length} />
     </section>
   );
 }
@@ -449,76 +452,6 @@ function InventorySection({ inventory, onChange, katalog }) {
   );
 }
 
-/**
- * Beziehungen zu NSCs, anderen Spielercharakteren, Fraktionen und Orten.
- * Erscheinen im Beziehungsnetz und im Kompendium. Bewusst ohne Sprung
- * zum Ziel: der Bogen speichert nicht automatisch, ein Sprung verwürfe
- * ungespeicherte Änderungen. Springen geht über das Beziehungsnetz.
- */
-function RelationshipsSection({ beziehungen, onChange, ziele, eigeneId }) {
-  const t = useT();
-  const [ziel, setZiel] = useState('');
-  const [text, setText] = useState('');
-
-  const gruppen = [
-    ['character', t('netzCharacters'), ziele.characters.filter((c) => c.id !== eigeneId)],
-    ['npc', t('netzNpcs'), ziele.npcs],
-    ['faction', t('netzFactions'), ziele.factions],
-    ['location', t('netzLocations'), ziele.locations],
-  ];
-
-  function handleAdd() {
-    const [typ, id] = ziel.split(':');
-    if (!typ || !id) return;
-    onChange([...beziehungen, { typ, id: Number(id), text: text.trim() }]);
-    setZiel('');
-    setText('');
-  }
-
-  return (
-    <div>
-      {beziehungen.map((b, idx) => {
-        const name = beziehungsZielName(b, ziele);
-        return (
-          <div className="char-relation-row" key={`${b.typ}:${b.id}:${idx}`}>
-            <span>
-              {name ? (
-                <strong>{name}</strong>
-              ) : (
-                <span className="char-relation-missing">{t('charRelationMissing')}</span>
-              )}
-              {b.text && <span className="char-relation-text"> — {b.text}</span>}
-            </span>
-            <button className="char-remove-btn" onClick={() => onChange(beziehungen.filter((_, i) => i !== idx))} title={t('remove')}>
-              ×
-            </button>
-          </div>
-        );
-      })}
-      <div className="char-add-row">
-        <select className="char-add-input" value={ziel} onChange={(e) => setZiel(e.target.value)} aria-label={t('charRelationTarget')}>
-          <option value="">{t('charRelationPick')}</option>
-          {gruppen.filter(([, , liste]) => liste.length > 0).map(([typ, label, liste]) => (
-            <optgroup key={typ} label={label}>
-              {liste.map((e) => <option key={e.id} value={`${typ}:${e.id}`}>{e.name}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        <input
-          type="text"
-          className="char-add-input"
-          placeholder={t('charRelationPlaceholder')}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-          aria-label={t('charRelationText')}
-        />
-        <button className="char-btn char-btn--small" onClick={handleAdd} disabled={!ziel}>{t('add')}</button>
-      </div>
-    </div>
-  );
-}
-
 /** Was vom Bogen gespeichert wird — für Speichern und Auto-Save gleich. */
 function alsDaten(form) {
   return {
@@ -542,7 +475,7 @@ function alsDaten(form) {
 
 // Charakterbogen
 
-function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
+function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete, onFarewell }) {
   const t = useT();
   const isNew = !character.id;
   const [form, setForm] = useState(() => parseCharacter(character));
@@ -628,6 +561,18 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
     onBack();
   }, [form.id, form.name, onDelete, onBack, t]);
 
+  const [abschiedOffen, setAbschiedOffen] = useState(false);
+  const verabschieden = useCallback(async (daten) => {
+    try {
+      // Erst speichern: in die Halle soll der Bogen, wie er gerade ist.
+      await onUpdate(form.id, alsDaten(form));
+      await onFarewell(form.id, daten);
+      setAbschiedOffen(false);
+      showToast(t('hallFarewellDone', { name: form.name }), 'success');
+      onBack();
+    } catch (err) { zeigeFehler(err); }
+  }, [form, onUpdate, onFarewell, onBack, t]);
+
   const hpPct = form.hp_max > 0 ? Math.round((form.hp_current / form.hp_max) * 100) : 0;
   const barClass = hpBarClass(form.hp_current, form.hp_max);
 
@@ -646,6 +591,11 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
           <button className="char-btn" onClick={() => openPrintableHtml(exportCharacter(form))}>
             🖨 {t('print')}
           </button>
+          {!isNew && form.is_player_character !== 0 && (
+            <button className="char-btn" onClick={() => setAbschiedOffen(true)} disabled={saving} title={t('hallFarewellHint')}>
+              {t('hallFarewell')}
+            </button>
+          )}
           {!isNew && (
             <button className="char-btn char-btn--danger" onClick={handleDelete} disabled={saving}>
               {t('delete')}
@@ -653,6 +603,9 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
           )}
         </div>
       </div>
+      {abschiedOffen && (
+        <AbschiedDialog name={form.name} bestaetigen={t('hallFarewell')} onSpeichern={verabschieden} onClose={() => setAbschiedOffen(false)} />
+      )}
 
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('npcSectionBasics')}</div>
@@ -758,10 +711,11 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
 
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('charRelations')}</div>
-        <RelationshipsSection
+        <BeziehungenFeld
           beziehungen={form.relationships}
           onChange={(liste) => setField('relationships', liste)}
           ziele={ziele}
+          eigenerTyp="character"
           eigeneId={form.id}
         />
       </div>
@@ -838,6 +792,7 @@ export default function CharacterTab({ sprungziel = null, onSprungzielErledigt }
         onCreate={createCharacter}
         onUpdate={updateCharacter}
         onDelete={deleteCharacter}
+        onFarewell={async (id, data) => { await window.electron.ipc.invoke('hall:farewell', { id, data }); await reload(); }}
       />
     );
   }
@@ -849,6 +804,7 @@ export default function CharacterTab({ sprungziel = null, onSprungzielErledigt }
       onNew={handleNewChar}
       onUpdate={updateCharacter}
       onCreate={createCharacter}
+      onReload={reload}
     />
   );
 }

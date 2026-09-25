@@ -6,6 +6,7 @@ import { exportKompendium, openPrintableHtml, speichereTextdatei } from '../util
 import '../styles/settings.css';
 import '../styles/campaign.css';
 import { fehlerText } from '../hooks/useToast.js';
+import { VORLAGEN_NAMEN } from '../../shared/kampagnenVorlagen.js';
 import { InhalteUebernehmen, KampagneAufraeumen, AbenteuerImport } from './KampagnenWerkzeuge.jsx';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
@@ -13,6 +14,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
   const [campaigns, setCampaigns] = useState([]);
   const [activeName, setActiveName] = useState('');
   const [newName, setNewName] = useState('');
+  const [vorlage, setVorlage] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [backups, setBackups] = useState([]);
@@ -74,7 +76,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     setLoading(true);
     setStatus('');
     try {
-      await ipc.invoke('campaign:create', newName.trim());
+      await ipc.invoke('campaign:create', newName.trim(), vorlage || undefined);
       setNewName('');
       await load();
       setStatus(t('campaignCreated', { name: newName.trim() }));
@@ -83,7 +85,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
     } finally {
       setLoading(false);
     }
-  }, [ipc, newName, load, t]);
+  }, [ipc, newName, vorlage, load, t]);
 
   const handleSwitch = useCallback(async (name) => {
     setLoading(true);
@@ -109,6 +111,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
         npcs: 'npcs:getAll', locations: 'locations:getAll', factions: 'factions:getAll',
         quests: 'quests:getAll', items: 'items:getAll', sessions: 'sessions:getAll',
         notes: 'notes:getAll', randomTables: 'randomTables:getAll', chronicle: 'chronicle:getAll', clues: 'clues:getAll',
+        hall: 'hall:getAll',
       };
       const werte = await Promise.all(Object.values(kanaele).map((k) => ipc.invoke(k)));
       const daten = Object.fromEntries(Object.keys(kanaele).map((k, i) => [k, werte[i] || []]));
@@ -244,6 +247,10 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                     placeholder={t('placeholderLocationName')}
                     disabled={loading}
                   />
+                  <select className="settings-input" value={vorlage} onChange={(e) => setVorlage(e.target.value)} aria-label={t('templateLabel')} disabled={loading}>
+                    <option value="">{t('templateNone')}</option>
+                    {VORLAGEN_NAMEN.map((v) => <option key={v} value={v}>{t(`template_${v}`)}</option>)}
+                  </select>
                   <button
                     type="button"
                     className="settings-button settings-button--primary"
@@ -253,6 +260,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
                     {t('create')}
                   </button>
                 </div>
+                <div className="settings-help">{t('templateHint')}</div>
               </div>
 
               {/* Campaign List */}

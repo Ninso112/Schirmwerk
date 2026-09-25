@@ -1,4 +1,8 @@
 import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { normalisiereTags } from '../../shared/tags.js';
+
+// Schlagworte immer in der Ablageform ",a,b," (shared/tags.js).
+const mitTags = (data) => ('tags' in (data || {}) ? { ...data, tags: normalisiereTags(data.tags) } : data);
 
 export function getAllItems(filters = {}) {
   // rarity läuft über einen CASE-Ausdruck (siehe _core.js), DESC heißt also
@@ -10,11 +14,11 @@ export function getAllItems(filters = {}) {
 }
 
 export function createItem(data) {
-  return dbInsert('items', data, [], 'item');
+  return dbInsert('items', mitTags(data), [], 'item');
 }
 
 export function updateItem(id, data) {
-  return dbUpdate('items', id, data, [], 'item');
+  return dbUpdate('items', id, mitTags(data), [], 'item');
 }
 
 export function deleteItem(id) {

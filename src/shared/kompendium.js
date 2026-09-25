@@ -29,6 +29,14 @@ function skillsText(skills) {
     .join(', ');
 }
 
+function beziehungenText(roh, d) {
+  return leseBeziehungen(roh)
+    .map((b) => ({ name: beziehungsZielName(b, d), text: b.text }))
+    .filter((b) => b.name) // Ziel gelöscht: ein Satz ohne Gegenüber hilft niemandem
+    .map((b) => (b.text ? `${b.name} — ${b.text}` : b.name))
+    .join('\n');
+}
+
 /**
  * @param {object} daten Listen je Domäne, wie die getAll-Kanäle sie liefern
  * @param {{fuerSpieler?: boolean, t: (key: string, params?: object) => string}} optionen
@@ -71,12 +79,18 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
       [t('kompBackground'), c.background],
       [t('kompSkills'), skillsText(c.skills)],
       [t('kompInventory'), liste(c.inventory).join(', ')],
-      [t('charRelations'), leseBeziehungen(c.relationships)
-        .map((b) => ({ name: beziehungsZielName(b, d), text: b.text }))
-        .filter((b) => b.name) // Ziel gelöscht: ein Satz ohne Gegenüber hilft niemandem
-        .map((b) => (b.text ? `${b.name} — ${b.text}` : b.name))
-        .join('\n')],
+      [t('charRelations'), beziehungenText(c.relationships, d)],
       [t('kompNotes'), c.notes, true],
+    ]),
+  })));
+
+  // Wer gefallen oder abgetreten ist, darf auch die Gruppe nachlesen.
+  kapitelMit(t('hallTitleShort'), (d.hall || []).map((h) => ({
+    titel: text(h.name),
+    untertitel: [t(`hallKind_${h.art === 'ruhestand' ? 'ruhestand' : 'tot'}`), text(h.charakter?.profession), text(h.datum)].filter(Boolean).join(' · '),
+    felder: felder(sp, [
+      [t('hallLastWords'), h.letzte_worte],
+      [t('hallDeeds'), h.taten],
     ]),
   })));
 
@@ -89,6 +103,8 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
       [t('kompMotivation'), n.motivation, true],
       [t('kompHp'), n.hp_max ? `${n.hp_current ?? n.hp_max}/${n.hp_max}` : '', true],
       [t('kompSpecials'), n.specials, true],
+      // Wer mit wem verbandelt ist, gehört bei NSCs hinter den Schirm.
+      [t('charRelations'), beziehungenText(n.relationships, d), true],
       [t('kompNotes'), n.notes, true],
     ]),
   })));
@@ -184,9 +200,10 @@ export function kompendiumAlsMarkdown(titel, stand, kapitel) {
   for (const k of kapitel) {
     teile.push(`## ${k.titel}`);
     for (const e of k.eintraege) {
-      teile.push(`### ${e.titel || '—'}`);
+      // Ohne Titel und Label (Fliesstext, z.B. im Rückblick) nur der Inhalt.
+      if (e.titel !== '') teile.push(`### ${e.titel || '—'}`);
       if (e.untertitel) teile.push(`_${e.untertitel}_`);
-      for (const [label, wert] of e.felder) teile.push(`**${label}**\n\n${wert}`);
+      for (const [label, wert] of e.felder) teile.push(label ? `**${label}**\n\n${wert}` : wert);
     }
   }
   return `${teile.join('\n\n')}\n`;

@@ -90,8 +90,21 @@ export const TOOLS = [
           effect: { type: 'string', description: 'Regelwirkung, falls es eine gibt' },
           value: { type: 'string', description: 'Wert als Text, z.B. "40 Goldstücke"' },
           quantity: { type: 'number', description: 'Anzahl (Standard 1)' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'Schlagworte, z.B. ["nahkampf", "magisch"]' },
         },
         required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_item_library',
+      description: 'Durchsucht die Gegenstands-Bibliothek (Vorlagen über alle Kampagnen). Liefert nur, was der Gegenstands-Filter dieser Kampagne zulässt.',
+      parameters: {
+        type: 'object',
+        properties: { query: { type: 'string', description: 'Suchbegriff in Name, Beschreibung oder Schlagworten (leer = alles)' } },
+        required: [],
       },
     },
   },

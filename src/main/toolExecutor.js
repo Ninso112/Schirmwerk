@@ -13,7 +13,7 @@ import {
   getAllItems, createItem,
   getAllRandomTables, createRandomTable,
   getAllChronicle, createChronicleEntry, getMeta, setMeta,
-  updateFaction,
+  updateFaction, listItemVorlagen,
   getAllClues, updateClue, createClue,
   listTemplates, createTemplate,
   copyPortrait,
@@ -23,8 +23,10 @@ import { buildEncounter } from '../shared/bestiary.js';
 import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js';
 import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
-import { START_LP } from '../shared/regelwerk.js';
+import { START_LP, begabungVon } from '../shared/regelwerk.js';
 import { leseZiele } from '../shared/ziele.js';
+import { patzerFolge } from '../shared/patzer.js';
+import { ITEM_FILTER_META_KEY, leseItemFilter, ausgeschlosseneTags, normalisiereTags, tagsAlsListe } from '../shared/tags.js';
 import { klemmeAnsehen, ansehenKey, istFeindlich } from '../shared/ansehen.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
@@ -100,7 +102,9 @@ export function executeTool(toolName, toolArgs = {}) {
         const npc = findNpcByName(toolArgs.name);
         if (!npc) return toolError(toolName, 'NOT_FOUND', `NPC "${toolArgs.name}" nicht gefunden.`);
         const attacks = (npc.attacks || []).map(a => `  ${a.name}: ${a.formula}`).join('\n');
-        return `**${npc.name}** (${npc.role || npc.category})\nDisposition: ${npc.disposition}\nLP: ${npc.hp_current}/${npc.hp_max}\nFraktion: ${npc.faction || 'keine'}\nBeschreibung: ${npc.description || 'keine'}\nAngriffe:\n${attacks || '  keine'}\nBesonderheiten: ${npc.specials || 'keine'}`;
+        const beziehungen = beziehungenText(npc.relationships);
+        return `**${npc.name}** (${npc.role || npc.category})\nDisposition: ${npc.disposition}\nLP: ${npc.hp_current}/${npc.hp_max}\nFraktion: ${npc.faction || 'keine'}\nBeschreibung: ${npc.description || 'keine'}\nAngriffe:\n${attacks || '  keine'}\nBesonderheiten: ${npc.specials || 'keine'}`
+          + (beziehungen ? `\nBeziehungen: ${beziehungen}` : '');
       }
 
       case 'read_current_scene': {
@@ -139,8 +143,13 @@ export function executeTool(toolName, toolArgs = {}) {
         const rarity = ITEM_RARITIES.includes(toolArgs.rarity)
           ? toolArgs.rarity : 'Gewöhnlich';
         const quantity = Math.max(1, Math.min(999, Math.round(Number(toolArgs.quantity) || 1)));
+        // Was das Setting ausschliesst (z.B. Schusswaffen in Fantasy), legt
+        // die KI auch nicht an.
+        const verboten = ausgeschlosseneTags(toolArgs.tags, leseItemFilter(getMeta(ITEM_FILTER_META_KEY)));
+        if (verboten.length) return toolError('create_item', 'NOT_ALLOWED', `In dieser Kampagne gibt es keine Gegenstände mit: ${verboten.join(', ')}.`);
 
         const id = createItem({
+          tags: normalisiereTags(toolArgs.tags),
           name,
           category,
           rarity,
@@ -153,6 +162,13 @@ export function executeTool(toolName, toolArgs = {}) {
         });
         return `Gegenstand "${name}" angelegt (ID: ${id}, ${category}, ${rarity}`
           + `${quantity > 1 ? `, ${quantity}x` : ''}).`;
+      }
+
+      case 'read_item_library': {
+        const vorlagen = listItemVorlagen({ suche: String(toolArgs.query || ''), filter: leseItemFilter(getMeta(ITEM_FILTER_META_KEY)) });
+        if (!vorlagen.length) return 'Keine passenden Vorlagen in der Gegenstands-Bibliothek.';
+        return vorlagen.slice(0, 30).map((v) => `- ${v.name} (${v.category}, ${v.rarity}${v.value ? `, ${v.value}` : ''})`
+          + `${tagsAlsListe(v.tags).length ? ` [${tagsAlsListe(v.tags).join(', ')}]` : ''}${v.effect ? `: ${v.effect}` : ''}`).join('\n');
       }
 
       case 'read_bestiary': {
@@ -270,7 +286,8 @@ export function executeTool(toolName, toolArgs = {}) {
             outcome,
           });
         } catch { /* Persistenz ist optional */ }
-        return `**W100-Probe:** ${char.name} → ${toolArgs.skill} (${skillValue})\nWurf: ${roll} → **${outcome}**`;
+        const patzer = outcome.includes('Schwarzzahl') ? `\nPatzerfolge (Vorschlag): ${patzerFolge(begabungVon(char.skills, toolArgs.skill), getAllRandomTables())}` : '';
+        return `**W100-Probe:** ${char.name} → ${toolArgs.skill} (${skillValue})\nWurf: ${roll} → **${outcome}**${patzer}`;
       }
 
       case 'read_chronicle': {
@@ -304,9 +321,13 @@ export function executeTool(toolName, toolArgs = {}) {
               roll_result: e.wurf, formula: 'W100', outcome: evaluateW100(e.wurf, e.wert) });
           } catch (err) { swallowError(err, 'roll_group_check:append'); }
         }
+        const figuren = getAllCharacters();
+        const folge = (e) => (e.kind === 'criticalFailure'
+          ? ` — Patzerfolge (Vorschlag): ${patzerFolge(begabungVon(figuren.find((c) => c.id === e.id)?.skills, skill), getAllRandomTables())}`
+          : '');
         return `**Gruppenprobe ${skill}:**\n` + ergebnisse.map((e) => (e.wurf === null
           ? `- ${e.name}: hat den Skill nicht`
-          : `- ${e.name} (${e.wert}): ${e.wurf} → **${evaluateW100(e.wurf, e.wert)}**`)).join('\n');
+          : `- ${e.name} (${e.wert}): ${e.wurf} → **${evaluateW100(e.wurf, e.wert)}**${folge(e)}`)).join('\n');
       }
 
       // --- SCHREIB-TOOLS ---

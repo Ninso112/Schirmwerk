@@ -3,6 +3,7 @@ import { SCENE_STATUS } from '../../shared/constants.js';
 import { KALENDER_META_KEY, leseKalender } from '../../shared/kalender.js';
 import { getMeta } from './meta.js';
 import { SICHERHEIT_META_KEY, leseSicherheit } from '../../shared/sicherheit.js';
+import { ITEM_FILTER_META_KEY, leseItemFilter } from '../../shared/tags.js';
 
 export function buildContext() {
   const database = getDb();
@@ -43,6 +44,7 @@ export function buildContext() {
       .all(),
     factions: database.prepare('SELECT name, alignment, reputation FROM factions ORDER BY sort_order, name').all(),
     sicherheit: leseSicherheit(getMeta(SICHERHEIT_META_KEY)),
+    itemFilter: leseItemFilter(getMeta(ITEM_FILTER_META_KEY)),
     activeCampaign: getActiveCampaign(),
   };
 }

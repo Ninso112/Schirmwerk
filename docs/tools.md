@@ -48,6 +48,11 @@ Würfelt eine Formel (z.B. `3W6+5`).
 - **Args:** `formula: string`
 - **Unterstützt:** `D` und `W`, Modifier `+/-`
 
+### read_item_library
+Durchsucht die Gegenstands-Bibliothek (Vorlagen über alle Kampagnen).
+Was der Gegenstands-Filter der Kampagne ausschliesst, fehlt.
+- **Args:** `query?: string`
+
 ### read_clues
 Liest die Hinweise und Geheimnisse mit Status (enthüllt oder verborgen).
 - **Args:** —

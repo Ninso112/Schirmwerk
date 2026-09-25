@@ -139,6 +139,12 @@ function formatSafety(sicherheit) {
   return teile.join('\n');
 }
 
+/** Was es im Setting nicht gibt; leer, wenn nichts ausgeschlossen ist. */
+function formatItemFilter(filter) {
+  const liste = (filter?.ausgeschlossen || []).map(sanitizeUserContent);
+  return liste.length ? `Gegenstände mit diesen Schlagworten gibt es in dieser Kampagne nicht — schlage sie nie vor: ${liste.join(', ')}` : '';
+}
+
 // Kurzfassung, falls Regelwerk.pdf fehlt oder nicht gelesen werden konnte.
 const RULES_FALLBACK = `Das HTBAH-System ("How to be a Hero") verwendet einen W100-Würfel für Proben:
 - **Erfolg**: Wurf ≤ Skill-Wert
@@ -160,6 +166,7 @@ function buildSections(context = {}) {
     worldTime: formatWorldTime(context.kalender, context.fristen),
     factions: formatFactions(context.factions),
     safety: formatSafety(context.sicherheit),
+    itemFilter: formatItemFilter(context.itemFilter),
     rules: regelwerkFuerPrompt(),
   };
 }
@@ -196,7 +203,7 @@ Regeln für den Werkzeug-Einsatz:
 
 // ---- Platzhalter im benutzerdefinierten Prompt ---------------------------
 
-const TEMPLATE_PATTERN = /\{\{\s*(campaign|characters|npcs|current_scene|location|last_session|world_time|factions|safety|rules)\s*\}\}/g;
+const TEMPLATE_PATTERN = /\{\{\s*(campaign|characters|npcs|current_scene|location|last_session|world_time|factions|safety|item_filter|rules)\s*\}\}/g;
 
 function applyTemplate(template, sections) {
   const werte = {
@@ -209,6 +216,7 @@ function applyTemplate(template, sections) {
     world_time: sections.worldTime || 'Kein Spielwelt-Kalender geführt.',
     factions: sections.factions,
     safety: sections.safety || 'Keine Lines & Veils vereinbart.',
+    item_filter: sections.itemFilter || 'Keine Gegenstände ausgeschlossen.',
     rules: sections.rules || RULES_FALLBACK,
   };
   // Ersetzungsfunktion statt String: sonst würden $-Sequenzen im
@@ -272,7 +280,7 @@ Die Gruppe hat diese Grenzen vereinbart. Halte sie in jedem Vorschlag ein,
 auch wenn der SL nicht daran erinnert:
 ${sections.safety}
 
-` : ''}## Verhaltensregeln
+` : ''}${sections.itemFilter ? `## Setting\n\n${sections.itemFilter}\n\n` : ''}## Verhaltensregeln
 
 - Antworte immer auf **${ANTWORTSPRACHE[sprache] ?? ANTWORTSPRACHE.de}**.
 - Nutze den Kontext oben aktiv: Namen, LP-Stände und der Cliffhanger der

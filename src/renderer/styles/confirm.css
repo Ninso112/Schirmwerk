@@ -182,3 +182,4 @@
 .assistent-ergebnis.is-fehler, .assistent-bilanz.is-fehler, .assistent-fehler { color: #ff6b6b; }
 .assistent-bilanz { margin-top: 8px; font-size: 13px; color: var(--color-text); }
 .assistent-fehler { font-size: 12px; }
+.abend-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }

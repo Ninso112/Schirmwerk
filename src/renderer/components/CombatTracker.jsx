@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import { rollDie as rollD10 } from '../../shared/dice.js';
+import { moralAnlass, moralProbe } from '../../shared/moral.js';
 import { computeInitiativeBonus, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf, aendereLp } from '../utils/combat.js';
 import { showToast } from '../hooks/useToast.js';
 import BeuteSchritt from './BeuteSchritt.jsx';
@@ -53,6 +54,8 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
   const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
   const [round, setRound] = useState(1);
   const [combatLog, setCombatLog] = useState([]);
+  // Vorgeschlagene Moral-Probe der Gegner ({grund, wert}) oder null.
+  const [moral, setMoral] = useState(null);
   const [logRoundFilter, setLogRoundFilter] = useState(1);
   const [neueDauer, setNeueDauer] = useState(0);
   // Gleiche Gegner ("Ork-Späher 1/2/3") würfeln einmal für alle.
@@ -293,9 +296,23 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
       }
       return danach;
     });
+    const anlass = moralAnlass(participants, neu, npcs);
+    if (anlass) {
+      eintraege.push({ text: t(`combatMoraleDue_${anlass.grund}`), round });
+      setMoral(anlass);
+    }
     setParticipants(neu);
     setCombatLog((prev) => [...prev, ...eintraege]);
-  }, [participants, round, t]);
+  }, [participants, round, t, npcs]);
+
+  const wuerfleMoral = useCallback(() => {
+    if (!moral) return;
+    const { wurf, haelt, kind } = moralProbe(moral.wert, rollD10(100));
+    const text = t(haelt ? 'combatMoraleHolds' : 'combatMoraleBreaks', { wurf, wert: moral.wert, ergebnis: t(`groupCheck_${kind}`) });
+    setCombatLog((prev) => [...prev, { text, round }]);
+    showToast(text, haelt ? 'info' : 'success');
+    setMoral(null);
+  }, [moral, round, t]);
 
   const changeHp = useCallback((key, delta) => aendereLpVon((k) => k === key, delta), [aendereLpVon]);
 
@@ -366,6 +383,7 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
     setPhase('beute');
     setAuswahl(new Set());
     setParticipants([]);
+    setMoral(null);
     setRound(1);
     setCombatLog([]);
     setCurrentTurnIndex(0);
@@ -484,6 +502,22 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
             <div className="combat-active-cols">
               {/* Initiative list */}
               <div className="combat-initiative-list">
+                {moral && (
+                  <div className="combat-sammel combat-moral" role="status">
+                    <span>{t(`combatMoraleDue_${moral.grund}`)}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      className="combat-input combat-sammel-wert"
+                      value={moral.wert}
+                      onChange={(e) => setMoral({ ...moral, wert: Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1))) })}
+                      aria-label={t('combatMoraleValue')}
+                    />
+                    <button type="button" className="combat-btn" onClick={wuerfleMoral}>{t('combatMoraleRoll')}</button>
+                    <button type="button" className="combat-btn" onClick={() => setMoral(null)}>{t('combatMoraleSkip')}</button>
+                  </div>
+                )}
                 {auswahl.size > 0 && (
                   <div className="combat-sammel">
                     <span>{t('combatSelected', { n: auswahl.size })}</span>

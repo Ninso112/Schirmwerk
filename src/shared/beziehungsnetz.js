@@ -13,11 +13,11 @@ export const NETZ_TYPEN = {
 
 const ids = (wert) => (Array.isArray(wert) ? wert : []).filter(Number.isInteger);
 
-// Worauf eine Beziehung eines Spielercharakters zeigen darf.
+// Worauf eine Beziehung (eines Spielercharakters oder NSC) zeigen darf.
 export const BEZIEHUNGS_ZIELE = ['character', 'npc', 'faction', 'location'];
 
 /**
- * Beziehungen eines Spielercharakters (Spalte characters.relationships):
+ * Beziehungen einer Figur (Spalte characters.relationships bzw. npcs.relationships):
  * [{typ, id, text}], z.B. {typ: 'npc', id: 2, text: 'schuldet ihr Geld'}.
  * Unbrauchbare Einträge (auch aus alten Freitext-Listen) fallen weg.
  */
@@ -69,6 +69,9 @@ export function baueNetz({ characters = [], npcs = [], locations = [], factions 
   for (const f of factions) for (const id of ids(f.related_npc_ids)) verbinde(`faction:${f.id}`, `npc:${id}`);
   for (const c of characters) {
     for (const b of leseBeziehungen(c.relationships)) verbinde(`character:${c.id}`, `${b.typ}:${b.id}`);
+  }
+  for (const n of npcs) {
+    for (const b of leseBeziehungen(n.relationships)) verbinde(`npc:${n.id}`, `${b.typ}:${b.id}`);
   }
   for (const s of scenes) {
     for (const id of ids(s.linked_npc_ids)) verbinde(`scene:${s.id}`, `npc:${id}`);

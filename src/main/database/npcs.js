@@ -1,6 +1,6 @@
 import { dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
 
-const NPC_JSON_FIELDS = ['skills', 'attacks'];
+const NPC_JSON_FIELDS = ['skills', 'attacks', 'relationships'];
 
 export function getAllNpcs(filters = {}) {
   return dbGetAll('npcs', filters, NPC_JSON_FIELDS);

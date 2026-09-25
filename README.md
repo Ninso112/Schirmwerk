@@ -73,6 +73,12 @@ bleibt am Charakterbogen. Beide Seiten sind aber verbunden: der Katalog zeigt, w
 was schon trägt, und händigt einen Gegenstand per Auswahl aus; der Charakterbogen
 schlägt beim Eintippen die Gegenstände des Abenteuers vor.
 
+**Gegenstands-Bibliothek** — Vorlagen für Gegenstände über alle Kampagnen,
+wie das Bestiarium für Gegner. Gegenstände tragen Schlagworte
+(„nahkampf, magisch“), und jede Kampagne legt fest, was es in ihr nicht gibt —
+in Fantasy etwa keine Schusswaffen. Ausgeschlossenes blendet die Bibliothek aus,
+es lässt sich nicht übernehmen, und die KI schlägt es nicht vor.
+
 **Würfel** — W4 bis W100 und ein Formelfeld (`3W6+5`). W100-Würfe werden nach
 HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
 Wurf landet im Log. Eine **Gruppenprobe** lässt alle Spielercharaktere auf
@@ -205,9 +211,26 @@ Zielen eine Checkliste mit drei möglichen Einstiegen.
 wählen; die KI zerlegt es Teil für Teil in Szenen, NSCs, Orte, Hinweise und
 Plot-Hooks, jeden Eintrag nach deiner Bestätigung.
 
+**Moral und Patzer** — fällt die Hälfte der Gegner oder ihr Anführer,
+schlägt der Kampf-Tracker eine Moral-Probe vor. Eine Schwarzzahl bringt eine
+Folge passend zur Begabung; eigene Tabellen „Patzer: Handeln“ usw. haben Vorrang.
+
+**Ruhmeshalle** — gestorbene oder abgetretene Charaktere werden verabschiedet
+statt gelöscht: Bogen, Porträt, letzte Worte und Taten bleiben, auch im
+Kompendium. Wer möchte, holt eine Figur zurück. NSCs haben wie Charaktere
+eigene **Beziehungen**, die im Beziehungsnetz erscheinen.
+
+**Kampagnen-Vorlagen** — eine neue Kampagne startet auf Wunsch als Fantasy,
+Modern oder Endzeit: mit Zufallstabellen für Wetter, Namen, Gerüchte und
+Beute, dem passenden Gegenstands-Filter und — wo es passt — dem Kalender.
+
+**Spielerfenster für den Beamer** — unter *Einstellungen → Darstellung* eigene
+Grösse (bis 250 %) und ein Kontrastmodus, getrennt vom Fenster der Spielleitung.
+
 **Abend abschließen** — im Log-Tab oder in der Befehlspalette: Steigerung, Geistesblitze,
-Sitzungsprotokoll (mit der Chronik und einer Würfelbilanz des Abends), Spotlight
-und Sicherung in einem Ablauf.
+Sitzungsprotokoll (mit der Chronik und einer Würfelbilanz des Abends), Spotlight,
+ein **Rückblick für die Gruppe** (Markdown oder PDF zum Weiterleiten) und
+Sicherung in einem Ablauf.
 
 **Chronik** — im Log-Tab hältst du fest, was in der Spielwelt geschah; mit
 laufendem Kalender automatisch zur Spielwelt-Zeit. Die KI kann die Chronik lesen

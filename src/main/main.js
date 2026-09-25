@@ -5,12 +5,15 @@ import { sendChatMessage, getModels } from './api.js';
 import { getPublicSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
 import { initSystemPrompt } from './systemPrompt.js';
 import { sucheImRegelwerk, pdfText } from './regelwerk.js';
+import { ITEM_FILTER_META_KEY, leseItemFilter } from '../shared/tags.js';
 import {
   initDatabase,
   closeDatabase,
   getDb,
   getActiveCampaign,
   getAllCharacters, createCharacter, updateCharacter, deleteCharacter,
+  getAllRuhmeshalle, verabschiede, updateRuhmeshalle, deleteRuhmeshalle, holeZurueck,
+  listItemVorlagen, createItemVorlage, updateItemVorlage, deleteItemVorlage, spieleVorlageEin,
   getAllNpcs, createNpc, updateNpc, deleteNpc,
   getAllStoryScenes, createScene, updateScene, deleteScene, reorderScenes,
   getAllPlotHooks, createPlotHook, resolvePlotHook, deletePlotHook, reorderPlotHooks,
@@ -214,10 +217,13 @@ async function bettetBilderEin() {
   }
 }
 
-async function activateCampaign(name) {
+/** @param {{vorlage?: string}} [optionen] vorlage: nur für eine frisch angelegte Kampagne */
+async function activateCampaign(name, { vorlage } = {}) {
   // Kein closeDatabase() vorab: initDatabase schliesst die alte Kampagne
   // erst, wenn die neue sicher offen ist. Scheitert sie, bleibt die alte.
   initDatabase(name);
+  // Vor campaign:switched — sonst lädt die Oberfläche die leere Kampagne.
+  if (vorlage) spieleVorlageEin(vorlage);
   // Laufende KI-Antworten gehören zur alten Kampagne: ihre Werkzeuge
   // schrieben sonst in die neue, und die Antwort landete in deren Verlauf.
   brecheAlleAnfragenAb();
@@ -243,7 +249,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'settings:get', 'settings:testConnection', 'settings:getModels', 'rules:search',
   'characters:getAll', 'npcs:getAll', 'story:getAll', 'plotHooks:getAll',
   'locations:getAll', 'sessions:getAll', 'notes:getAll', 'quests:getAll',
-  'factions:getAll', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll', 'handouts:getAll', 'clues:getAll',
+  'factions:getAll', 'hall:getAll', 'itemLibrary:list', 'items:getAll', 'randomTables:getAll', 'maps:getAll', 'chronicle:getAll', 'handouts:getAll', 'clues:getAll',
   // Das Chatfenster fragt den Kontext alle 30 Sekunden ab. Ohne diesen
   // Eintrag lud das Spielerfenster jedes Mal komplett neu.
   'context:build',
@@ -401,6 +407,22 @@ function registerIpcHandlers() {
   ipcMain.handle('characters:create', (_e, data) => createCharacter(data));
   ipcMain.handle('characters:update', (_e, { id, data }) => updateCharacter(id, data));
   ipcMain.handle('characters:delete', (_e, id) => deleteCharacter(id));
+
+  // --- Gegenstands-Bibliothek (global, liegt beim Bestiarium) ---
+  // Mit filter: nur, was in die offene Kampagne passt (Gegenstands-Filter).
+  ipcMain.handle('itemLibrary:list', (_e, { suche = '', gefiltert = false } = {}) => listItemVorlagen({
+    suche, filter: gefiltert ? leseItemFilter(getMeta(ITEM_FILTER_META_KEY)) : null,
+  }));
+  ipcMain.handle('itemLibrary:create', (_e, data) => createItemVorlage(data));
+  ipcMain.handle('itemLibrary:update', (_e, { id, data }) => updateItemVorlage(id, data));
+  ipcMain.handle('itemLibrary:delete', (_e, id) => deleteItemVorlage(id));
+
+  // --- Ruhmeshalle ---
+  ipcMain.handle('hall:getAll', () => getAllRuhmeshalle());
+  ipcMain.handle('hall:farewell', (_e, { id, data }) => verabschiede(id, data));
+  ipcMain.handle('hall:update', (_e, { id, data }) => updateRuhmeshalle(id, data));
+  ipcMain.handle('hall:delete', (_e, id) => deleteRuhmeshalle(id));
+  ipcMain.handle('hall:restore', (_e, id) => holeZurueck(id));
 
   // --- NPC-Handler ---
   ipcMain.handle('npcs:getAll', (_e, filters) => getAllNpcs(filters || {}));
@@ -741,9 +763,9 @@ function registerIpcHandlers() {
 
   ipcMain.handle('campaign:copyFrom', (_e, { quelle, typ, ids } = {}) => mitQuellKampagne(quelle, (db) => kopiereAusKampagne(db, typ, ids)));
 
-  ipcMain.handle('campaign:create', async (_e, name) => {
+  ipcMain.handle('campaign:create', async (_e, name, vorlage) => {
     const safeName = await createCampaign(name);
-    return await activateCampaign(safeName);
+    return await activateCampaign(safeName, { vorlage: typeof vorlage === 'string' ? vorlage : undefined });
   });
 
   ipcMain.handle('campaign:switch', async (_e, name) => {

@@ -39,7 +39,8 @@ export const UEBERNAHME_TYPEN = Object.freeze({
     titel: 'name',
     kopiere: (quelle, z) => {
       const felder = { ...z };
-      for (const weg of ['id', 'location_id', 'created_at', 'updated_at']) delete felder[weg];
+      // Beziehungen zeigen auf IDs der Quelle — hier wären es fremde Einträge.
+      for (const weg of ['id', 'location_id', 'created_at', 'updated_at', 'relationships']) delete felder[weg];
       const neu = Number(createNpc({ ...felder, skills: json(z.skills, {}), attacks: json(z.attacks, []) }));
       const portrait = quelle.prepare("SELECT data_url FROM portraits WHERE entity_type = 'npc' AND entity_id = ?").pluck().get(z.id);
       if (istBildDataUrl(portrait)) setPortrait('npc', neu, portrait);

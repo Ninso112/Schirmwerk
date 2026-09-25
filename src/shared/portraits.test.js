@@ -5,7 +5,7 @@ import {
 
 describe('istPortraitTyp', () => {
   it('kennt genau die drei vorgesehenen Typen', () => {
-    expect(PORTRAIT_TYPEN).toEqual(['character', 'npc', 'template']);
+    expect(PORTRAIT_TYPEN).toEqual(['character', 'npc', 'template', 'hall']);
     for (const t of PORTRAIT_TYPEN) expect(istPortraitTyp(t)).toBe(true);
   });
 

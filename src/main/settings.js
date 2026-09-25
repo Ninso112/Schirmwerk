@@ -39,6 +39,9 @@ const DEFAULT_SETTINGS = {
     // Gruppe zu sehen bekommt, soll eine bewusste Entscheidung sein und
     // nicht daraus folgen, dass jemand ein Bild hinterlegt hat.
     playerPortraits: false,
+    // Spielerfenster (Beamer): Vergrösserung in Prozent und Kontrastmodus.
+    playerScale: 100,
+    playerContrast: false,
     hotkeys: { ...HOTKEY_DEFAULTS },
   },
 };
@@ -106,6 +109,8 @@ function normalizeSettings(raw) {
     fontSize: normalizeNumber(ui.fontSize, next.ui.fontSize, { min: 11, max: 18 }),
     backupIntervalMinutes: normalizeNumber(ui.backupIntervalMinutes, next.ui.backupIntervalMinutes, { min: 0, max: 1440 }),
     playerPortraits: typeof ui.playerPortraits === 'boolean' ? ui.playerPortraits : next.ui.playerPortraits,
+    playerScale: normalizeNumber(ui.playerScale, next.ui.playerScale, { min: 100, max: 250 }),
+    playerContrast: typeof ui.playerContrast === 'boolean' ? ui.playerContrast : next.ui.playerContrast,
     hotkeys: { ...next.ui.hotkeys, ...rawHotkeys },
   };
 

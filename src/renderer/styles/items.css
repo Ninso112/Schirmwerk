@@ -249,3 +249,8 @@
 .items-give-row .items-select { flex: 1; }
 
 .items-carriers { margin-top: 6px; }
+
+/* Bibliothek und Schlagworte */
+.items-ansicht { display: flex; gap: 4px; margin-left: auto; margin-right: 8px; }
+.items-warnung { margin-top: 4px; font-size: 12px; color: var(--color-danger, #e74c3c); }
+.items-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-muted); margin: 6px 0; }

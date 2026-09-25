@@ -86,7 +86,7 @@ test('Abend abschliessen: Protokoll mit Chronik und Sicherung', async ({ page })
   await page.locator('.tabbar-tab', { hasText: 'Log' }).click();
   await page.locator('.log-abend-btn').click();
   const dialog = page.locator('.abend-dialog');
-  await expect(dialog.locator('textarea')).toHaveValue(/Der Hafenmeister flieht\./);
+  await expect(dialog.getByLabel('Zusammenfassung')).toHaveValue(/Der Hafenmeister flieht\./);
   await dialog.locator('.confirm-btn--allow', { hasText: 'Als Sitzung 4 speichern' }).click();
   await dialog.locator('.confirm-btn', { hasText: 'Jetzt sichern' }).click();
   await expect.poll(async () => (await aufrufe(page, 'sessions:create')).map((s) => s.session_number)).toEqual([4]);
