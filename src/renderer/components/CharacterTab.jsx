@@ -1,6 +1,8 @@
 import { memo, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
+import ZieleFeld from './ZieleFeld.jsx';
+import { leseZiele } from '../../shared/ziele.js';
 import { showToast, zeigeFehler } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { useAutoSave } from '../hooks/useAutoSave.js';
@@ -38,6 +40,7 @@ function emptyCharacter() {
     begabungen: {},
     geistesblitz_verbraucht: {},
     vor_nachteile: [],
+    ziele: [],
     notes: '',
     is_player_character: 1,
   };
@@ -75,6 +78,7 @@ function parseCharacter(char) {
     begabungen: alsObjekt(char.begabungen),
     geistesblitz_verbraucht: alsObjekt(char.geistesblitz_verbraucht),
     vor_nachteile: Array.isArray(char.vor_nachteile) ? char.vor_nachteile : [],
+    ziele: leseZiele(char.ziele),
   };
 }
 
@@ -532,6 +536,7 @@ function alsDaten(form) {
     begabungen: form.begabungen,
     geistesblitz_verbraucht: form.geistesblitz_verbraucht,
     vor_nachteile: form.vor_nachteile,
+    ziele: form.ziele,
   };
 }
 
@@ -743,6 +748,13 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete }) {
           katalog={katalog}
         />
       </div>
+
+      {form.is_player_character !== 0 && (
+        <div className="char-sheet-section">
+          <div className="char-sheet-section-title">{t('goalsTitle')}</div>
+          <ZieleFeld ziele={form.ziele} onChange={(liste) => setField('ziele', liste)} />
+        </div>
+      )}
 
       <div className="char-sheet-section">
         <div className="char-sheet-section-title">{t('charRelations')}</div>

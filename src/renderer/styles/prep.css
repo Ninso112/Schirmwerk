@@ -91,3 +91,7 @@
   gap: 6px;
   justify-content: flex-end;
 }
+
+/* Prüfung und KI-Vorbereitung */
+.prep-befunde { margin: 0 0 8px; padding-left: 18px; font-size: 13px; }
+.prep-befunde li { margin: 2px 0; }

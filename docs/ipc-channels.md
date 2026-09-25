@@ -229,6 +229,7 @@ nicht nach zehn Auto-Backups verschwinden.
 | Channel           | Richtung | Payload           | Rückgabe       |
 |-------------------|----------|-------------------|----------------|
 | `dialog:openFile` | R → M    | `{ title?, filters? }` | `string \| null` (Pfad) |
+| `adventure:open` | R → M    | — | `{ name, text } \| null` — Dateidialog (PDF, Markdown, Text) und ausgelesener Text für den Abenteuer-Import |
 
 ## Globale Events (M → R)
 

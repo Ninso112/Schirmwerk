@@ -186,6 +186,25 @@ Spielerfenster zeigen.
 mittelalterlich, elfisch, zwergisch, orkisch, modern deutsch und englisch,
 Endzeit. Ein Klick kopiert den Namen.
 
+**Schnellnotiz** — `Strg+N` am Spieltisch: eine Zeile mit Uhrzeit (und
+Spielwelt-Zeit), die im nächsten Sitzungsentwurf wieder auftaucht.
+
+**Stimmung** — je Szene Nacht, Feuer, Wasser, Wald, Nebel, Gruft oder Sturm;
+das Spielerfenster färbt sich entsprechend, solange die Szene läuft.
+
+**Persönliche Ziele** — am Charakterbogen, mit Fortschritt in Schritten.
+Spotlight und Vorbereitung sagen, für wen seit drei Abenden nichts passiert ist.
+
+**Vorbereitung mit Prüfung** — der Vorbereitungs-Reiter findet Widersprüche
+in den Daten (Tote in geplanten Szenen, Verweise auf Gelöschtes, abgelaufene
+Fristen) und lässt auf Wunsch die KI nach erzählerischen suchen. *Sitzung
+vorbereiten* macht aus offenen Fäden, Fristen, lange nicht gesehenen NSCs und
+Zielen eine Checkliste mit drei möglichen Einstiegen.
+
+**Abenteuer importieren** — unter *Kampagne*: Text einfügen oder PDF/Markdown
+wählen; die KI zerlegt es Teil für Teil in Szenen, NSCs, Orte, Hinweise und
+Plot-Hooks, jeden Eintrag nach deiner Bestätigung.
+
 **Abend abschließen** — im Log-Tab oder in der Befehlspalette: Steigerung, Geistesblitze,
 Sitzungsprotokoll (mit der Chronik und einer Würfelbilanz des Abends), Spotlight
 und Sicherung in einem Ablauf.

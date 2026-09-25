@@ -4,6 +4,26 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (achte Runde)
+- **Schnellnotiz** (`Strg+N`, einstellbar, auch in der Palette): eine Zeile
+  mit Uhrzeit und Spielwelt-Zeit, Ordner „Schnellnotizen“; der nächste
+  Sitzungsentwurf übernimmt ihren Text.
+- **Stimmung je Szene** (Nacht, Feuer, Wasser, Wald, Nebel, Gruft, Sturm)
+  tönt das Spielerfenster, solange die Szene aktiv ist (Spalte `mood`).
+- **Abenteuer importieren** (Kampagne-Dialog, Palette): Text oder PDF/
+  Markdown (`adventure:open`), in Teilen an die KI im Verlauf
+  „Vorbereitung“; neues Werkzeug `create_clue`.
+- **Prüfung** in der Vorbereitung: Tote in offenen Szenen, Verweise auf
+  Gelöschtes, enthüllte Hinweise vor ihrer Szene, abgelaufene Fristen;
+  dazu „KI nach Widersprüchen suchen lassen“.
+- **Persönliche Ziele** je Spielercharakter mit Fortschritt in Schritten
+  (Spalte `ziele`); Spotlight und Vorbereitung melden Ziele ohne
+  Fortschritt seit drei Abenden, die KI kennt die Ziele.
+- **Sitzung vorbereiten (KI)**: Cliffhanger, offene Fäden, Fristen, lange
+  nicht gesehene NSCs, Ziele und Befunde als Checkliste plus drei Einstiege.
+- KI-Aufträge können den Chat-Verlauf wechseln; sie warten, bis dessen
+  Protokoll geladen ist.
+
 ### Neu (siebte Runde)
 - **Grenzen am Tisch**: Lines & Veils je Kampagne im Dashboard; die KI
   bekommt sie als verbindlichen Abschnitt in den Prompt (`{{safety}}`).

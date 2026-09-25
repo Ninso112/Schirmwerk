@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   figuren: [], charUpdates: [], letzterFilter: null,
   tabellen: [], angelegteTabellen: [], wuerfe: [], chronik: [], meta: {},
   ortUpdates: [], npcUpdates: [], orte: [], npcs: [], hinweise: [], hinweisUpdates: [],
-  fraktionen: [], fraktionUpdates: [],
+  fraktionen: [], fraktionUpdates: [], angelegteHinweise: [],
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
@@ -77,6 +77,7 @@ vi.mock('./database/index.js', () => ({
   updateFaction: (id, data) => { mocks.fraktionUpdates.push({ id, data }); },
   getAllClues: () => mocks.hinweise ?? [],
   updateClue: (id, data) => { mocks.hinweisUpdates.push({ id, data }); },
+  createClue: (daten) => { mocks.angelegteHinweise.push(daten); return 1; },
   createRandomTable: (daten) => { mocks.angelegteTabellen.push(daten); return 1; },
 }));
 
@@ -444,5 +445,15 @@ describe('Ansehen und Spielerfenster', () => {
     expect(executeTool('show_to_players', { title: 'Was bisher geschah', text: 'Die Gruppe floh.' })).toContain('gezeigt');
     expect(JSON.parse(mocks.meta.playerHandout)).toMatchObject({ title: 'Was bisher geschah', text: 'Die Gruppe floh.' });
     expect(executeTool('show_to_players', {})).toContain('INVALID_ARGS');
+  });
+});
+
+describe('create_clue', () => {
+  it('legt einen Hinweis an und verknüpft die Szene per Titel', () => {
+    mocks.szenen = [{ id: 7, title: 'Der Überfall', status: 'Geplant' }];
+    const ergebnis = executeTool('create_clue', { title: 'Siegelring', text: 'Wappen der Gilde', scene_title: 'der überfall', location_name: 'Nirgendwo' });
+    expect(mocks.angelegteHinweise.at(-1)).toEqual({ title: 'Siegelring', text: 'Wappen der Gilde', linked_scene_id: 7, linked_location_id: null });
+    expect(ergebnis).toContain('Ort "Nirgendwo"');
+    expect(executeTool('create_clue', {})).toContain('INVALID_ARGS');
   });
 });

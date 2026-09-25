@@ -6,7 +6,7 @@ import { exportKompendium, openPrintableHtml, speichereTextdatei } from '../util
 import '../styles/settings.css';
 import '../styles/campaign.css';
 import { fehlerText } from '../hooks/useToast.js';
-import { InhalteUebernehmen, KampagneAufraeumen } from './KampagnenWerkzeuge.jsx';
+import { InhalteUebernehmen, KampagneAufraeumen, AbenteuerImport } from './KampagnenWerkzeuge.jsx';
 
 export default function CampaignDialog({ open, onClose, onSwitch }) {
   const t = useT();
@@ -348,6 +348,8 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
 
               {activeName && <InhalteUebernehmen kampagnen={campaigns} aktiv={activeName} onStatus={setStatus} />}
               {activeName && <KampagneAufraeumen aktiv={activeName} onStatus={setStatus} />}
+              {/* Nach dem Senden zu: die Bestätigungen und die Antwort kommen im Chat. */}
+              {activeName && <AbenteuerImport onStatus={setStatus} onGesendet={onClose} />}
 
               {/* Sicherungen */}
               <div className="settings-field">

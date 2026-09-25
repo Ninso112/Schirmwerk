@@ -40,6 +40,11 @@ export default function useChat(options = {}) {
   // Datenbank und damit den Verlauf, deshalb hängt der Effekt zusätzlich
   // am campaign:switched-Zähler.
   const [verlaufToken, setVerlaufToken] = useState(0);
+  // Für welchen Verlauf die Nachrichten schon geladen sind. Ein Auftrag,
+  // der in einen anderen Verlauf wechselt, wartet darauf (ChatPanel) —
+  // sonst überschriebe das nachgeladene Protokoll die frische Frage.
+  const [geladenFuer, setGeladenFuer] = useState(null);
+  const verlaufKey = `${verlaufToken}:${thread}`;
 
   useEffect(() => {
     const api = window?.electron?.ipc;
@@ -51,6 +56,7 @@ export default function useChat(options = {}) {
     api.invoke('chat:history', thread)
       .then((rows) => {
         if (veraltet) return;
+        setGeladenFuer(verlaufKey);
         if (!Array.isArray(rows) || rows.length === 0) {
           setMessages([WILLKOMMEN]);
           return;
@@ -64,10 +70,13 @@ export default function useChat(options = {}) {
           timestamp: r.created_at ? Date.parse(`${r.created_at}Z`) : Date.now(),
         })));
       })
-      .catch(() => { /* Kein Verlauf verfügbar: Willkommensnachricht bleibt */ });
+      .catch(() => {
+        // Kein Verlauf verfügbar: Willkommensnachricht bleibt.
+        if (!veraltet) setGeladenFuer(verlaufKey);
+      });
 
     return () => { veraltet = true; };
-  }, [verlaufToken, thread]);
+  }, [verlaufToken, thread, verlaufKey]);
 
   useEffect(() => {
     const api = window?.electron?.ipc;
@@ -240,6 +249,6 @@ export default function useChat(options = {}) {
     return ergebnis;
   }, []);
 
-  return { messages, loading, error, sendMessage, clearHistory, abort, nimmZurueck };
+  return { messages, loading, error, sendMessage, clearHistory, abort, nimmZurueck, verlaufGeladen: geladenFuer === verlaufKey };
 }
 

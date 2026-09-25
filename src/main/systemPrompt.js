@@ -6,6 +6,7 @@ import { t } from '../shared/uiStrings.js';
 import { ladeRegelwerk, regelwerkFuerPrompt } from './regelwerk.js';
 import { zeilen } from '../shared/sicherheit.js';
 import { klemmeAnsehen } from '../shared/ansehen.js';
+import { leseZiele, istErreicht } from '../shared/ziele.js';
 
 // Beim App-Start im Hintergrund laden und cachen
 export async function initSystemPrompt() {
@@ -51,7 +52,9 @@ function formatCharacters(characters) {
         .join(', ');
       const beruf = sanitizeUserContent(c.profession || 'Beruf unbekannt');
       const skillPart = topSkills ? `, Top-Skills: ${topSkills}` : '';
-      return `- ${sanitizeUserContent(c.name)} (${beruf}): LP ${c.hp_current}/${c.hp_max}${skillPart}`;
+      const ziele = leseZiele(c.ziele).filter((z) => !istErreicht(z)).map((z) => sanitizeUserContent(z.text));
+      const zielPart = ziele.length ? `, Ziele: ${ziele.join('; ')}` : '';
+      return `- ${sanitizeUserContent(c.name)} (${beruf}): LP ${c.hp_current}/${c.hp_max}${skillPart}${zielPart}`;
     })
     .join('\n');
 }

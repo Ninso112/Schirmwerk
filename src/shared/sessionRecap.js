@@ -34,6 +34,17 @@ const AKTION_LABEL = {
 // Die Chronik ist selbst schon das Protokoll der Spielwelt.
 const NICHT_PROTOKOLLIEREN = new Set(['session', 'random_table', 'chronicle_entry']);
 
+/** Ordner der Schnellnotizen (Strg+N am Spieltisch). */
+export const SCHNELLNOTIZ_ORDNER = 'Schnellnotizen';
+
+/**
+ * Schnellnotizen gehören mit ihrem Text ins Protokoll, nicht als
+ * "Notiz angelegt: …". Der Text steht im Changelog-Eintrag des Anlegens.
+ */
+function istSchnellnotiz(e) {
+  return e?.entity_type === 'note' && e?.action === 'create' && alsObjekt(e?.new_value)?.folder === SCHNELLNOTIZ_ORDNER;
+}
+
 function alsObjekt(roh) {
   if (roh && typeof roh === 'object') return roh;
   if (typeof roh === 'string' && roh.trim()) {
@@ -141,7 +152,9 @@ export function entwurfAusChangelog(sessions, changelog, heute) {
   const relevant = typeof grenze.id === 'number'
     ? eintraegeSeit(changelog).filter((e) => (e?.id ?? 0) > grenze.id)
     : eintraegeSeit(changelog, letzte?.created_at);
-  const zeilen = fasseZusammen(relevant);
+  const notizen = relevant.filter(istSchnellnotiz).map((e) => `- ${alsObjekt(e.new_value).content}`);
+  const zeilen = fasseZusammen(relevant.filter((e) => !istSchnellnotiz(e)));
+  if (notizen.length) zeilen.push(`${SCHNELLNOTIZ_ORDNER}:\n${notizen.join('\n')}`);
 
   return {
     session_number: (letzte?.session_number ?? 0) + 1,

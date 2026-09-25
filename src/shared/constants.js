@@ -142,4 +142,5 @@ export const HOTKEY_DEFAULTS = Object.freeze({
   undo: 'KeyZ', // Rückgängig (mit Shift: Wiederholen)
   palette: 'KeyP', // Befehlspalette
   xCard: 'KeyX', // X-Karte im Spielerfenster zeigen/aufheben
+  quickNote: 'KeyN', // Schnellnotiz für das Sitzungsprotokoll
 });

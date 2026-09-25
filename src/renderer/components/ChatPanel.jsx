@@ -39,7 +39,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
     setThread(naechster);
     try { localStorage.setItem('schirmwerk.chatThread', naechster); } catch { /* ohne Speicher gilt es nur bis zum Neustart */ }
   }, []);
-  const { messages, loading, error, sendMessage, clearHistory, abort, nimmZurueck } = useChat({ thread });
+  const { messages, loading, error, sendMessage, clearHistory, abort, nimmZurueck, verlaufGeladen } = useChat({ thread });
 
   const handleZuruecknehmen = useCallback(async (msg) => {
     const ok = await confirmDialog({
@@ -107,6 +107,9 @@ export default function ChatPanel({ collapsed, onToggle }) {
 
   // Aufträge aus anderen Tabs (z.B. Schnell-NSC). Läuft schon eine
   // Antwort, geht der Auftrag nicht still verloren, sondern wird gemeldet.
+  // Will der Auftrag in einen anderen Verlauf, wartet er, bis dessen
+  // Protokoll geladen ist (siehe unten).
+  const [wartend, setWartend] = useState(null);
   useEffect(() => {
     const beiAuftrag = (e) => {
       const prompt = e.detail?.prompt;
@@ -115,11 +118,24 @@ export default function ChatPanel({ collapsed, onToggle }) {
         showToast(t('chatBusy'), 'info');
         return;
       }
+      const ziel = e.detail?.thread;
+      if (ziel && ziel !== thread) {
+        setWartend({ prompt, thread: ziel });
+        waehleThread(ziel);
+        return;
+      }
       void handleSend(prompt);
     };
     window.addEventListener(KI_AUFTRAG_EVENT, beiAuftrag);
     return () => window.removeEventListener(KI_AUFTRAG_EVENT, beiAuftrag);
-  }, [handleSend, loading, t]);
+  }, [handleSend, loading, t, thread, waehleThread]);
+
+  useEffect(() => {
+    if (!wartend || wartend.thread !== thread || !verlaufGeladen || loading) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setWartend(null);
+    void handleSend(wartend.prompt);
+  }, [wartend, thread, verlaufGeladen, loading, handleSend]);
 
   const handleKeyDown = useCallback(
     (event) => {

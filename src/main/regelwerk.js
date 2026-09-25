@@ -16,6 +16,22 @@ const MAX_RULES_CHARS = 18_000;
 
 let volltext = null;
 
+/**
+ * Text einer PDF-Datei, mit zusammengezogenen Leerräumen. Auch für den
+ * Abenteuer-Import (main.js).
+ * @param {Buffer} puffer
+ * @returns {Promise<{text: string, numpages: number}>}
+ */
+export async function pdfText(puffer) {
+  // v1.1.1 ist reines JS und CommonJS, deshalb createRequire statt import
+  // (zur Versions-Sperre siehe ladeRegelwerk).
+  const require = createRequire(import.meta.url);
+  const pdfParse = require('pdf-parse');
+  const data = await pdfParse(puffer);
+  const text = (data.text || '').replace(/  +/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, numpages: data.numpages || 0 };
+}
+
 export async function ladeRegelwerk() {
   if (volltext !== null) return volltext;
 
@@ -35,14 +51,8 @@ export async function ladeRegelwerk() {
     // das Parsing schlägt dort mit 'DOMMatrix is not defined' fehl.
     // (Die frühere zweite Sperre, das fehlende process.getBuiltinModule,
     // ist mit Node 24 weggefallen — die DOM-APIs bleiben der Grund.)
-    // v1.1.1 ist reines JS und CommonJS, deshalb createRequire statt import.
-    const require = createRequire(import.meta.url);
-    const pdfParse = require('pdf-parse');
-    const data = await pdfParse(readFileSync(pdfPfad));
-    volltext = (data.text || '')
-      .replace(/  +/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+    const data = await pdfText(readFileSync(pdfPfad));
+    volltext = data.text;
     console.log(`[Regelwerk] ${volltext.length} Zeichen aus ${data.numpages || 0} Seiten gelesen.`);
   } catch (err) {
     console.error('[Regelwerk] PDF-Parsing fehlgeschlagen:', err.message);

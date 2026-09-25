@@ -22,6 +22,7 @@ import { leseNebel, istAufgedeckt } from '../../shared/fog.js';
 import { zeichneNebel } from '../utils/fogCanvas.js';
 import { useBildUrl } from '../hooks/useBildUrl.js';
 import { KALENDER_META_KEY, leseKalender, beschreibeZeit } from '../../shared/kalender.js';
+import { stimmungVon } from '../../shared/stimmung.js';
 import { SICHERHEIT_META_KEY, leseSicherheit } from '../../shared/sicherheit.js';
 import { BEGABUNGEN, geistesblitzMax, geistesblitzRest } from '../../shared/regelwerk.js';
 import '../styles/player.css';
@@ -185,7 +186,7 @@ export default function PlayerView() {
   }, [zeigePortraits, teilnehmer, portraits]);
 
   return (
-    <div className="player-root">
+    <div className={`player-root ${stimmungVon(szene?.mood) ? `player-mood--${stimmungVon(szene?.mood)}` : ''}`}>
       {/* X-Karte: über allem, bis die Spielleitung sie aufhebt. */}
       {xKarte && (
         <div className="player-xkarte" role="alert">

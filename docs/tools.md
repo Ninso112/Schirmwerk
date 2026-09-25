@@ -101,6 +101,15 @@ Spielwelt-Kalenders, falls er eingeschaltet ist.
   - `name: string` – Name der Fraktion
   - `change: number` – z.B. `-1`
 
+### create_clue
+Legt einen Hinweis an, zunächst verborgen. Szene und Ort werden über
+ihren Namen verknüpft; was nicht gefunden wird, meldet das Ergebnis.
+- **Args:**
+  - `title: string`
+  - `text?: string`
+  - `scene_title?: string`
+  - `location_name?: string`
+
 ### show_to_players
 Legt einen Text ins Spielerfenster, wie „An Spieler zeigen“. Gedacht für
 „Was bisher geschah“; der Bestätigungsdialog zeigt den ganzen Text.

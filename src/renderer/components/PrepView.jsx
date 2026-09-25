@@ -6,6 +6,7 @@ import React, { useState, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { zeigeFehler } from '../hooks/useToast.js';
+import VorbereitungsPruefung from './VorbereitungsPruefung.jsx';
 
 export default function PrepView({ prepData, ipc, onReload }) {
   const t = useT();
@@ -103,6 +104,8 @@ export default function PrepView({ prepData, ipc, onReload }) {
 
       <main className="log-main">
         <div className="prep-sections">
+          <VorbereitungsPruefung />
+
           <div className="prep-section">
             <h3 className="prep-section-title">{t('prepCliffhanger')}</h3>
             {prepSession ? (

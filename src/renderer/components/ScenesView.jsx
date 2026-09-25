@@ -7,6 +7,7 @@ import { useT } from '../hooks/useT.js';
 import EditorKopf from './EditorKopf.jsx';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
+import { STIMMUNGEN, stimmungVon } from '../../shared/stimmung.js';
 import { SCENE_STATUSES as STATUSES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -337,6 +338,13 @@ export default function ScenesView({
                 />
               </div>
 
+              <div className="story-field">
+                <label className="story-label" htmlFor="szene-stimmung">{t('sceneMood')}</label>
+                <select id="szene-stimmung" className="story-select" value={stimmungVon(local.mood)} onChange={(e) => update({ mood: e.target.value })}>
+                  <option value="">{t('moodNone')}</option>
+                  {STIMMUNGEN.map((m) => <option key={m} value={m}>{t(`mood_${m}`)}</option>)}
+                </select>
+              </div>
               <div className="story-field">
                 <label className="story-label">{t('sceneReminder')}</label>
                 <textarea

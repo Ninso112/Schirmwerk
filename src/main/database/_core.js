@@ -463,6 +463,10 @@ export function initDatabase(campaignName = 'default') {
     "ALTER TABLE locations ADD COLUMN encounters TEXT DEFAULT '[]'",
     // Ansehen der Gruppe bei einer Fraktion, -3 bis +3 (shared/ansehen.js).
     'ALTER TABLE factions ADD COLUMN reputation INTEGER DEFAULT 0',
+    // Stimmung einer Szene fürs Spielerfenster (shared/stimmung.js).
+    "ALTER TABLE story_scenes ADD COLUMN mood TEXT DEFAULT ''",
+    // Persönliche Ziele eines Charakters (JSON, siehe shared/ziele.js).
+    "ALTER TABLE characters ADD COLUMN ziele TEXT DEFAULT '[]'",
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }

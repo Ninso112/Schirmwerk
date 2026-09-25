@@ -4,8 +4,13 @@
 
 export const KI_AUFTRAG_EVENT = 'schirmwerk:chatPrompt';
 
-export function frageKi(prompt) {
-  window.dispatchEvent(new CustomEvent(KI_AUFTRAG_EVENT, { detail: { prompt } }));
+/**
+ * @param {string} prompt
+ * @param {{thread?: 'spiel'|'vorbereitung'}} [optionen] Verlauf, in den der
+ *   Chat dafür wechselt; ohne Angabe der gerade offene.
+ */
+export function frageKi(prompt, { thread } = {}) {
+  window.dispatchEvent(new CustomEvent(KI_AUFTRAG_EVENT, { detail: { prompt, thread } }));
 }
 
 /**

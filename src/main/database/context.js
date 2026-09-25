@@ -8,7 +8,7 @@ export function buildContext() {
   const database = getDb();
 
   const characters = database
-    .prepare(`SELECT id, name, profession, hp_current, hp_max, skills FROM characters`)
+    .prepare(`SELECT id, name, profession, hp_current, hp_max, skills, ziele FROM characters`)
     .all()
     .map((row) => parseJsonFields(row, ['skills']));
 

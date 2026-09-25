@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { sendChatMessage, getModels } from './api.js';
 import { getPublicSettings, loadSettings, saveSettings, resetSettings, setLastCampaign, getLastCampaign } from './settings.js';
 import { initSystemPrompt } from './systemPrompt.js';
-import { sucheImRegelwerk } from './regelwerk.js';
+import { sucheImRegelwerk, pdfText } from './regelwerk.js';
 import {
   initDatabase,
   closeDatabase,
@@ -259,9 +259,12 @@ const NUR_LESENDE_KANAELE = new Set([
   'search:global',
   'backups:list',
   'dialog:openFile',
+  'adventure:open',
   'tool:confirmResponse',
   'chat:abort',
 ]);
+
+const ABENTEUER_MAX_BYTES = 50 * 1024 * 1024;
 
 function registerIpcHandlers() {
   // Pending-Bestätigungen (requestId → resolve-Funktion)
@@ -373,6 +376,24 @@ function registerIpcHandlers() {
     });
     if (result.canceled || result.filePaths.length === 0) return null;
     return result.filePaths[0];
+  });
+
+  // Kaufabenteuer für den Import: Die Datei wählt der Hauptprozess selbst,
+  // der Renderer bekommt nur den Text — kein Pfad kommt von aussen.
+  ipcMain.handle('adventure:open', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Abenteuer öffnen',
+      filters: [{ name: 'Abenteuer', extensions: ['pdf', 'md', 'txt'] }],
+      properties: ['openFile'],
+    });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    const datei = result.filePaths[0];
+    if (fs.statSync(datei).size > ABENTEUER_MAX_BYTES) throw new Error('Die Datei ist grösser als 50 MB.');
+    const puffer = fs.readFileSync(datei);
+    const text = path.extname(datei).toLowerCase() === '.pdf'
+      ? (await pdfText(puffer)).text
+      : puffer.toString('utf8');
+    return { name: path.basename(datei), text };
   });
 
   // --- Charakter-Handler ---

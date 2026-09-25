@@ -7,6 +7,7 @@ import { KI_AUFTRAG_EVENT, frageKi, recapAuftrag } from '../utils/kiAuftrag.js';
 import { useSicherheit } from '../hooks/useSicherheit.js';
 import { KULTUREN, erzeugeName } from '../../shared/namen.js';
 import { kopiereName } from '../utils/namen.js';
+import { schnellnotiz } from '../utils/schnellnotiz.js';
 import { SPRUNG_EVENT, TYPE_TABS } from '../utils/springe.js';
 import { useKalender } from '../hooks/useKalender.js';
 import { beschreibeZeit } from '../../shared/kalender.js';
@@ -358,6 +359,11 @@ export default function App() {
         setPaletteOpen(prev => !prev);
         return;
       }
+      if (e.code === hotkeys.quickNote) {
+        e.preventDefault();
+        void schnellnotiz(t, kalender);
+        return;
+      }
       if (e.code === hotkeys.xCard) {
         // In Eingabefeldern bleibt Strg+X Ausschneiden.
         const ziel = e.target;
@@ -387,7 +393,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo, hotkeys, toggleXKarte]);
+  }, [handleUndo, handleRedo, hotkeys, toggleXKarte, t, kalender]);
 
   // Feste Aktionen der Befehlspalette; was von Daten abhängt (Tabellen,
   // Karten, Einträge), ergänzt die Palette selbst.
@@ -403,6 +409,8 @@ export default function App() {
       { id: 'chat', titel: t('paletteChat'), stichwoerter: 'ki chat', run: () => setChatCollapsed((c) => !c) },
       { id: 'kampagne', titel: t('paletteCampaign'), stichwoerter: 'kampagne backup export', run: () => setCampaignOpen(true) },
       { id: 'xkarte', titel: xKarteAktiv ? t('safetyXClear') : t('safetyXShow'), stichwoerter: 'x-karte sicherheit pause', run: toggleXKarte },
+      { id: 'schnellnotiz', titel: t('quickNoteTitle'), stichwoerter: 'notiz schnell protokoll merken', run: () => void schnellnotiz(t, kalender) },
+      { id: 'import', titel: t('importLabelShort'), stichwoerter: 'abenteuer import kaufabenteuer pdf', run: () => setCampaignOpen(true) },
       { id: 'recap', titel: t('recapPlayers'), stichwoerter: 'was bisher geschah recap zusammenfassung', run: () => frageKi(recapAuftrag(t)) },
       ...KULTUREN.map((k) => ({
         id: `name:${k}`, titel: t('paletteName', { kultur: t(`culture_${k}`) }), stichwoerter: 'name namen generator nsc',

@@ -225,3 +225,19 @@ describe('abendEntwurf', () => {
     expect(entwurf.summary).toContain('eveningDice{"n":2,"gold":1,"schwarz":0}');
   });
 });
+
+describe('Schnellnotizen im Entwurf', () => {
+  it('übernimmt ihren Text statt "Notiz angelegt"', () => {
+    const notiz = (id, content, folder) => ({
+      id, entity_type: 'note', action: 'create', timestamp: '2026-09-25 20:00:00',
+      new_value: JSON.stringify({ title: content.slice(0, 10), content, folder }),
+    });
+    const { summary } = entwurfAusChangelog([], [
+      notiz(3, '20:14 — Bela hat den Ring eingesteckt', 'Schnellnotizen'),
+      notiz(2, 'Plan für später', 'Allgemein'),
+    ], '2026-09-25');
+    expect(summary).toContain('Schnellnotizen:\n- 20:14 — Bela hat den Ring eingesteckt');
+    expect(summary).toContain('Notiz angelegt: Plan für s');
+    expect(summary).not.toContain('Notiz angelegt: 20:14');
+  });
+});

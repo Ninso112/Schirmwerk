@@ -259,6 +259,23 @@ export const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'create_clue',
+      description: 'Legt einen Hinweis an, den die Gruppe entdecken kann (zunächst verborgen), optional an Szene und Ort.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Kurzer Titel, z.B. "Blutiger Handschuh"' },
+          text: { type: 'string', description: 'Was die Gruppe erfährt' },
+          scene_title: { type: 'string', description: 'Titel der Szene, in der er zu finden ist (optional)' },
+          location_name: { type: 'string', description: 'Name des Ortes (optional)' },
+        },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'change_faction_reputation',
       description: 'Ändert das Ansehen der Gruppe bei einer Fraktion (Skala -3 verfeindet bis +3 verbündet).',
       parameters: {
@@ -644,6 +661,7 @@ export const WRITE_TOOLS = new Set([
   'reveal_clue',
   'change_faction_reputation',
   'show_to_players',
+  'create_clue',
   'create_random_table',
   'create_enemy_template',
   'spawn_from_template',
@@ -690,6 +708,8 @@ export function getToolHumanDescription(name, args) {
       const n = Math.round(Number(args.change) || 0);
       return `Ansehen bei "${args.name}" um ${n > 0 ? '+' : ''}${n} ändern`;
     }
+    case 'create_clue':
+      return `Hinweis "${args.title}" anlegen${args.scene_title ? ` (Szene "${args.scene_title}")` : ''}`;
     case 'show_to_players':
       return `Den Spielern zeigen: "${args.title}"`;
     case 'add_chronicle_entry':

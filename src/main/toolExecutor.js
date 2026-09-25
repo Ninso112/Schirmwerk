@@ -14,7 +14,7 @@ import {
   getAllRandomTables, createRandomTable,
   getAllChronicle, createChronicleEntry, getMeta, setMeta,
   updateFaction,
-  getAllClues, updateClue,
+  getAllClues, updateClue, createClue,
   listTemplates, createTemplate,
   copyPortrait,
 } from './database/index.js';
@@ -24,6 +24,7 @@ import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js
 import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
 import { START_LP } from '../shared/regelwerk.js';
+import { leseZiele } from '../shared/ziele.js';
 import { klemmeAnsehen, ansehenKey, istFeindlich } from '../shared/ansehen.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
@@ -83,8 +84,10 @@ export function executeTool(toolName, toolArgs = {}) {
           .flatMap(([cat, s]) => Object.entries(s || {}).map(([n, v]) => `  ${cat}/${n}: ${v}`))
           .join('\n');
         const beziehungen = beziehungenText(char.relationships);
+        const ziele = leseZiele(char.ziele).map((z) => `${z.text} (${z.erreicht}/${z.schritte})`);
         return `**${char.name}** (${char.profession || 'unbekannt'})\nLP: ${char.hp_current}/${char.hp_max}\nAlter: ${char.age || '?'}\nSkills:\n${skills || '  keine'}\nInventar: ${(char.inventory || []).join(', ') || 'leer'}\nHintergrund: ${char.background || 'unbekannt'}`
-          + (beziehungen ? `\nBeziehungen: ${beziehungen}` : '');
+          + (beziehungen ? `\nBeziehungen: ${beziehungen}` : '')
+          + (ziele.length ? `\nPersönliche Ziele: ${ziele.join('; ')}` : '');
       }
 
       case 'read_all_npcs': {
@@ -324,6 +327,24 @@ export function executeTool(toolName, toolArgs = {}) {
         updateFaction(fraktion.id, { reputation: neu });
         const stufe = t(ansehenKey(neu), {}, 'de');
         return `Ansehen bei "${fraktion.name}" jetzt ${neu > 0 ? '+' : ''}${neu} (${stufe})${istFeindlich(neu) ? ' — die Fraktion ist der Gruppe feindlich gesinnt.' : '.'}`;
+      }
+
+      case 'create_clue': {
+        const title = String(toolArgs.title || '').trim();
+        if (!title) return toolError(toolName, 'INVALID_ARGS', 'Der Hinweis braucht einen Titel.');
+        const szene = toolArgs.scene_title ? findeNachName('story_scenes', 'title', String(toolArgs.scene_title)) : null;
+        const ort = toolArgs.location_name ? findeNachName('locations', 'name', String(toolArgs.location_name)) : null;
+        createClue({
+          title,
+          text: String(toolArgs.text || ''),
+          linked_scene_id: szene?.id ?? null,
+          linked_location_id: ort?.id ?? null,
+        });
+        const fehlt = [
+          toolArgs.scene_title && !szene ? `Szene "${toolArgs.scene_title}"` : null,
+          toolArgs.location_name && !ort ? `Ort "${toolArgs.location_name}"` : null,
+        ].filter(Boolean);
+        return `Hinweis "${title}" angelegt (verborgen).${fehlt.length ? ` Nicht gefunden, daher nicht verknüpft: ${fehlt.join(', ')}.` : ''}`;
       }
 
       case 'show_to_players': {

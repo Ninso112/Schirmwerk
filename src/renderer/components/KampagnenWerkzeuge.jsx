@@ -4,6 +4,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useT } from '../hooks/useT.js';
 import { fehlerText } from '../hooks/useToast.js';
+import { frageKi } from '../utils/kiAuftrag.js';
+import { teileText } from '../../shared/abenteuerImport.js';
 
 const TYPEN = [
   ['random_tables', 'randomTablesTitle'],
@@ -123,6 +125,61 @@ export function KampagneAufraeumen({ aktiv, onStatus }) {
       <div className="settings-actions">
         <button type="button" className="settings-button settings-button--secondary" onClick={aufraeumen} disabled={!stats || stats.verwaist === 0}>
           {t('cleanupButton')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Kaufabenteuer importieren: Text einfügen oder Datei (PDF, Markdown)
+ * wählen, dann Teil für Teil an die KI. Sie legt Szenen, NSCs, Orte,
+ * Hinweise und Plot-Hooks an — jeden Eintrag erst nach Bestätigung.
+ */
+// Der Dialog schliesst nach jedem Teil; der Stand muss das überleben.
+// ponytail: nur bis zum Neustart der App, reicht für einen Import am Stück.
+const importStand = { name: '', text: '', gesendet: 0 };
+
+export function AbenteuerImport({ onStatus, onGesendet }) {
+  const t = useT();
+  const ipc = window?.electron?.ipc;
+  const [stand, setStandRoh] = useState(() => ({ ...importStand }));
+  const setStand = (aenderung) => { Object.assign(importStand, aenderung); setStandRoh({ ...importStand }); };
+  const { name, text, gesendet } = stand;
+  const teile = teileText(text);
+
+  const oeffnen = async () => {
+    try {
+      const datei = await ipc.invoke('adventure:open');
+      if (!datei) return;
+      setStand({ name: datei.name.replace(/\.[^.]+$/, ''), text: datei.text, gesendet: 0 });
+      if (!datei.text.trim()) onStatus(t('importEmptyFile'));
+    } catch (err) {
+      onStatus(t('errorPrefix', { message: fehlerText(err) }));
+    }
+  };
+
+  const senden = () => {
+    const nr = gesendet + 1;
+    frageKi(t('importPrompt', { teil: nr, von: teile.length, name: name.trim() || t('importUnnamed'), text: teile[gesendet] }), { thread: 'vorbereitung' });
+    setStand({ gesendet: nr });
+    onGesendet?.();
+  };
+
+  return (
+    <div className="settings-field">
+      <label className="settings-label" htmlFor="abenteuer-text">{t('importLabel')}</label>
+      <div className="settings-help">{t('importHint')}</div>
+      <div className="settings-row">
+        <input className="settings-input" value={name} onChange={(e) => setStand({ name: e.target.value })} placeholder={t('importName')} aria-label={t('importName')} />
+        <button type="button" className="settings-button settings-button--secondary" onClick={oeffnen}>{t('importOpenFile')}</button>
+      </div>
+      <textarea id="abenteuer-text" className="settings-input settings-textarea" rows={5} value={text}
+        onChange={(e) => setStand({ text: e.target.value, gesendet: 0 })} placeholder={t('importPlaceholder')} />
+      {teile.length > 0 && <div className="settings-help">{t('importParts', { n: teile.length, gesendet })}</div>}
+      <div className="settings-actions">
+        <button type="button" className="settings-button settings-button--primary" onClick={senden} disabled={gesendet >= teile.length}>
+          {gesendet >= teile.length && teile.length > 0 ? t('importAllSent') : t('importSend', { teil: gesendet + 1, von: Math.max(1, teile.length) })}
         </button>
       </div>
     </div>
