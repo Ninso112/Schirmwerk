@@ -1136,7 +1136,7 @@ export default {
   hotkeyDesc_xCard: 'Zeigt die X-Karte im Spielerfenster oder hebt sie auf.',
   recapPlayers: 'Was bisher geschah — für die Spieler',
   recapPlayersTitle: 'Die KI fasst die letzten Sitzungen zum Vorlesen zusammen und zeigt sie nach deiner Bestätigung im Spielerfenster',
-  recapPrompt: 'Schreibe eine „Was bisher geschah“-Zusammenfassung im Stil „{stil}“ zum Vorlesen am Anfang des Abends, höchstens drei Absätze. Hol dir die Grundlage mit generate_recap, read_chronicle und read_clues. Verwende nur, was die Spielergruppe erlebt hat oder weiß: keine SL-Notizen, keine Geheimnisse, keine verborgenen Hinweise, keine Pläne von NSCs oder Fraktionen. Zeig die fertige Zusammenfassung danach mit show_to_players unter dem Titel „Was bisher geschah“ im Spielerfenster.',
+  recapPrompt: 'Schreibe eine „Was bisher geschah“-Zusammenfassung im Stil „{stil}“ zum Vorlesen am Anfang des Abends, höchstens drei Absätze. Hol dir die Grundlage mit generate_recap, read_chronicle und read_clues. Verwende nur, was die Spielergruppe erlebt hat oder weiß: keine SL-Notizen, keine Geheimnisse, keine verborgenen Hinweise, keine Pläne von NSCs oder Fraktionen, und keine NSCs, die als „der Gruppe unbekannt“ markiert sind. Zeig die fertige Zusammenfassung danach mit show_to_players unter dem Titel „Was bisher geschah“ im Spielerfenster.',
   namesTitle: 'Namensgenerator',
   namesSubtitle: 'Klick auf einen Namen kopiert ihn.',
   namesCulture: 'Kultur',
@@ -1285,4 +1285,6 @@ export default {
   settingsPlayerContrast: 'Hoher Kontrast im Spielerfenster',
   settingsPlayerScaleHelp: 'Für den Beamer: grössere Schrift und kräftige Farben, getrennt von deinem Fenster.',
   untitled: '(unbenannt)',
+  knownToPlayers: 'Den Spielern bekannt',
+  knownHint: 'Nur Bekanntes steht in der Spielerfassung des Kompendiums. Neue Einträge sind unbekannt.',
 };

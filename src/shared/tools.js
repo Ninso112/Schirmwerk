@@ -496,7 +496,7 @@ export const TOOLS = [
           name: { type: 'string', description: 'Name des NPCs' },
           fields: {
             type: 'object',
-            description: 'Felder die geändert werden sollen: hp_current, hp_max, disposition, notes, etc.',
+            description: 'Felder die geändert werden sollen: hp_current, hp_max, disposition, notes, bekannt (1 = der Gruppe bekannt), etc.',
           },
         },
         required: ['name', 'fields'],

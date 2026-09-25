@@ -52,6 +52,10 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
     if (gefuellt.length) kapitel.push({ titel, eintraege: gefuellt });
   };
 
+  // NSCs, Orte und Fraktionen: in der Spielerfassung nur, was die Gruppe
+  // schon kennt (Schalter "Den Spielern bekannt").
+  const bekannt = (e) => !sp || Boolean(e.bekannt);
+
   const szenen = (d.scenes || [])
     .filter((s) => !sp || s.status === SCENE_STATUS.ACTIVE || s.status === SCENE_STATUS.DONE)
     .sort((a, b) => (a.act - b.act) || (a.chapter - b.chapter) || ((a.sort_order ?? 0) - (b.sort_order ?? 0)));
@@ -95,7 +99,7 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
     ]),
   })));
 
-  kapitelMit(t('netzNpcs'), (d.npcs || []).map((n) => ({
+  kapitelMit(t('netzNpcs'), (d.npcs || []).filter(bekannt).map((n) => ({
     titel: text(n.name),
     untertitel: [text(n.role), text(n.faction)].filter(Boolean).join(' · '),
     felder: felder(sp, [
@@ -110,7 +114,7 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
     ]),
   })));
 
-  kapitelMit(t('netzLocations'), (d.locations || []).map((l) => ({
+  kapitelMit(t('netzLocations'), (d.locations || []).filter(bekannt).map((l) => ({
     titel: text(l.name),
     untertitel: text(l.type),
     felder: felder(sp, [
@@ -120,7 +124,7 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
     ]),
   })));
 
-  kapitelMit(t('netzFactions'), (d.factions || []).map((f) => ({
+  kapitelMit(t('netzFactions'), (d.factions || []).filter(bekannt).map((f) => ({
     titel: text(f.name),
     untertitel: text(f.alignment),
     felder: felder(sp, [

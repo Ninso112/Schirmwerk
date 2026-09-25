@@ -1,5 +1,6 @@
 import React, { memo, useState, useCallback, useEffect, useRef } from 'react';
 import BeziehungenFeld from './BeziehungenFeld.jsx';
+import BekanntSchalter from './BekanntSchalter.jsx';
 import { leseBeziehungen } from '../../shared/beziehungsnetz.js';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
@@ -36,6 +37,7 @@ const EMPTY_NPC = {
   location_id: null,
   notes: '',
   relationships: [],
+  bekannt: 0,
 };
 
 const CATEGORY_CLASS = {
@@ -270,6 +272,7 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
 
         <div className="npc-sheet-section">
           <div className="npc-sheet-section-title">{t('npcSectionBasics')}</div>
+          <BekanntSchalter wert={form.bekannt} onChange={(bekannt) => set('bekannt', bekannt)} />
 
           <div className="npc-sheet-basics">
           <PortraitPicker type="npc" id={form.id} name={form.name} />

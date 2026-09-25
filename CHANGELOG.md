@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu
+- **Den Spielern bekannt** an NSCs, Orten und Fraktionen (Spalte `bekannt`):
+  die Spielerfassung des Kompendiums zeigt nur Bekanntes. Neue Einträge sind
+  unbekannt; was es beim Update schon gab, bleibt bekannt. „An Spieler zeigen“
+  an einem Ort macht ihn bekannt. `read_all_npcs`/`read_npc` markieren
+  Unbekannte, `update_npc` kann `bekannt` setzen, „Was bisher geschah“ lässt
+  sie weg.
+
 ### Behoben (Fehlersuche)
 - **„Abend abschließen“ konnte die Sitzung nie speichern**: der Entwurf trug
   ein Hilfsfeld (`ausProtokoll`) mit, und das Anlegen scheiterte an „no column

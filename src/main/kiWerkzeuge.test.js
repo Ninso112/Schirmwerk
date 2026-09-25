@@ -484,3 +484,13 @@ describe('NSC-Werte der KI werden geprüft', () => {
     expect(mocks.npcUpdates.at(-1)).toEqual({ id: 9, data: { disposition: 'Freundlich', category: 'Gegner', hp_current: 10 } });
   });
 });
+
+describe('Den Spielern bekannt', () => {
+  it('markiert Unbekannte für die KI und lässt sie per update_npc bekannt machen', () => {
+    mocks.npcs = [{ id: 11, name: 'Kultführer', role: 'Anführer', disposition: 'Feindlich', category: 'Gegner', hp_current: 30, hp_max: 30, bekannt: 0 }];
+    expect(executeTool('read_npc', { name: 'Kultführer' })).toContain('[der Gruppe unbekannt]');
+    mocks.npcUpdates = [];
+    executeTool('update_npc', { name: 'Kultführer', fields: { bekannt: 'ja' } });
+    expect(mocks.npcUpdates.at(-1)).toEqual({ id: 11, data: { bekannt: 1 } });
+  });
+});

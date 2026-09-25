@@ -577,3 +577,4 @@
 .faction-ansehen.is-feindlich, .faction-ansehen-wert.is-feindlich { color: var(--color-danger, #e74c3c); font-weight: 700; }
 .faction-ansehen-regler { display: flex; align-items: center; gap: 10px; }
 .faction-ansehen-wert { min-width: 11em; text-align: center; }
+.bekannt-schalter { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }

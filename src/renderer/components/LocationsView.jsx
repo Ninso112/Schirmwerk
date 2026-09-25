@@ -8,6 +8,7 @@ import { frageKi, schnellNscAuftrag } from '../utils/kiAuftrag.js';
 import PinKnopf from './PinKnopf.jsx';
 import BegegnungenFeld from './BegegnungenFeld.jsx';
 import VerlaufKnopf from './VerlaufKnopf.jsx';
+import BekanntSchalter from './BekanntSchalter.jsx';
 import { LOCATION_TYPES } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 
@@ -52,13 +53,21 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
                   <button
                     type="button"
                     className="map-btn"
-                    onClick={() => zeigeSpielern({
-                      title: local.name,
-                      // Bewusst ohne local.secrets: das ist die
-                      // Spielleitungs-Seite und hat im Spieler-Fenster
-                      // nichts verloren.
-                      text: [local.description, local.atmosphere].filter(Boolean).join('\n\n'),
-                    }, t)}
+                    onClick={() => {
+                      // Hergezeigt heisst: die Gruppe kennt den Ort jetzt. Direkt
+                      // speichern — dieser Editor hat keinen Auto-Save.
+                      if (!local.bekannt) {
+                        update({ bekannt: 1 });
+                        window?.electron?.ipc?.invoke('locations:update', { id: local.id, data: { bekannt: 1 } }).catch(() => {});
+                      }
+                      zeigeSpielern({
+                        title: local.name,
+                        // Bewusst ohne local.secrets: das ist die
+                        // Spielleitungs-Seite und hat im Spieler-Fenster
+                        // nichts verloren.
+                        text: [local.description, local.atmosphere].filter(Boolean).join('\n\n'),
+                      }, t);
+                    }}
                     title={t('handoutShowTitle')}
                   >
                     {t('handoutShow')}
@@ -97,6 +106,7 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
                   </select>
                 </div>
               </div>
+              <BekanntSchalter wert={local.bekannt} onChange={(bekannt) => update({ bekannt })} />
 
               <div className="map-field">
                 <label className="map-label">{t('locDescription')}</label>

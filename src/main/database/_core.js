@@ -490,6 +490,7 @@ export function initDatabase(campaignName = 'default') {
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
   }
+  fuegeBekanntHinzu(db);
   uebernehmeEinzelkarte(db);
 
   // Läuft NACH setupFts(): die Trigger sind in einer bestehenden Datei
@@ -499,6 +500,26 @@ export function initDatabase(campaignName = 'default') {
 
   activeCampaign = safeName;
   return db;
+}
+
+/**
+ * "Den Spielern bekannt" (NSCs, Orte, Fraktionen): entscheidet, was die
+ * Spielerfassung des Kompendiums zeigt. Neues ist zunächst unbekannt —
+ * ein frisch angelegter Schurke soll nicht aus Versehen auftauchen. Was es
+ * beim Nachrüsten schon gab, gilt als bekannt; so ändert sich an einer
+ * bestehenden Kampagne nichts, bis die Spielleitung etwas umstellt.
+ */
+export const BEKANNT_TABELLEN = Object.freeze(['npcs', 'locations', 'factions']);
+
+function fuegeBekanntHinzu(datenbank) {
+  for (const tabelle of BEKANNT_TABELLEN) {
+    const vorhanden = datenbank.prepare(`PRAGMA table_info(${tabelle})`).all().some((s) => s.name === 'bekannt');
+    if (vorhanden) continue;
+    datenbank.transaction(() => {
+      datenbank.exec(`ALTER TABLE ${tabelle} ADD COLUMN bekannt INTEGER DEFAULT 0`);
+      datenbank.exec(`UPDATE ${tabelle} SET bekannt = 1`);
+    })();
+  }
 }
 
 /**

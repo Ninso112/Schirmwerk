@@ -3,6 +3,7 @@
 import React from 'react';
 import { useT } from '../hooks/useT.js';
 import EditorKopf from './EditorKopf.jsx';
+import BekanntSchalter from './BekanntSchalter.jsx';
 import { FACTION_ALIGNMENTS as ALIGNMENTS } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
 import { klemmeAnsehen, ansehenKey, istFeindlich, wirdFeindlich, ANSEHEN_MIN, ANSEHEN_MAX } from '../../shared/ansehen.js';
@@ -68,6 +69,7 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
                 <label className="story-label">{t('factionName')}</label>
                 <input className="story-input" value={local.name || ''} onChange={(e) => update({ name: e.target.value })} placeholder={t('placeholderFactionName')} />
               </div>
+              <BekanntSchalter wert={local.bekannt} onChange={(bekannt) => update({ bekannt })} className="story-field" />
               <div className="story-field">
                 <label className="story-label">{t('factionAlignment')}</label>
                 <select className="story-select" value={local.alignment || 'Unbekannt'} onChange={(e) => update({ alignment: e.target.value })}>

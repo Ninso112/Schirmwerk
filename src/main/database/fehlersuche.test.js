@@ -37,3 +37,30 @@ describe('Abend abschliessen: Sitzung speichern', () => {
     expect(db.getAllSessions().find((s) => s.id === id)).toMatchObject({ session_number: 1, cliffhanger: 'Ein Schuss fällt.' });
   });
 });
+
+describe('Den Spielern bekannt', () => {
+  it('neue NSCs, Orte und Fraktionen sind unbekannt', () => {
+    const npc = Number(db.createNpc({ name: 'Neu' }));
+    const ort = Number(db.createLocation({ name: 'Versteck' }));
+    const fraktion = Number(db.createFaction({ name: 'Kult' }));
+    expect(db.getAllNpcs().find((n) => n.id === npc).bekannt).toBe(0);
+    expect(db.getAllLocations().find((l) => l.id === ort).bekannt).toBe(0);
+    expect(db.getAllFactions().find((f) => f.id === fraktion).bekannt).toBe(0);
+  });
+});
+
+describe('Nachrüstung "bekannt"', () => {
+  it('lässt Bestehendes beim Update bekannt, damit sich die Spielerfassung nicht ändert', () => {
+    db.initDatabase('alt-bekannt');
+    const npc = Number(db.createNpc({ name: 'Alter NSC' }));
+    // Zustand vor dem Update: die Spalte gab es noch nicht.
+    db.getDb().exec('ALTER TABLE npcs DROP COLUMN bekannt');
+    db.initDatabase('fehlersuche');
+    db.initDatabase('alt-bekannt');
+    expect(db.getAllNpcs().find((n) => n.id === npc).bekannt).toBe(1);
+    // Einmalig: was danach neu kommt, ist wieder unbekannt.
+    const frisch = Number(db.createNpc({ name: 'Frisch' }));
+    expect(db.getAllNpcs().find((n) => n.id === frisch).bekannt).toBe(0);
+    db.initDatabase('fehlersuche');
+  });
+});

@@ -248,7 +248,10 @@ im Regelwerk suchen: alles per Tastatur.
 Dokument: zum Drucken beziehungsweise als PDF oder als Markdown-Datei. Die
 *Spielerfassung* lässt alles hinter dem Schirm weg (SL-Notizen, Geheimnisse,
 Motive, NSC-Werte, geplante Szenen, Plot-Hooks, Notizen, Zufallstabellen) und
-nennt von den Gegenständen nur die, die die Gruppe trägt.
+nennt von den Gegenständen nur die, die die Gruppe trägt. NSCs, Orte und
+Fraktionen haben einen Schalter **Den Spielern bekannt**: nur Bekanntes kommt in
+die Spielerfassung. Neues ist zunächst unbekannt, ein hergezeigter Ort wird
+bekannt, und die KI lässt Unbekannte in Texten für die Spieler weg.
 
 Dazu Volltextsuche über alle Inhalte und das Regelwerk (`Strg+F`), Druckexport für Charakterbögen
 und eine deutsche sowie englische Oberfläche.

@@ -1094,7 +1094,7 @@ export default {
   hotkeyDesc_xCard: 'Shows or lifts the X-card in the player window.',
   recapPlayers: 'Previously on — for the players',
   recapPlayersTitle: 'The AI summarises the last sessions for reading aloud and shows it in the player window after you confirm',
-  recapPrompt: 'Write a "previously on" summary in the style "{stil}" to read aloud at the start of the evening, at most three paragraphs. Get the material with generate_recap, read_chronicle and read_clues. Only use what the player group experienced or knows: no GM notes, no secrets, no hidden clues, no plans of NPCs or factions. Then show the finished summary in the player window with show_to_players, titled "Previously on".',
+  recapPrompt: 'Write a "previously on" summary in the style "{stil}" to read aloud at the start of the evening, at most three paragraphs. Get the material with generate_recap, read_chronicle and read_clues. Only use what the player group experienced or knows: no GM notes, no secrets, no hidden clues, no plans of NPCs or factions, and no NPCs marked as unknown to the group ("der Gruppe unbekannt"). Then show the finished summary in the player window with show_to_players, titled "Previously on".',
   namesTitle: 'Name generator',
   namesSubtitle: 'Click a name to copy it.',
   namesCulture: 'Culture',
@@ -1243,4 +1243,6 @@ export default {
   settingsPlayerContrast: 'High contrast in the player window',
   settingsPlayerScaleHelp: 'For the projector: larger text and strong colours, separate from your window.',
   untitled: '(untitled)',
+  knownToPlayers: 'Known to the players',
+  knownHint: 'Only known entries appear in the player edition of the compendium. New entries start unknown.',
 };

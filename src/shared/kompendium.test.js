@@ -9,9 +9,9 @@ const daten = {
     { id: 1, title: 'Hafen', act: 1, chapter: 1, status: 'Aktiv', description: 'Nebel.', dm_notes: 'GEHEIM-SZENE' },
   ],
   plotHooks: [{ id: 1, description: 'GEHEIM-HOOK', resolved: 0 }],
-  npcs: [{ id: 1, name: 'Bela', role: 'Händlerin', description: 'Freundlich.', motivation: 'GEHEIM-MOTIV', notes: 'GEHEIM-NPC' }],
-  locations: [{ id: 1, name: 'Ravenna', type: 'Stadt', secrets: 'GEHEIM-ORT' }],
-  factions: [{ id: 1, name: 'Gilde', goals: 'GEHEIM-ZIEL', secrets: 'GEHEIM-FRAKTION' }],
+  npcs: [{ id: 1, name: 'Bela', role: 'Händlerin', description: 'Freundlich.', motivation: 'GEHEIM-MOTIV', notes: 'GEHEIM-NPC', bekannt: 1 }],
+  locations: [{ id: 1, name: 'Ravenna', type: 'Stadt', secrets: 'GEHEIM-ORT', bekannt: 1 }],
+  factions: [{ id: 1, name: 'Gilde', goals: 'GEHEIM-ZIEL', secrets: 'GEHEIM-FRAKTION', bekannt: 1 }],
   items: [{ id: 1, name: 'Laterne', quantity: 2, notes: 'GEHEIM-ITEM' }],
   notes: [{ id: 1, title: 'GEHEIM-NOTIZ', content: 'x' }],
   randomTables: [{ id: 1, name: 'GEHEIM-TABELLE', entries: ['a'] }],
@@ -70,5 +70,22 @@ describe('Kompendium – Gegenstände', () => {
     expect(spieler).toContain('### Laterne');
     expect(spieler).not.toContain('GEHEIM-SCHATZ');
     expect(kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t }))).toContain('GEHEIM-SCHATZ');
+  });
+});
+
+describe('Kompendium – den Spielern bekannt', () => {
+  it('lässt unbekannte NSCs, Orte und Fraktionen aus der Spielerfassung weg', () => {
+    const daten = {
+      npcs: [{ id: 1, name: 'Wirt', bekannt: 1 }, { id: 2, name: 'GEHEIM-SCHURKE', bekannt: 0 }],
+      locations: [{ id: 1, name: 'Markt', bekannt: 1 }, { id: 2, name: 'GEHEIM-VERSTECK' }],
+      factions: [{ id: 1, name: 'Gilde', bekannt: 1 }, { id: 2, name: 'GEHEIM-KULT', bekannt: 0 }],
+    };
+    const spieler = kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t, fuerSpieler: true }));
+    expect(spieler).toContain('### Wirt');
+    expect(spieler).toContain('### Markt');
+    expect(spieler).toContain('### Gilde');
+    expect(spieler).not.toContain('GEHEIM');
+    const sl = kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t }));
+    for (const g of ['GEHEIM-SCHURKE', 'GEHEIM-VERSTECK', 'GEHEIM-KULT']) expect(sl).toContain(g);
   });
 });

@@ -37,8 +37,12 @@ import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_DISPOSITIONS, NPC_CA
 // link_npc_to_location, damit beide Seiten der Verknüpfung stimmen).
 const NPC_UPDATABLE_FIELDS = Object.freeze([
   'role', 'description', 'motivation', 'disposition', 'faction',
-  'category', 'hp_current', 'hp_max', 'skills', 'attacks', 'specials', 'notes',
+  'category', 'hp_current', 'hp_max', 'skills', 'attacks', 'specials', 'notes', 'bekannt',
 ]);
+
+// Markierung für NSCs, die die Gruppe noch nicht kennt — damit die KI sie
+// in Texten für die Spieler (z.B. "Was bisher geschah") weglässt.
+const unbekanntMarke = (n) => (n.bekannt === 0 ? ' [der Gruppe unbekannt]' : '');
 
 // Haltung, Kategorie und LP eines NSC auf gültige Werte bringen. Ein
 // erfundener Status fände kein Filter der Oberfläche wieder, und ein Text
@@ -105,7 +109,7 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'read_all_npcs': {
         const npcs = getAllNpcs();
         if (!npcs.length) return 'Keine NPCs vorhanden.';
-        return npcs.map(n => `${n.name} (${n.role || n.category}): ${n.disposition}, LP ${n.hp_current}/${n.hp_max}`).join('\n');
+        return npcs.map(n => `${n.name}${unbekanntMarke(n)} (${n.role || n.category}): ${n.disposition}, LP ${n.hp_current}/${n.hp_max}`).join('\n');
       }
 
       case 'read_npc': {
@@ -113,7 +117,7 @@ export function executeTool(toolName, toolArgs = {}) {
         if (!npc) return toolError(toolName, 'NOT_FOUND', `NPC "${toolArgs.name}" nicht gefunden.`);
         const attacks = (npc.attacks || []).map(a => `  ${a.name}: ${a.formula}`).join('\n');
         const beziehungen = beziehungenText(npc.relationships);
-        return `**${npc.name}** (${npc.role || npc.category})\nDisposition: ${npc.disposition}\nLP: ${npc.hp_current}/${npc.hp_max}\nFraktion: ${npc.faction || 'keine'}\nBeschreibung: ${npc.description || 'keine'}\nAngriffe:\n${attacks || '  keine'}\nBesonderheiten: ${npc.specials || 'keine'}`
+        return `**${npc.name}**${unbekanntMarke(npc)} (${npc.role || npc.category})\nDisposition: ${npc.disposition}\nLP: ${npc.hp_current}/${npc.hp_max}\nFraktion: ${npc.faction || 'keine'}\nBeschreibung: ${npc.description || 'keine'}\nAngriffe:\n${attacks || '  keine'}\nBesonderheiten: ${npc.specials || 'keine'}`
           + (beziehungen ? `\nBeziehungen: ${beziehungen}` : '');
       }
 
@@ -520,6 +524,7 @@ export function executeTool(toolName, toolArgs = {}) {
         }
         if ('disposition' in patch) patch.disposition = npcHaltung(patch.disposition, npc.disposition);
         if ('category' in patch) patch.category = npcKategorie(patch.category, npc.category);
+        if ('bekannt' in patch) patch.bekannt = patch.bekannt ? 1 : 0;
         if ('hp_max' in patch) patch.hp_max = npcLp(patch.hp_max, npc.hp_max);
         if ('hp_current' in patch) patch.hp_current = Math.min(npcLp(patch.hp_current, npc.hp_current), patch.hp_max ?? npc.hp_max);
         if (Object.keys(patch).length === 0) {
