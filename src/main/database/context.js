@@ -2,6 +2,7 @@ import { getDb, parseJsonFields, getActiveCampaign } from './_core.js';
 import { SCENE_STATUS } from '../../shared/constants.js';
 import { KALENDER_META_KEY, leseKalender } from '../../shared/kalender.js';
 import { getMeta } from './meta.js';
+import { SICHERHEIT_META_KEY, leseSicherheit } from '../../shared/sicherheit.js';
 
 export function buildContext() {
   const database = getDb();
@@ -40,6 +41,8 @@ export function buildContext() {
     fristen: database
       .prepare(`SELECT title, deadline_minutes FROM quests WHERE status = 'Aktiv' AND deadline_minutes IS NOT NULL ORDER BY deadline_minutes`)
       .all(),
+    factions: database.prepare('SELECT name, alignment, reputation FROM factions ORDER BY sort_order, name').all(),
+    sicherheit: leseSicherheit(getMeta(SICHERHEIT_META_KEY)),
     activeCampaign: getActiveCampaign(),
   };
 }

@@ -1,3 +1,4 @@
+import { klemmeAnsehen } from '../../shared/ansehen.js';
 import { dbGetAll, dbInsert, dbUpdate, dbDelete, dbReorder, naechsteSortierung } from './_core.js';
 
 const FACTION_JSON_FIELDS = ['related_npc_ids'];
@@ -15,7 +16,8 @@ export function reorderFactions(ids) {
 }
 
 export function updateFaction(id, data) {
-  return dbUpdate('factions', id, data, FACTION_JSON_FIELDS, 'faction');
+  const bereinigt = 'reputation' in (data || {}) ? { ...data, reputation: klemmeAnsehen(data.reputation) } : data;
+  return dbUpdate('factions', id, bereinigt, FACTION_JSON_FIELDS, 'faction');
 }
 
 export function deleteFaction(id) {

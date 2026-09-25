@@ -5,10 +5,20 @@ import { useT } from '../hooks/useT.js';
 import EditorKopf from './EditorKopf.jsx';
 import { FACTION_ALIGNMENTS as ALIGNMENTS } from '../../shared/constants.js';
 import { enumKey } from '../../shared/uiStrings.js';
+import { klemmeAnsehen, ansehenKey, istFeindlich, wirdFeindlich, ANSEHEN_MIN, ANSEHEN_MAX } from '../../shared/ansehen.js';
+import { showToast } from '../hooks/useToast.js';
 
 export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction, onToggleFactionNpc, onReorderFaction }) {
   const t = useT();
   const { edit: local, aendern: update, auswahlId: selectedFactionId, waehle: onSelectFaction } = bearbeitung;
+  const ansehen = klemmeAnsehen(local?.reputation);
+
+  const aendereAnsehen = (schritt) => {
+    const neu = klemmeAnsehen(ansehen + schritt);
+    if (neu === ansehen) return;
+    update({ reputation: neu });
+    if (wirdFeindlich(ansehen, neu)) showToast(t('reputationTurnedHostile', { name: local.name || t('factionNew') }), 'error');
+  };
 
   return (
     <div className="story-body">
@@ -37,6 +47,11 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
                 <span className={`faction-alignment-dot faction-alignment-dot--${(faction.alignment || 'Unbekannt').toLowerCase()}`} />
                 <span className="story-scene-title">{faction.name}</span>
                 <span className="story-scene-status-icon faction-alignment-label">{faction.alignment || 'Unbekannt'}</span>
+                {klemmeAnsehen(faction.reputation) !== 0 && (
+                  <span className={`faction-ansehen ${istFeindlich(faction.reputation) ? 'is-feindlich' : ''}`} title={t(ansehenKey(faction.reputation))}>
+                    {faction.reputation > 0 ? '+' : ''}{klemmeAnsehen(faction.reputation)}
+                  </span>
+                )}
               </button>
             ))}
             {factions.length === 0 && <div className="story-empty">{t('noFactions')}</div>}
@@ -58,6 +73,16 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
                 <select className="story-select" value={local.alignment || 'Unbekannt'} onChange={(e) => update({ alignment: e.target.value })}>
                   {ALIGNMENTS.map((a) => <option key={a} value={a}>{t(enumKey(a))}</option>)}
                 </select>
+              </div>
+              <div className="story-field">
+                <span className="story-label" id="faction-ansehen-label">{t('factionReputation')}</span>
+                <div className="faction-ansehen-regler" role="group" aria-labelledby="faction-ansehen-label">
+                  <button type="button" className="story-add-btn" onClick={() => aendereAnsehen(-1)} disabled={ansehen <= ANSEHEN_MIN} aria-label={t('reputationDown')}>−</button>
+                  <span className={`faction-ansehen-wert ${istFeindlich(ansehen) ? 'is-feindlich' : ''}`} aria-live="polite">
+                    {ansehen > 0 ? '+' : ''}{ansehen} · {t(ansehenKey(ansehen))}
+                  </span>
+                  <button type="button" className="story-add-btn" onClick={() => aendereAnsehen(1)} disabled={ansehen >= ANSEHEN_MAX} aria-label={t('reputationUp')}>+</button>
+                </div>
               </div>
               <div className="story-field">
                 <label className="story-label">{t('factionDescription')}</label>

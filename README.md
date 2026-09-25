@@ -168,6 +168,24 @@ eurer Hausregel, die Werte werden bei 100 gedeckelt.
 *enthüllt / verborgen*, verknüpft mit Szene und Ort. Die Spielerfassung des
 Kompendiums nimmt nur Enthülltes auf; die KI kann Hinweise lesen und enthüllen.
 
+**Grenzen am Tisch** — im Dashboard hältst du Lines (kommt nie vor) und Veils
+(passiert nur ausgeblendet) der Gruppe fest; die KI hält sich daran. Die
+**X-Karte** (`Strg+X`, Kopfzeile oder Palette) legt sich im Spielerfenster
+über alles, bis du sie aufhebst.
+
+**Ansehen** — je Fraktion von -3 (verfeindet) bis +3 (verbündet), im
+Fraktions-Editor und als Karte im Dashboard. Wird eine Fraktion feindlich,
+meldet die App das; die KI kennt die Werte und kann sie ändern.
+
+**Was bisher geschah** — ein Knopf im Dashboard lässt die KI aus Protokollen,
+Chronik und enthüllten Hinweisen eine Zusammenfassung zum Vorlesen schreiben,
+ohne was hinter den Schirm gehört, und sie nach deiner Bestätigung im
+Spielerfenster zeigen.
+
+**Namensgenerator** — im Würfel-Tab und in der Befehlspalette, offline:
+mittelalterlich, elfisch, zwergisch, orkisch, modern deutsch und englisch,
+Endzeit. Ein Klick kopiert den Namen.
+
 **Abend abschließen** — im Log-Tab oder in der Befehlspalette: Steigerung, Geistesblitze,
 Sitzungsprotokoll (mit der Chronik und einer Würfelbilanz des Abends), Spotlight
 und Sicherung in einem Ablauf.

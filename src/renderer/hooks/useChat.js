@@ -197,6 +197,9 @@ export default function useChat(options = {}) {
                 ? result.message
                 : '';
 
+        // Die KI kann per show_to_players etwas gezeigt haben; die
+        // Kopfzeile sieht dann nach (App).
+        window.dispatchEvent(new CustomEvent('schirmwerk:handout'));
         const aenderungen = Number(result?.aenderungen) || 0;
         setMessages((prev) => prev.map((m) => (m.id === assistantMsg.id
           ? { ...m, content: finalText || m.content, requestId, aenderungen }

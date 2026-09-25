@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   figuren: [], charUpdates: [], letzterFilter: null,
   tabellen: [], angelegteTabellen: [], wuerfe: [], chronik: [], meta: {},
   ortUpdates: [], npcUpdates: [], orte: [], npcs: [], hinweise: [], hinweisUpdates: [],
+  fraktionen: [], fraktionUpdates: [],
 }));
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp/schirmwerk-tooltest' } }));
@@ -21,6 +22,7 @@ vi.mock('./database/index.js', () => ({
       all: () => (sql.includes('FROM npcs') ? [{ id: 2, name: 'Bela Krämer' }] : []),
       // Nach Tabelle der Abfrage; gesucht wird nach Name oder ID.
       get: (wert) => {
+        if (sql.includes('FROM factions')) return mocks.fraktionen.find((f) => f.name.toLowerCase() === String(wert).toLowerCase());
         if (sql.includes('FROM story_scenes')) return mocks.szenen?.find((sz) => sz.title.toLowerCase() === String(wert).toLowerCase());
         if (sql.includes('FROM npcs') || sql.includes('FROM locations')) {
           const liste = sql.includes('FROM npcs') ? mocks.npcs : mocks.orte;
@@ -71,6 +73,8 @@ vi.mock('./database/index.js', () => ({
   getAllChronicle: () => mocks.chronik,
   createChronicleEntry: (daten) => { mocks.chronik.push(daten); return mocks.chronik.length; },
   getMeta: (key) => mocks.meta[key] ?? null,
+  setMeta: (key, value) => { mocks.meta[key] = value; },
+  updateFaction: (id, data) => { mocks.fraktionUpdates.push({ id, data }); },
   getAllClues: () => mocks.hinweise ?? [],
   updateClue: (id, data) => { mocks.hinweisUpdates.push({ id, data }); },
   createRandomTable: (daten) => { mocks.angelegteTabellen.push(daten); return 1; },
@@ -424,5 +428,21 @@ describe('update_scene_status', () => {
     mocks.szenen = [{ id: 1, title: 'Der Überfall', status: 'Geplant', reminder: 'Musik wechseln' }];
     expect(executeTool('update_scene_status', { title: 'Der Überfall', status: 'Aktiv' })).toContain('Musik wechseln');
     expect(executeTool('update_scene_status', { title: 'Der Überfall', status: 'Abgeschlossen' })).not.toContain('Musik');
+  });
+});
+
+describe('Ansehen und Spielerfenster', () => {
+  it('ändert das Ansehen geklemmt und warnt bei Feindschaft', () => {
+    mocks.fraktionen = [{ id: 3, name: 'Diebesgilde', reputation: -1 }];
+    mocks.fraktionUpdates = [];
+    expect(executeTool('change_faction_reputation', { name: 'diebesgilde', change: -5 })).toContain('feindlich');
+    expect(mocks.fraktionUpdates).toEqual([{ id: 3, data: { reputation: -3 } }]);
+    expect(executeTool('change_faction_reputation', { name: 'Gibtsnicht', change: 1 })).toContain('NOT_FOUND');
+  });
+
+  it('legt einen Text ins Spielerfenster', () => {
+    expect(executeTool('show_to_players', { title: 'Was bisher geschah', text: 'Die Gruppe floh.' })).toContain('gezeigt');
+    expect(JSON.parse(mocks.meta.playerHandout)).toMatchObject({ title: 'Was bisher geschah', text: 'Die Gruppe floh.' });
+    expect(executeTool('show_to_players', {})).toContain('INVALID_ARGS');
   });
 });

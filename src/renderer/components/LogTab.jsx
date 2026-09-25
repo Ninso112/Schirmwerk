@@ -13,7 +13,7 @@ import ChronikView from './ChronikView.jsx';
 import HandoutsView from './HandoutsView.jsx';
 import '../styles/log.css';
 import '../styles/prep.css';
-import { frageKi } from '../utils/kiAuftrag.js';
+import { frageKi, recapAuftrag } from '../utils/kiAuftrag.js';
 
 export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {}) {
   const t = useT();
@@ -171,15 +171,11 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
   };
 
   const handleGenerateRecap = (style = 'Neutral') => {
-    // Neueste zuerst geliefert: die letzten fünf, chronologisch. Vorher
-    // slice(-5) — das waren die fünf ältesten.
-    const allSessions = sessions.slice(0, 5).reverse();
-    const prompt = `Erstelle eine "Was bisher geschah"-Zusammenfassung der letzten Sessions im Stil "${style}". Sessions:\n${allSessions.map(s => `Session ${s.session_number}: ${s.summary || 'keine Zusammenfassung'}`).join('\n')}`;
     // Über den Chat, nicht direkt an chat:sendMessage: vorher lief die
-    // Anfrage am Chatfenster vorbei, die Antwort tauchte dort nie auf
-    // (erst nach einem Neustart aus dem Verlauf), obwohl der Toast genau
-    // das versprach.
-    frageKi(prompt);
+    // Anfrage am Chatfenster vorbei, die Antwort tauchte dort nie auf.
+    // Die Sitzungen holt sich die KI selbst (generate_recap), dazu Chronik
+    // und enthüllte Hinweise.
+    frageKi(recapAuftrag(t, style));
     showToast(t('recapStarted', { style }), 'info');
   };
 

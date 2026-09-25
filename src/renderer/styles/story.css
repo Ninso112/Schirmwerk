@@ -571,3 +571,9 @@
 .clue-item.is-revealed .clue-name { color: var(--color-text-muted); text-decoration: line-through; }
 .clue-name { flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 0; color: var(--color-text); cursor: pointer; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clue-status { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Ansehen bei Fraktionen */
+.faction-ansehen { margin-left: 6px; font-size: 11px; color: var(--color-text-muted); }
+.faction-ansehen.is-feindlich, .faction-ansehen-wert.is-feindlich { color: var(--color-danger, #e74c3c); font-weight: 700; }
+.faction-ansehen-regler { display: flex; align-items: center; gap: 10px; }
+.faction-ansehen-wert { min-width: 11em; text-align: center; }

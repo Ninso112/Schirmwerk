@@ -94,6 +94,20 @@ Hält ein Ereignis in der Chronik fest — mit der aktuellen Zeit des
 Spielwelt-Kalenders, falls er eingeschaltet ist.
 - **Args:** `text: string`
 
+### change_faction_reputation
+Ändert das Ansehen der Gruppe bei einer Fraktion. Die Skala geht von -3
+(verfeindet) bis +3 (verbündet); ab -2 meldet das Ergebnis Feindschaft.
+- **Args:**
+  - `name: string` – Name der Fraktion
+  - `change: number` – z.B. `-1`
+
+### show_to_players
+Legt einen Text ins Spielerfenster, wie „An Spieler zeigen“. Gedacht für
+„Was bisher geschah“; der Bestätigungsdialog zeigt den ganzen Text.
+- **Args:**
+  - `title: string`
+  - `text: string` – Markdown
+
 ### create_random_table
 Legt eine Zufallstabelle an. Leere Einträge fallen weg, höchstens 1000.
 - **Args:**

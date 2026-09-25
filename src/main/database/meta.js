@@ -22,6 +22,8 @@ export const META_KEYS = new Set([
   'pinboard',
   // Spotlight-Zähler des Abends (JSON, siehe shared/spotlight.js).
   'spotlight',
+  // Lines & Veils und X-Karte (JSON, siehe shared/sicherheit.js).
+  'safety',
 ]);
 
 export function getMeta(key) {

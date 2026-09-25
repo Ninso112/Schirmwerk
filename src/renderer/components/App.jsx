@@ -3,7 +3,10 @@ import { useSystemTheme, resolveTheme } from '../hooks/useSystemTheme.js';
 import { useLocale } from '../hooks/useLocale.js';
 import { swallow as swallowError } from '../hooks/useSwallowError.js';
 import { verbergeHandout, leseHandout } from '../utils/handout.js';
-import { KI_AUFTRAG_EVENT } from '../utils/kiAuftrag.js';
+import { KI_AUFTRAG_EVENT, frageKi, recapAuftrag } from '../utils/kiAuftrag.js';
+import { useSicherheit } from '../hooks/useSicherheit.js';
+import { KULTUREN, erzeugeName } from '../../shared/namen.js';
+import { kopiereName } from '../utils/namen.js';
 import { SPRUNG_EVENT, TYPE_TABS } from '../utils/springe.js';
 import { useKalender } from '../hooks/useKalender.js';
 import { beschreibeZeit } from '../../shared/kalender.js';
@@ -116,6 +119,11 @@ export default function App() {
   const systemTheme = useSystemTheme();
   const [kalender, speichereKalender] = useKalender();
   const { pins } = usePinnwand();
+  const [sicherheit, speichereSicherheit] = useSicherheit();
+  const xKarteAktiv = Boolean(sicherheit?.xKarte);
+  const toggleXKarte = useCallback(() => {
+    if (sicherheit) void speichereSicherheit({ ...sicherheit, xKarte: !sicherheit.xKarte });
+  }, [sicherheit, speichereSicherheit]);
   // Pinnwand ein-/ausgeblendet; gemerkt je Rechner.
   const [pinnwandOffen, setPinnwandOffen] = useState(() => {
     try { return localStorage.getItem('schirmwerk.pinnwand') !== 'zu'; } catch { return true; }
@@ -147,10 +155,13 @@ export default function App() {
   useEffect(() => {
     const api = window?.electron?.ipc;
     if (!api?.invoke) return undefined;
-    api.invoke('meta:get', 'playerHandout')
+    // Ohne detail neu nachsehen: nach einer KI-Antwort, die per
+    // show_to_players etwas gezeigt haben kann (useChat).
+    const pruefen = () => api.invoke('meta:get', 'playerHandout')
       .then((roh) => setHandoutAktiv(Boolean(leseHandout(roh))))
       .catch(() => {});
-    const beiHandout = (e) => setHandoutAktiv(Boolean(e.detail?.aktiv));
+    pruefen();
+    const beiHandout = (e) => (typeof e.detail?.aktiv === 'boolean' ? setHandoutAktiv(e.detail.aktiv) : pruefen());
     window.addEventListener('schirmwerk:handout', beiHandout);
     return () => window.removeEventListener('schirmwerk:handout', beiHandout);
   }, []);
@@ -347,6 +358,14 @@ export default function App() {
         setPaletteOpen(prev => !prev);
         return;
       }
+      if (e.code === hotkeys.xCard) {
+        // In Eingabefeldern bleibt Strg+X Ausschneiden.
+        const ziel = e.target;
+        if (ziel instanceof HTMLElement && (ziel.isContentEditable || ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA')) return;
+        e.preventDefault();
+        toggleXKarte();
+        return;
+      }
       if (e.code === hotkeys.undo) {
         // In einem Eingabefeld gehört Ctrl+Z dem Text. Vorher fing die App
         // den Tastendruck ab und machte stattdessen die letzte
@@ -368,7 +387,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo, hotkeys]);
+  }, [handleUndo, handleRedo, hotkeys, toggleXKarte]);
 
   // Feste Aktionen der Befehlspalette; was von Daten abhängt (Tabellen,
   // Karten, Einträge), ergänzt die Palette selbst.
@@ -383,6 +402,12 @@ export default function App() {
       { id: 'suche', titel: t('paletteSearch'), stichwoerter: 'suche finden', run: () => { setSuchStart(''); setSearchOpen(true); } },
       { id: 'chat', titel: t('paletteChat'), stichwoerter: 'ki chat', run: () => setChatCollapsed((c) => !c) },
       { id: 'kampagne', titel: t('paletteCampaign'), stichwoerter: 'kampagne backup export', run: () => setCampaignOpen(true) },
+      { id: 'xkarte', titel: xKarteAktiv ? t('safetyXClear') : t('safetyXShow'), stichwoerter: 'x-karte sicherheit pause', run: toggleXKarte },
+      { id: 'recap', titel: t('recapPlayers'), stichwoerter: 'was bisher geschah recap zusammenfassung', run: () => frageKi(recapAuftrag(t)) },
+      ...KULTUREN.map((k) => ({
+        id: `name:${k}`, titel: t('paletteName', { kultur: t(`culture_${k}`) }), stichwoerter: 'name namen generator nsc',
+        run: () => void kopiereName(erzeugeName(k), t),
+      })),
       { id: 'abend', titel: t('eveningButton'), stichwoerter: 'abend abschliessen sitzung ende protokoll', run: () => setAbschlussOffen(true) },
       { id: 'einstellungen', titel: t('paletteSettings'), stichwoerter: 'einstellungen settings', run: () => setSettingsOpen(true) },
     );
@@ -396,7 +421,7 @@ export default function App() {
       );
     }
     return liste;
-  }, [t, pins.length, handoutAktiv, kalender, speichereKalender, togglePinnwand, handleTogglePlayer]);
+  }, [t, pins.length, handoutAktiv, kalender, speichereKalender, togglePinnwand, handleTogglePlayer, xKarteAktiv, toggleXKarte]);
 
   const handleResizeStart = useCallback(
     (event) => {
@@ -460,6 +485,16 @@ export default function App() {
             >
               {t('headerCombat')}
             </button>
+            {xKarteAktiv && (
+              <button
+                type="button"
+                className="app-header-button app-header-button--handout"
+                onClick={toggleXKarte}
+                title={t('safetyXTitle')}
+              >
+                {t('safetyXClear')}
+              </button>
+            )}
             {handoutAktiv && (
               <button
                 type="button"

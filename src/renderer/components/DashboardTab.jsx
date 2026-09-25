@@ -3,6 +3,9 @@ import { useT } from '../hooks/useT.js';
 import { ladeUeberblick } from '../utils/ueberblick.js';
 import KalenderKarte from './KalenderKarte.jsx';
 import SpotlightKarte from './SpotlightKarte.jsx';
+import AnsehenKarte from './AnsehenKarte.jsx';
+import SicherheitKarte from './SicherheitKarte.jsx';
+import { frageKi, recapAuftrag } from '../utils/kiAuftrag.js';
 import '../styles/dashboard.css';
 
 export default function DashboardTab() {
@@ -66,6 +69,11 @@ export default function DashboardTab() {
                   <span className="dashboard-card-label">{t('cliffhangerLabel')}</span> {lastSession.cliffhanger}
                 </div>
               )}
+              <div className="dashboard-kal-actions">
+                <button type="button" className="dashboard-kal-btn" onClick={() => frageKi(recapAuftrag(t))} title={t('recapPlayersTitle')}>
+                  {t('recapPlayers')}
+                </button>
+              </div>
             </div>
           ) : (
             <div className="dashboard-card-empty">{t('noSessionsYet')}</div>
@@ -122,7 +130,11 @@ export default function DashboardTab() {
           )}
         </div>
 
+        <AnsehenKarte />
+
         <SpotlightKarte />
+
+        <SicherheitKarte />
 
         <KalenderKarte />
       </div>

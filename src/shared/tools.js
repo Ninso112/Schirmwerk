@@ -259,6 +259,36 @@ export const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'change_faction_reputation',
+      description: 'Ändert das Ansehen der Gruppe bei einer Fraktion (Skala -3 verfeindet bis +3 verbündet).',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name der Fraktion' },
+          change: { type: 'number', description: 'Änderung, z.B. -1 oder +2' },
+        },
+        required: ['name', 'change'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'show_to_players',
+      description: 'Zeigt einen Text im Spielerfenster (Beamer), z.B. eine "Was bisher geschah"-Zusammenfassung. Nur, was die Gruppe wissen darf — keine SL-Notizen, Geheimnisse oder verborgenen Hinweise.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Überschrift' },
+          text: { type: 'string', description: 'Inhalt (Markdown)' },
+        },
+        required: ['title', 'text'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'add_chronicle_entry',
       description: 'Hält ein Ereignis in der Chronik der Spielwelt fest, zur aktuellen Spielwelt-Zeit (falls der Kalender läuft).',
       parameters: {
@@ -612,6 +642,8 @@ export const WRITE_TOOLS = new Set([
   'create_item',
   'add_chronicle_entry',
   'reveal_clue',
+  'change_faction_reputation',
+  'show_to_players',
   'create_random_table',
   'create_enemy_template',
   'spawn_from_template',
@@ -654,6 +686,12 @@ export function getToolHumanDescription(name, args) {
     }
     case 'reveal_clue':
       return `Hinweis "${args.title}" als enthüllt markieren`;
+    case 'change_faction_reputation': {
+      const n = Math.round(Number(args.change) || 0);
+      return `Ansehen bei "${args.name}" um ${n > 0 ? '+' : ''}${n} ändern`;
+    }
+    case 'show_to_players':
+      return `Den Spielern zeigen: "${args.title}"`;
     case 'add_chronicle_entry':
       return `In der Chronik festhalten: "${String(args.text ?? '').slice(0, 80)}"`;
     case 'create_random_table':

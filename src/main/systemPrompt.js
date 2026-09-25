@@ -4,6 +4,8 @@ import { MAX_TOOL_ITERATIONS } from '../shared/constants.js';
 import { beschreibeZeit, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
 import { ladeRegelwerk, regelwerkFuerPrompt } from './regelwerk.js';
+import { zeilen } from '../shared/sicherheit.js';
+import { klemmeAnsehen } from '../shared/ansehen.js';
 
 // Beim App-Start im Hintergrund laden und cachen
 export async function initSystemPrompt() {
@@ -110,6 +112,30 @@ function formatWorldTime(kalender, fristen = []) {
   return sanitizeUserContent(zeilen.join('\n'));
 }
 
+/** Ansehen der Gruppe je Fraktion, -3 bis +3. */
+function formatFactions(factions) {
+  if (!factions?.length) return 'Keine Fraktionen angelegt.';
+  return factions
+    .map((f) => {
+      const n = klemmeAnsehen(f.reputation);
+      return `- ${sanitizeUserContent(f.name)} (${sanitizeUserContent(f.alignment || 'Unbekannt')}): Ansehen ${n > 0 ? '+' : ''}${n}`;
+    })
+    .join('\n');
+}
+
+/**
+ * Lines & Veils der Gruppe. Leer, wenn nichts vereinbart ist — dann
+ * entfällt der Abschnitt im Standard-Prompt ganz.
+ */
+function formatSafety(sicherheit) {
+  const lines = zeilen(sicherheit?.lines).map(sanitizeUserContent);
+  const veils = zeilen(sicherheit?.veils).map(sanitizeUserContent);
+  const teile = [];
+  if (lines.length) teile.push(`Lines — kommen nie vor, auch nicht angedeutet: ${lines.join('; ')}`);
+  if (veils.length) teile.push(`Veils — dürfen passieren, aber nur ausgeblendet, nie ausgespielt: ${veils.join('; ')}`);
+  return teile.join('\n');
+}
+
 // Kurzfassung, falls Regelwerk.pdf fehlt oder nicht gelesen werden konnte.
 const RULES_FALLBACK = `Das HTBAH-System ("How to be a Hero") verwendet einen W100-Würfel für Proben:
 - **Erfolg**: Wurf ≤ Skill-Wert
@@ -129,6 +155,8 @@ function buildSections(context = {}) {
     location: formatLocation(context.location),
     lastSession: formatLastSession(context.lastSession),
     worldTime: formatWorldTime(context.kalender, context.fristen),
+    factions: formatFactions(context.factions),
+    safety: formatSafety(context.sicherheit),
     rules: regelwerkFuerPrompt(),
   };
 }
@@ -165,7 +193,7 @@ Regeln für den Werkzeug-Einsatz:
 
 // ---- Platzhalter im benutzerdefinierten Prompt ---------------------------
 
-const TEMPLATE_PATTERN = /\{\{\s*(campaign|characters|npcs|current_scene|location|last_session|world_time|rules)\s*\}\}/g;
+const TEMPLATE_PATTERN = /\{\{\s*(campaign|characters|npcs|current_scene|location|last_session|world_time|factions|safety|rules)\s*\}\}/g;
 
 function applyTemplate(template, sections) {
   const werte = {
@@ -176,6 +204,8 @@ function applyTemplate(template, sections) {
     location: sections.location,
     last_session: sections.lastSession,
     world_time: sections.worldTime || 'Kein Spielwelt-Kalender geführt.',
+    factions: sections.factions,
+    safety: sections.safety || 'Keine Lines & Veils vereinbart.',
     rules: sections.rules || RULES_FALLBACK,
   };
   // Ersetzungsfunktion statt String: sonst würden $-Sequenzen im
@@ -227,10 +257,19 @@ ${sections.worldTime ? `\n### Zeit in der Spielwelt\n${sections.worldTime}\n` : 
 ### Wichtige NPCs
 ${sections.npcs}
 
+### Fraktionen und Ansehen der Gruppe (-3 verfeindet bis +3 verbündet)
+${sections.factions}
+
 ### Letzte Sitzung
 ${sections.lastSession}
 
-## Verhaltensregeln
+${sections.safety ? `## Grenzen am Tisch (verbindlich)
+
+Die Gruppe hat diese Grenzen vereinbart. Halte sie in jedem Vorschlag ein,
+auch wenn der SL nicht daran erinnert:
+${sections.safety}
+
+` : ''}## Verhaltensregeln
 
 - Antworte immer auf **${ANTWORTSPRACHE[sprache] ?? ANTWORTSPRACHE.de}**.
 - Nutze den Kontext oben aktiv: Namen, LP-Stände und der Cliffhanger der

@@ -4,6 +4,7 @@ import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
 import { useT } from '../hooks/useT.js';
 import RandomTablesCard from './RandomTablesCard.jsx';
 import GruppenprobeKarte from './GruppenprobeKarte.jsx';
+import NamenKarte from './NamenKarte.jsx';
 import '../styles/dice.css';
 
 export default function DiceTab() {
@@ -186,6 +187,8 @@ export default function DiceTab() {
         <GruppenprobeKarte onRolled={reloadLog} />
 
         <RandomTablesCard onRolled={reloadLog} />
+
+        <NamenKarte />
 
         <section className="dice-result-card">
           <div className="dice-result-header">

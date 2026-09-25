@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Neu (siebte Runde)
+- **Grenzen am Tisch**: Lines & Veils je Kampagne im Dashboard; die KI
+  bekommt sie als verbindlichen Abschnitt in den Prompt (`{{safety}}`).
+  **X-Karte** per Strg+X (ausserhalb von Eingabefeldern, einstellbar),
+  Kopfzeile, Dashboard oder Palette — das Spielerfenster zeigt sie über allem.
+- **Ansehen bei Fraktionen** von -3 bis +3, im Fraktions-Editor, als
+  Dashboard-Karte und im Prompt (`{{factions}}`); Warnung, sobald eine
+  Fraktion feindlich wird. Neues Werkzeug `change_faction_reputation`.
+- **Was bisher geschah für die Spieler**: die KI fasst Protokolle, Chronik
+  und enthüllte Hinweise zusammen, lässt aus, was hinter den Schirm gehört,
+  und zeigt das Ergebnis nach Bestätigung im Spielerfenster
+  (`show_to_players`). Im Dashboard, im Log-Tab und in der Palette.
+- **Namensgenerator** offline im Würfel-Tab und in der Palette: sieben
+  Kulturen, ein Klick kopiert den Namen.
+
+### Behoben
+- Das Dashboard schnitt Karteninhalt ab (Cliffhanger, Spotlight ab dem
+  zweiten Charakter), weil die Reihen auf zwei feste Höhen verteilt waren.
+
 ### Neu (sechste Runde)
 - **Charaktererschaffung nach Regelwerk**: 400 Fähigkeitspunkte, Begabungs-
   werte (Summe ÷ 10), Geistesblitzpunkte (Begabungswert ÷ 10), Obergrenze

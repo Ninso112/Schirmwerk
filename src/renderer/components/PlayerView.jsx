@@ -22,6 +22,7 @@ import { leseNebel, istAufgedeckt } from '../../shared/fog.js';
 import { zeichneNebel } from '../utils/fogCanvas.js';
 import { useBildUrl } from '../hooks/useBildUrl.js';
 import { KALENDER_META_KEY, leseKalender, beschreibeZeit } from '../../shared/kalender.js';
+import { SICHERHEIT_META_KEY, leseSicherheit } from '../../shared/sicherheit.js';
 import { BEGABUNGEN, geistesblitzMax, geistesblitzRest } from '../../shared/regelwerk.js';
 import '../styles/player.css';
 
@@ -51,6 +52,7 @@ export default function PlayerView() {
   const [nebel, setNebel] = useState({ enabled: false, ops: [] });
   const [kalender, setKalender] = useState(null);
   const [gruppe, setGruppe] = useState([]);
+  const [xKarte, setXKarte] = useState(false);
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
   const nebelCanvasRef = useRef(null);
   // Verweise ("bild:<id>") oder ältere Dateipfade; siehe useBildUrl.
@@ -67,7 +69,7 @@ export default function PlayerView() {
     if (!api?.invoke) return;
     const hole = (kanal, ...args) => api.invoke(kanal, ...args).catch(() => null);
 
-    const [szenen, orte, kampfStand, karten, aktiveKarte, name, blatt, kalenderRoh, chars] = await Promise.all([
+    const [szenen, orte, kampfStand, karten, aktiveKarte, name, blatt, kalenderRoh, chars, sicherheitRoh] = await Promise.all([
       hole('story:getAll'),
       hole('locations:getAll'),
       hole('combat:load'),
@@ -77,6 +79,7 @@ export default function PlayerView() {
       hole('meta:get', 'playerHandout'),
       hole('meta:get', KALENDER_META_KEY),
       hole('characters:getAll'),
+      hole('meta:get', SICHERHEIT_META_KEY),
     ]);
     // Die Karte, die die Spielleitung freigegeben hat — nie eine andere,
     // auch wenn sie gerade eine zweite vorbereitet.
@@ -93,6 +96,7 @@ export default function PlayerView() {
     setHandout(leseHandout(blatt));
     setNebel(leseNebel(karte?.fog));
     setKalender(leseKalender(kalenderRoh));
+    setXKarte(leseSicherheit(sicherheitRoh).xKarte);
     // Nur Spielercharaktere, die überhaupt Geistesblitzpunkte haben.
     setGruppe((Array.isArray(chars) ? chars : [])
       .filter((c) => c.is_player_character !== 0)
@@ -182,6 +186,13 @@ export default function PlayerView() {
 
   return (
     <div className="player-root">
+      {/* X-Karte: über allem, bis die Spielleitung sie aufhebt. */}
+      {xKarte && (
+        <div className="player-xkarte" role="alert">
+          <span className="player-xkarte-x" aria-hidden="true">✕</span>
+          <p>{t('playerXCard')}</p>
+        </div>
+      )}
       <header className="player-header">
         <span className="player-title">{t('playerTitle')}</span>
         {kalender?.enabled && <span className="player-zeit">{beschreibeZeit(kalender, t)}</span>}

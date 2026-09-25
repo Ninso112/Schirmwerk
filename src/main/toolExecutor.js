@@ -12,7 +12,8 @@ import {
   createLocation, updateLocation,
   getAllItems, createItem,
   getAllRandomTables, createRandomTable,
-  getAllChronicle, createChronicleEntry, getMeta,
+  getAllChronicle, createChronicleEntry, getMeta, setMeta,
+  updateFaction,
   getAllClues, updateClue,
   listTemplates, createTemplate,
   copyPortrait,
@@ -23,6 +24,7 @@ import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js
 import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
 import { START_LP } from '../shared/regelwerk.js';
+import { klemmeAnsehen, ansehenKey, istFeindlich } from '../shared/ansehen.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
 import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
@@ -313,6 +315,24 @@ export function executeTool(toolName, toolArgs = {}) {
         if (hinweis.revealed) return `"${hinweis.title}" war schon enthüllt.`;
         updateClue(hinweis.id, { revealed: true });
         return `Hinweis "${hinweis.title}" als enthüllt markiert.`;
+      }
+
+      case 'change_faction_reputation': {
+        const fraktion = findeNachName('factions', 'name', String(toolArgs.name || ''));
+        if (!fraktion) return toolError(toolName, 'NOT_FOUND', `Fraktion "${toolArgs.name}" nicht gefunden.`);
+        const neu = klemmeAnsehen((fraktion.reputation || 0) + Math.round(Number(toolArgs.change) || 0));
+        updateFaction(fraktion.id, { reputation: neu });
+        const stufe = t(ansehenKey(neu), {}, 'de');
+        return `Ansehen bei "${fraktion.name}" jetzt ${neu > 0 ? '+' : ''}${neu} (${stufe})${istFeindlich(neu) ? ' — die Fraktion ist der Gruppe feindlich gesinnt.' : '.'}`;
+      }
+
+      case 'show_to_players': {
+        const title = String(toolArgs.title || '').trim().slice(0, 200);
+        const text = String(toolArgs.text || '').trim().slice(0, 20000);
+        if (!title && !text) return toolError(toolName, 'INVALID_ARGS', 'Was soll gezeigt werden?');
+        // Gleiches Format wie "An Spieler zeigen" (renderer/utils/handout.js).
+        setMeta('playerHandout', JSON.stringify({ title, text, imagePath: '', at: Date.now() }));
+        return `Im Spielerfenster gezeigt: "${title}".`;
       }
 
       case 'add_chronicle_entry': {

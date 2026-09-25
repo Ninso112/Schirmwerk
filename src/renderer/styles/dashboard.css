@@ -39,7 +39,10 @@
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  /* Reihen nach Inhalt: bei festen 1fr-Reihen schnitten die Karten ihren
+     Inhalt ab, sobald es mehr als vier waren. Das Raster scrollt. */
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: var(--space-md);
   padding: var(--space-md) var(--space-lg);
   flex: 1;
@@ -190,3 +193,15 @@
 .spotlight-zahl { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
 .spotlight-fazit { flex: 1; font-size: 12px; color: var(--color-text-muted); align-self: center; }
 .dashboard-kal-frist { padding: 0 14px; font-size: 12px; color: rgb(var(--accent-soft-rgb)); }
+
+/* Grenzen am Tisch */
+.sicherheit-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px 0; }
+.sicherheit-feld { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--color-text-muted); }
+.sicherheit-feld textarea { resize: vertical; font: inherit; color: var(--color-text); }
+.dashboard-kal-btn.is-active { border-color: var(--color-danger, #e74c3c); color: var(--color-danger, #e74c3c); font-weight: 700; }
+@media (max-width: 700px) { .sicherheit-felder { grid-template-columns: 1fr; } }
+
+/* Ansehen bei Fraktionen */
+.ansehen-zeile { display: flex; justify-content: space-between; gap: 10px; }
+.ansehen-wert.is-feindlich { color: var(--color-danger, #e74c3c); font-weight: 700; }
+.ansehen-wert.is-freundlich { color: rgb(var(--accent-soft-rgb)); }

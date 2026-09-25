@@ -18,3 +18,12 @@ export function schnellNscAuftrag(t, { szene, ort } = {}) {
   const wo = szene ? t('quickNpcWhereScene', { name: szene }) : t('quickNpcWhereLocation', { name: ort });
   return [t('quickNpcPrompt', { wo }), ort ? t('quickNpcLink', { ort }) : ''].filter(Boolean).join(' ');
 }
+
+/**
+ * "Was bisher geschah" zum Vorlesen: aus Protokollen, Chronik und
+ * enthüllten Hinweisen, ohne was hinter den Schirm gehört — und danach
+ * ins Spielerfenster (show_to_players, mit Bestätigung).
+ * @param {(key: string, params?: object) => string} t
+ * @param {'Neutral'|'Episch'|'NPC-Perspektive'} [stil]
+ */
+export const recapAuftrag = (t, stil = 'Neutral') => t('recapPrompt', { stil });

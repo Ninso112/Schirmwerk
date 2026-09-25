@@ -141,4 +141,5 @@ export const HOTKEY_DEFAULTS = Object.freeze({
   combat: 'KeyK', // Kampf-Tracker
   undo: 'KeyZ', // Rückgängig (mit Shift: Wiederholen)
   palette: 'KeyP', // Befehlspalette
+  xCard: 'KeyX', // X-Karte im Spielerfenster zeigen/aufheben
 });

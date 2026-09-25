@@ -461,6 +461,8 @@ export function initDatabase(campaignName = 'default') {
     "ALTER TABLE story_scenes ADD COLUMN reminder TEXT DEFAULT ''",
     // Begegnungstabelle eines Ortes (JSON, siehe shared/begegnungen.js).
     "ALTER TABLE locations ADD COLUMN encounters TEXT DEFAULT '[]'",
+    // Ansehen der Gruppe bei einer Fraktion, -3 bis +3 (shared/ansehen.js).
+    'ALTER TABLE factions ADD COLUMN reputation INTEGER DEFAULT 0',
   ];
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
