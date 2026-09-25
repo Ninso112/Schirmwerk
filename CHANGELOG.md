@@ -36,6 +36,10 @@ Alle nennenswerten Änderungen an Schirmwerk.
   restlichen Teile in die neue Kampagne.
 - Englische Oberfläche: Überschriften der Vorbereitung, „(unbenannt)“ und die
   Gesinnung in der Fraktionsliste standen noch auf Deutsch.
+- `config.json` wird atomar ersetzt (temporäre Datei, dann umbenennen) und
+  nur für den eigenen Nutzer lesbar angelegt. Ein Absturz beim Speichern
+  liess vorher eine halbe Datei zurück — beim nächsten Start waren alle
+  Einstellungen und API-Keys weg.
 
 ### Neu (neunte Runde)
 - **Moral der Gegner**: fällt die Hälfte der Gegner oder ihr Anführer

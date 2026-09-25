@@ -172,7 +172,12 @@ async function encryptApiKey(apiKeyPlaintext) {
 async function schreibeConfig() {
   const configPath = getConfigPath();
   await fs.mkdir(path.dirname(configPath), { recursive: true });
-  await fs.writeFile(configPath, JSON.stringify(cachedSettings, null, 2), 'utf8');
+  // Erst daneben schreiben, dann umbenennen (atomar): ein Absturz mitten im
+  // Schreiben hinterliess sonst eine halbe config.json — beim nächsten Start
+  // fiel alles auf Standard zurück, samt aller API-Keys.
+  const tmp = `${configPath}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(cachedSettings, null, 2), { encoding: 'utf8', mode: 0o600 });
+  await fs.rename(tmp, configPath);
 }
 
 async function decryptApiKey({ encrypted, encryption }) {

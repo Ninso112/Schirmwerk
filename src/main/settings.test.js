@@ -216,3 +216,16 @@ describe('settings – ui wird zusammengeführt, nicht ersetzt', () => {
     expect(getPublicSettings().ui.playerPortraits).toBe(true);
   });
 });
+
+describe('config.json schreiben', () => {
+  it('ersetzt die Datei atomar und lässt keine Zwischendatei liegen', async () => {
+    await fs.rm(tmpRoot, { recursive: true, force: true });
+    await fs.mkdir(tmpRoot, { recursive: true });
+    await loadSettings();
+    await saveSettings({ ui: { theme: 'dark' } });
+    const dateien = await fs.readdir(tmpRoot);
+    expect(dateien).toContain('config.json');
+    expect(dateien.some((d) => d.endsWith('.tmp'))).toBe(false);
+    expect(JSON.parse(await fs.readFile(path.join(tmpRoot, 'config.json'), 'utf8')).ui.theme).toBe('dark');
+  });
+});
