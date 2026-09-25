@@ -13,12 +13,18 @@ export function getAllSessions() {
   });
 }
 
+// Was Aufrufer an einer Sitzung setzen dürfen. Entwürfe tragen Hilfsfelder
+// mit (z.B. ausProtokoll aus sessionRecap.js); ungefiltert scheiterte daran
+// das Speichern in "Abend abschliessen" mit "no column named ausProtokoll".
+const FELDER = ['session_number', 'date', 'players_present', 'summary', 'decisions', 'cliffhanger', 'linked_scene_ids'];
+const nurSpalten = (data) => Object.fromEntries(FELDER.filter((f) => data?.[f] !== undefined).map((f) => [f, data[f]]));
+
 export function createSession(data) {
-  return dbInsert('sessions', data, SESSION_JSON_FIELDS, 'session');
+  return dbInsert('sessions', nurSpalten(data), SESSION_JSON_FIELDS, 'session');
 }
 
 export function updateSession(id, data) {
-  return dbUpdate('sessions', id, data, SESSION_JSON_FIELDS, 'session');
+  return dbUpdate('sessions', id, nurSpalten(data), SESSION_JSON_FIELDS, 'session');
 }
 
 export function deleteSession(id) {

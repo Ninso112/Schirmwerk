@@ -8,6 +8,7 @@ const verzeichnis = fs.mkdtempSync(path.join(os.tmpdir(), 'schirmwerk-fehlersuch
 vi.mock('electron', () => ({ app: { getPath: () => verzeichnis } }));
 
 const db = await import('./index.js');
+const { abendEntwurf } = await import('../../shared/sessionRecap.js');
 
 beforeAll(() => { db.initDatabase('fehlersuche'); });
 afterAll(() => {
@@ -25,5 +26,14 @@ describe('dbUpdate auf einen gelöschten Eintrag', () => {
     expect(db.listChangelog(1000).length).toBe(vorher);
     // Das jüngste Undo trifft weiter das Löschen, nicht eine Geister-Änderung.
     expect(db.listChangelog(1)[0]).toMatchObject({ entity_id: id, action: 'delete' });
+  });
+});
+
+describe('Abend abschliessen: Sitzung speichern', () => {
+  it('speichert den Entwurf samt Hilfsfeldern (vorher: "no column named ausProtokoll")', () => {
+    const entwurf = abendEntwurf({ sessions: [], changelog: [], t: (k) => k, heute: '2026-09-25' });
+    expect(entwurf).toHaveProperty('ausProtokoll');
+    const id = Number(db.createSession({ ...entwurf, cliffhanger: 'Ein Schuss fällt.' }));
+    expect(db.getAllSessions().find((s) => s.id === id)).toMatchObject({ session_number: 1, cliffhanger: 'Ein Schuss fällt.' });
   });
 });

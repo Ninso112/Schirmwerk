@@ -5,6 +5,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Behoben (Fehlersuche)
+- **„Abend abschließen“ konnte die Sitzung nie speichern**: der Entwurf trug
+  ein Hilfsfeld (`ausProtokoll`) mit, und das Anlegen scheiterte an „no column
+  named ausProtokoll“. Sitzungen nehmen jetzt nur noch ihre eigenen Spalten an.
 - Ein Auto-Save, der nach dem Löschen eines Eintrags noch nachzog, schrieb
   eine Änderung an etwas Gelöschtes ins Protokoll; Strg+Z traf dann diese
   statt des Löschens. `dbUpdate` protokolliert nur noch, was es trifft.
