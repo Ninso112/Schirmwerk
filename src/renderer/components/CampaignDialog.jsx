@@ -357,7 +357,7 @@ export default function CampaignDialog({ open, onClose, onSwitch }) {
               {activeName && <InhalteUebernehmen kampagnen={campaigns} aktiv={activeName} onStatus={setStatus} />}
               {activeName && <KampagneAufraeumen aktiv={activeName} onStatus={setStatus} />}
               {/* Nach dem Senden zu: die Bestätigungen und die Antwort kommen im Chat. */}
-              {activeName && <AbenteuerImport onStatus={setStatus} onGesendet={onClose} />}
+              {activeName && <AbenteuerImport key={activeName} kampagne={activeName} onStatus={setStatus} onGesendet={onClose} />}
 
               {/* Sicherungen */}
               <div className="settings-field">

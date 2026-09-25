@@ -28,6 +28,14 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Gegenstands-Bibliothek mit umfasst.
 - Ein Sprung zu einem Gegenstand (Suche, Pinnwand, Chat-Link) blieb in der
   offenen Bibliothek hängen, statt den Gegenstand im Katalog zu zeigen.
+- Was die KI anlegte oder änderte, erschien im offenen Tab erst nach einem
+  Tabwechsel. Jetzt laden Tabs, Dashboard (samt Karten) und Prüfung neu.
+- SSRF-Schutz des Ollama-Endpoints: Namen wie „10.angreifer.de“ galten als
+  private Adresse. Private Bereiche nur noch als echte IPv4-Adresse.
+- Ein angefangener Abenteuer-Import schickte nach einem Kampagnenwechsel die
+  restlichen Teile in die neue Kampagne.
+- Englische Oberfläche: Überschriften der Vorbereitung, „(unbenannt)“ und die
+  Gesinnung in der Fraktionsliste standen noch auf Deutsch.
 
 ### Neu (neunte Runde)
 - **Moral der Gegner**: fällt die Hälfte der Gegner oder ihr Anführer

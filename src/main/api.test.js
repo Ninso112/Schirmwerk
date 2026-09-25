@@ -108,6 +108,12 @@ describe('validateOllamaEndpoint', () => {
     expect(validateOllamaEndpoint('http://').ok).toBe(false);
   });
 
+  it('lehnt Domainnamen ab, die nur wie private Adressen beginnen', () => {
+    expect(validateOllamaEndpoint('http://10.angreifer.de:11434').ok).toBe(false);
+    expect(validateOllamaEndpoint('http://192.168.evil.com').ok).toBe(false);
+    expect(validateOllamaEndpoint('http://172.16.x.io').ok).toBe(false);
+  });
+
   it('lehnt 172.32+ ab (außerhalb privatem Bereich)', () => {
     expect(validateOllamaEndpoint('http://172.32.0.1').ok).toBe(false);
     expect(validateOllamaEndpoint('http://172.15.0.1').ok).toBe(false);

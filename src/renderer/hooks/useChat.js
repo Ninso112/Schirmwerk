@@ -210,6 +210,9 @@ export default function useChat(options = {}) {
         // Kopfzeile sieht dann nach (App).
         window.dispatchEvent(new CustomEvent('schirmwerk:handout'));
         const aenderungen = Number(result?.aenderungen) || 0;
+        // Die offenen Tabs zeigen sonst erst nach einem Wechsel, was die KI
+        // angelegt oder geändert hat. Dasselbe Signal wie nach Strg+Z.
+        if (aenderungen > 0) window.dispatchEvent(new CustomEvent('schirmwerk:undo'));
         setMessages((prev) => prev.map((m) => (m.id === assistantMsg.id
           ? { ...m, content: finalText || m.content, requestId, aenderungen }
           : m)));

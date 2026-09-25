@@ -62,7 +62,7 @@ export default function NotesView({
                 className={`log-note-item ${note.id === selectedNoteId ? 'is-selected' : ''}`}
                 onClick={() => setSelectedNoteId(note.id)}
               >
-                <span className="log-note-title">{note.title || '(unbenannt)'}</span>
+                <span className="log-note-title">{note.title || t('untitled')}</span>
                 <span className="log-note-folder">{note.folder}</span>
               </button>
             ))}

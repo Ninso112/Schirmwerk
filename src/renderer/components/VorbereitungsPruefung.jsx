@@ -31,7 +31,12 @@ export default function VorbereitungsPruefung() {
     const ipc = window?.electron?.ipc;
     if (ipc?.invoke) ladeDaten(ipc).then(setDaten).catch(() => {});
   }, []);
-  useEffect(() => { laden(); }, [laden]);
+  useEffect(() => {
+    laden();
+    // Nach Strg+Z oder einer KI-Änderung stimmen die Befunde sonst nicht mehr.
+    window.addEventListener('schirmwerk:undo', laden);
+    return () => window.removeEventListener('schirmwerk:undo', laden);
+  }, [laden]);
 
   if (!daten) return null;
   const stillstand = stagnierendeZiele(daten.charaktere, daten.sessions);

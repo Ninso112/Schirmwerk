@@ -35,6 +35,13 @@ export default function DashboardTab() {
   }, [ipc]);
 
   useEffect(() => { loadData(); }, [loadData]);
+  // Nach Strg+Z oder einer KI-Änderung neu aufbauen — auch die Karten.
+  const [stand, setStand] = useState(0);
+  useEffect(() => {
+    const neu = () => { loadData(); setStand((n) => n + 1); };
+    window.addEventListener('schirmwerk:undo', neu);
+    return () => window.removeEventListener('schirmwerk:undo', neu);
+  }, [loadData]);
 
   if (loading) {
     return (
@@ -130,9 +137,9 @@ export default function DashboardTab() {
           )}
         </div>
 
-        <AnsehenKarte />
+        <AnsehenKarte key={`ansehen-${stand}`} />
 
-        <SpotlightKarte />
+        <SpotlightKarte key={`spot-${stand}`} />
 
         <SicherheitKarte />
 

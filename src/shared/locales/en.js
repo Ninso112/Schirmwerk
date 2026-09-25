@@ -1242,4 +1242,5 @@ export default {
   settingsPlayerScale: 'Size in the player window: {n} %',
   settingsPlayerContrast: 'High contrast in the player window',
   settingsPlayerScaleHelp: 'For the projector: larger text and strong colours, separate from your window.',
+  untitled: '(untitled)',
 };

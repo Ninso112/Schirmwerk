@@ -69,7 +69,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
               className={`log-note-item ${localEdit?.id === note.id ? 'is-selected' : ''}`}
               onClick={() => handleSelect(note)}
             >
-              <span className="log-note-title">{note.title || '(unbenannt)'}</span>
+              <span className="log-note-title">{note.title || t('untitled')}</span>
             </button>
           ))}
           {prepNotes.length === 0 && <div className="log-empty">{t('noEntries')}</div>}
@@ -119,7 +119,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
           </div>
 
           <div className="prep-section">
-            <h3 className="prep-section-title">Aktive Quests ({prepQuests.length})</h3>
+            <h3 className="prep-section-title">{t('dashboardActiveQuests')} ({prepQuests.length})</h3>
             <div className="prep-section-content">
               {prepQuests.length > 0 ? prepQuests.map(q => (
                 <div key={q.id} className="prep-item">
@@ -131,7 +131,7 @@ export default function PrepView({ prepData, ipc, onReload }) {
           </div>
 
           <div className="prep-section">
-            <h3 className="prep-section-title">Offene Plot-Hooks ({prepHooks.length})</h3>
+            <h3 className="prep-section-title">{t('dashboardOpenHooks')} ({prepHooks.length})</h3>
             <div className="prep-section-content">
               {prepHooks.length > 0 ? prepHooks.map(h => (
                 <div key={h.id} className="prep-item">

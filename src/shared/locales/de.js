@@ -1284,4 +1284,5 @@ export default {
   settingsPlayerScale: 'Grösse im Spielerfenster: {n} %',
   settingsPlayerContrast: 'Hoher Kontrast im Spielerfenster',
   settingsPlayerScaleHelp: 'Für den Beamer: grössere Schrift und kräftige Farben, getrennt von deinem Fenster.',
+  untitled: '(unbenannt)',
 };

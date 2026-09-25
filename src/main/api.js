@@ -34,7 +34,11 @@ export function validateOllamaEndpoint(raw) {
   }
   const host = parsed.hostname.toLowerCase();
   const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
-  const isPrivate = /^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(host);
+  // Private Bereiche nur als echte IPv4-Adresse: ein Präfix-Test allein
+  // liess auch Namen wie "10.angreifer.de" durch, die per DNS überallhin
+  // zeigen können.
+  const isIpv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(host) && host.split('.').every((o) => Number(o) <= 255);
+  const isPrivate = isIpv4 && /^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(host);
   if (!isLoopback && !isPrivate) {
     return { ok: false, error: 'Ollama-Endpoint muss Loopback oder privates Netz sein.' };
   }

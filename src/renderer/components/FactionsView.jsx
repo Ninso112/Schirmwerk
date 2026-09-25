@@ -46,7 +46,7 @@ export default function FactionsView({ factions, npcs, bearbeitung, onNewFaction
               >
                 <span className={`faction-alignment-dot faction-alignment-dot--${(faction.alignment || 'Unbekannt').toLowerCase()}`} />
                 <span className="story-scene-title">{faction.name}</span>
-                <span className="story-scene-status-icon faction-alignment-label">{faction.alignment || 'Unbekannt'}</span>
+                <span className="story-scene-status-icon faction-alignment-label">{t(enumKey(faction.alignment || 'Unbekannt'))}</span>
                 {klemmeAnsehen(faction.reputation) !== 0 && (
                   <span className={`faction-ansehen ${istFeindlich(faction.reputation) ? 'is-feindlich' : ''}`} title={t(ansehenKey(faction.reputation))}>
                     {faction.reputation > 0 ? '+' : ''}{klemmeAnsehen(faction.reputation)}

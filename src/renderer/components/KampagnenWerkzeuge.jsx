@@ -138,12 +138,17 @@ export function KampagneAufraeumen({ aktiv, onStatus }) {
  */
 // Der Dialog schliesst nach jedem Teil; der Stand muss das überleben.
 // ponytail: nur bis zum Neustart der App, reicht für einen Import am Stück.
-const importStand = { name: '', text: '', gesendet: 0 };
+// Gehört zu einer Kampagne: nach einem Wechsel gingen die restlichen Teile
+// sonst in die falsche.
+const importStand = { kampagne: '', name: '', text: '', gesendet: 0 };
 
-export function AbenteuerImport({ onStatus, onGesendet }) {
+export function AbenteuerImport({ kampagne, onStatus, onGesendet }) {
   const t = useT();
   const ipc = window?.electron?.ipc;
-  const [stand, setStandRoh] = useState(() => ({ ...importStand }));
+  const [stand, setStandRoh] = useState(() => {
+    if (importStand.kampagne !== kampagne) Object.assign(importStand, { kampagne, name: '', text: '', gesendet: 0 });
+    return { ...importStand };
+  });
   const setStand = (aenderung) => { Object.assign(importStand, aenderung); setStandRoh({ ...importStand }); };
   const { name, text, gesendet } = stand;
   const teile = teileText(text);
