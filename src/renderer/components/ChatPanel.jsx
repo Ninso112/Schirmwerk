@@ -218,7 +218,7 @@ export default function ChatPanel({ collapsed, onToggle }) {
               role="tab"
               aria-selected={thread === id}
               className={`chat-thread-btn ${thread === id ? 'is-active' : ''}`}
-              onClick={() => waehleThread(id)}
+              onClick={() => { setWartend(null); waehleThread(id); }}
               // Mitten in einer Antwort umzuschalten, schriebe sie in den falschen Verlauf.
               disabled={loading && thread !== id}
               title={t(`${key}Title`)}

@@ -19,7 +19,7 @@ const zeitwert = (s) => {
 export function baueRueckblick({ text = '', cliffhanger = '', hinweise = [], chronik = [], charaktere = [], seit = null, t }) {
   const grenze = seit ? zeitwert(seit) : -Infinity;
   const neu = (zeit) => !seit || zeitwert(zeit) > grenze;
-  const fliesstext = (wert) => [{ titel: '', untertitel: '', felder: [['', wert]] }];
+  const fliesstext = (wert) => [{ titel: null, untertitel: '', felder: [['', wert]] }];
   const kapitel = [];
 
   if (text.trim()) kapitel.push({ titel: t('recapWhat'), eintraege: fliesstext(text.trim()) });

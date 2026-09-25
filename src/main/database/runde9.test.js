@@ -34,11 +34,23 @@ describe('Ruhmeshalle', () => {
     expect(db.getAllRuhmeshalle()[0]).toMatchObject({ art: 'tot', taten: 'Hielt die Brücke allein' });
 
     const zurueck = db.holeZurueck(hallId);
+    // Alte ID zurück, damit Beziehungen und Pinnwand wieder stimmen.
+    expect(zurueck).toBe(id);
     const figur = db.getAllCharacters().find((c) => c.id === zurueck);
     expect(figur).toMatchObject({ name: 'Alrik', skills: { Handeln: { Klettern: 40 } } });
     expect(figur.ziele).toEqual([{ text: 'Rache' }]);
     expect(db.getPortrait('character', zurueck)).toBe(BILD);
     expect(db.getAllRuhmeshalle()).toEqual([]);
+  });
+
+  it('läuft am Änderungsprotokoll vorbei, damit Strg+Z nichts verliert', () => {
+    const id = Number(db.createCharacter({ name: 'Brom' }));
+    const vorher = db.listChangelog(1000).length;
+    const hallId = db.verabschiede(id, {});
+    db.holeZurueck(hallId);
+    expect(db.listChangelog(1000).length).toBe(vorher);
+    // Das jüngste Undo trifft also wieder das Anlegen — nicht die Rückkehr.
+    expect(db.listChangelog(1)[0]).toMatchObject({ entity_type: 'character', action: 'create', entity_id: id });
   });
 
   it('verweigert Unbekanntes', () => {

@@ -48,7 +48,7 @@ Events: `campaign:switched` (M → R, payload: `name`)
 | `hall:farewell`            | R → M    | `{ id, data: { art: 'tot'\|'ruhestand', datum?, letzte_worte?, taten? } }` | ID des Eintrags — der Charakter wandert samt Porträt in die Halle |
 | `hall:update`              | R → M    | `{ id, data }`         | Anzahl geänderter Zeilen |
 | `hall:delete`              | R → M    | `id: number`           | Anzahl gelöschter Zeilen |
-| `hall:restore`             | R → M    | `id: number`           | neue Charakter-ID |
+| `hall:restore`             | R → M    | `id: number`           | Charakter-ID (die alte, sofern frei) |
 | `itemLibrary:list`         | R → M    | `{ suche?, gefiltert? }` | Vorlagen der Gegenstands-Bibliothek; mit `gefiltert` ohne das, was der Gegenstands-Filter der Kampagne ausschliesst |
 | `itemLibrary:create`       | R → M    | `{ name, category?, rarity?, value?, description?, effect?, tags? }` | ID der Vorlage |
 | `itemLibrary:update`       | R → M    | `{ id, data }`         | Anzahl geänderter Zeilen |

@@ -200,8 +200,9 @@ export function kompendiumAlsMarkdown(titel, stand, kapitel) {
   for (const k of kapitel) {
     teile.push(`## ${k.titel}`);
     for (const e of k.eintraege) {
-      // Ohne Titel und Label (Fliesstext, z.B. im Rückblick) nur der Inhalt.
-      if (e.titel !== '') teile.push(`### ${e.titel || '—'}`);
+      // titel null = Fliesstext ohne Überschrift (Rückblick). Ein leerer
+      // Name ist etwas anderes und bekommt wie immer "—".
+      if (e.titel !== null) teile.push(`### ${e.titel || '—'}`);
       if (e.untertitel) teile.push(`_${e.untertitel}_`);
       for (const [label, wert] of e.felder) teile.push(label ? `**${label}**\n\n${wert}` : wert);
     }

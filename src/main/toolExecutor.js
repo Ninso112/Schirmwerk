@@ -30,7 +30,7 @@ import { ITEM_FILTER_META_KEY, leseItemFilter, ausgeschlosseneTags, normalisiere
 import { klemmeAnsehen, ansehenKey, istFeindlich } from '../shared/ansehen.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
-import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_CATEGORY, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
+import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_DISPOSITIONS, NPC_CATEGORY, NPC_CATEGORIES, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
 
 // Felder, die das LLM per update_npc ändern darf. Bewusst ohne id,
 // created_at, updated_at und location_id (letzteres gehört zu
@@ -39,6 +39,16 @@ const NPC_UPDATABLE_FIELDS = Object.freeze([
   'role', 'description', 'motivation', 'disposition', 'faction',
   'category', 'hp_current', 'hp_max', 'skills', 'attacks', 'specials', 'notes',
 ]);
+
+// Haltung, Kategorie und LP eines NSC auf gültige Werte bringen. Ein
+// erfundener Status fände kein Filter der Oberfläche wieder, und ein Text
+// in der LP-Spalte ("viel") bräche das Rechnen im Kampf.
+const npcHaltung = (wert, sonst) => (NPC_DISPOSITIONS.includes(wert) ? wert : sonst);
+const npcKategorie = (wert, sonst) => (NPC_CATEGORIES.includes(wert) ? wert : sonst);
+function npcLp(wert, sonst) {
+  const n = Math.round(Number(wert));
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 9999) : sonst;
+}
 
 // Datensatz nach Name suchen (case-insensitive). `tabelle` und `spalte`
 // stammen nur aus den Aufrufen unten, nie vom LLM.
@@ -479,13 +489,13 @@ export function executeTool(toolName, toolArgs = {}) {
       }
 
       case 'create_npc': {
-        const hp = toolArgs.hp || 10;
+        const hp = npcLp(toolArgs.hp, 10) || 10;
         const id = createNpc({
           name: toolArgs.name,
           role: toolArgs.role || '',
           description: toolArgs.description || '',
-          disposition: toolArgs.disposition || NPC_DISPOSITION.NEUTRAL,
-          category: toolArgs.category || NPC_CATEGORY.STORY,
+          disposition: npcHaltung(toolArgs.disposition, NPC_DISPOSITION.NEUTRAL),
+          category: npcKategorie(toolArgs.category, NPC_CATEGORY.STORY),
           hp_current: hp,
           hp_max: hp,
           skills: toolArgs.skills || {},
@@ -508,6 +518,10 @@ export function executeTool(toolName, toolArgs = {}) {
         for (const key of NPC_UPDATABLE_FIELDS) {
           if (key in fields) patch[key] = fields[key];
         }
+        if ('disposition' in patch) patch.disposition = npcHaltung(patch.disposition, npc.disposition);
+        if ('category' in patch) patch.category = npcKategorie(patch.category, npc.category);
+        if ('hp_max' in patch) patch.hp_max = npcLp(patch.hp_max, npc.hp_max);
+        if ('hp_current' in patch) patch.hp_current = Math.min(npcLp(patch.hp_current, npc.hp_current), patch.hp_max ?? npc.hp_max);
         if (Object.keys(patch).length === 0) {
           return toolError(toolName, 'INVALID_ARGS', `Keine änderbaren Felder angegeben. Erlaubt: ${NPC_UPDATABLE_FIELDS.join(', ')}`);
         }

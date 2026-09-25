@@ -66,3 +66,11 @@ describe('Rückblick', async () => {
     expect(md).not.toContain('****');
   });
 });
+
+describe('Kompendium nach dem Rückblick-Umbau', async () => {
+  const { kompendiumAlsMarkdown } = await import('./kompendium.js');
+  it('ein Eintrag ohne Namen behält seine Überschrift "—"', () => {
+    const md = kompendiumAlsMarkdown('K', 'S', [{ titel: 'NSCs', eintraege: [{ titel: '', untertitel: '', felder: [['Beschreibung', 'Namenlos']] }] }]);
+    expect(md).toContain('### —');
+  });
+});

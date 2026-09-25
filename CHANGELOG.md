@@ -4,6 +4,29 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+### Behoben (Fehlersuche)
+- Ein Auto-Save, der nach dem Löschen eines Eintrags noch nachzog, schrieb
+  eine Änderung an etwas Gelöschtes ins Protokoll; Strg+Z traf dann diese
+  statt des Löschens. `dbUpdate` protokolliert nur noch, was es trifft.
+- Ruhmeshalle: „Zurückholen“ und dann Strg+Z löschte den Charakter, dessen
+  Halleneintrag schon weg war — die Figur war verloren. Abschied und Rückkehr
+  laufen jetzt am Undo-Protokoll vorbei; zurückgeholt wird unter der alten
+  ID, sodass Beziehungen, Pinnwand und Verlauf wieder stimmen.
+- Werte in `campaign_meta` (Grenzen am Tisch, Kalender, Pinnwand, Spotlight,
+  Gegenstands-Filter): eine zweite Stelle konnte bis zum Ende des Speicherns
+  ihren alten Stand zurückschreiben — z.B. gingen frisch getippte Lines
+  verloren, wenn sofort danach Strg+X kam. Der neue Wert wird jetzt sofort
+  an alle Stellen verteilt.
+- Ein KI-Auftrag, der auf den Verlauf „Vorbereitung“ wartete, wurde später
+  unerwartet abgeschickt, wenn man vorher von Hand zurückschaltete.
+- `create_npc`/`update_npc` übernehmen nur gültige Haltung, Kategorie und LP
+  (vorher landete z.B. „viel“ in der LP-Spalte).
+- Kompendium: Einträge ohne Namen verloren seit dem Rückblick ihre
+  Überschrift „—“.
+- Geistesblitz-Neuwurf mit Schwarzzahl zeigt jetzt auch eine Patzerfolge.
+- Das Zurückspielen des Bestiariums sagt dazu, dass es die
+  Gegenstands-Bibliothek mit umfasst.
+
 ### Neu (neunte Runde)
 - **Moral der Gegner**: fällt die Hälfte der Gegner oder ihr Anführer
   (Rolle „Anführer“, „Hauptmann“ …), schlägt der Kampf-Tracker eine

@@ -3,9 +3,13 @@
 // samt Porträt hierher — mit letzten Worten und Taten. Aus der Halle lässt
 // sich eine Figur auch wieder zurückholen.
 
-import { getDb } from './_core.js';
-import { createCharacter, deleteCharacter } from './characters.js';
+import { getDb, dbInsert, dbDelete } from './_core.js';
 import { copyPortrait, deletePortrait } from './portraits.js';
+
+// Abschied und Rückkehr laufen bewusst am Änderungsprotokoll vorbei: die
+// Halle hat dafür eigene Knöpfe. Über Strg+Z hätte ein Rückgängig nach dem
+// Zurückholen den Charakter gelöscht, während sein Halleneintrag schon weg
+// war — die Figur wäre verloren gewesen.
 
 const ARTEN = new Set(['tot', 'ruhestand']);
 const TEXTFELDER = ['datum', 'letzte_worte', 'taten'];
@@ -39,7 +43,7 @@ export function verabschiede(charakterId, daten = {}) {
     ).run(figur.name, art, datum, letzte_worte, taten, JSON.stringify(figur)).lastInsertRowid);
     copyPortrait('character', figur.id, 'hall', id);
     deletePortrait('character', figur.id);
-    deleteCharacter(figur.id);
+    dbDelete('characters', figur.id);
     return id;
   })();
 }
@@ -58,15 +62,19 @@ export function deleteRuhmeshalle(id) {
   return getDb().prepare('DELETE FROM hall_of_fame WHERE id = ?').run(Number(id)).changes;
 }
 
-/** Holt eine Figur zurück ins Spiel. @returns {number} neue Charakter-ID */
+/** Holt eine Figur zurück ins Spiel. @returns {number} Charakter-ID (die alte, wenn frei) */
 export function holeZurueck(id) {
   const db = getDb();
   return db.transaction(() => {
     const row = db.prepare('SELECT * FROM hall_of_fame WHERE id = ?').get(Number(id));
     if (!row) throw new Error('Eintrag nicht gefunden.');
     const figur = { ...parse(row).charakter };
-    for (const weg of ['id', 'created_at', 'updated_at']) delete figur[weg];
-    const neu = Number(createCharacter({ ...figur, name: figur.name || row.name }));
+    for (const weg of ['created_at', 'updated_at']) delete figur[weg];
+    // Unter der alten ID, wenn frei (AUTOINCREMENT vergibt sie nie neu):
+    // Beziehungen, Pinnwand und Verlauf zeigen dann wieder auf die Figur.
+    const frei = Number.isInteger(figur.id) && !db.prepare('SELECT 1 FROM characters WHERE id = ?').get(figur.id);
+    if (!frei) delete figur.id;
+    const neu = Number(dbInsert('characters', { ...figur, name: figur.name || row.name }));
     copyPortrait('hall', row.id, 'character', neu);
     deleteRuhmeshalle(row.id);
     return neu;

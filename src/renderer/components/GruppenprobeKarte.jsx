@@ -53,7 +53,9 @@ export default function GruppenprobeKarte({ onRolled }) {
       return;
     }
     const wurf = rollDie(100);
-    const neu = { ...w, wurf, kind: evaluateW100Detailed(wurf, w.wert).kind, geistesblitz: true };
+    const kind = evaluateW100Detailed(wurf, w.wert).kind;
+    // Auch der Neuwurf kann eine Schwarzzahl sein — dann mit Folge.
+    const neu = { ...w, wurf, kind, geistesblitz: true, patzer: kind === 'criticalFailure' ? patzerFolge(gb.begabung, tabellen) : undefined };
     setErgebnis((e) => ({ ...e, wuerfe: e.wuerfe.map((x) => (x.id === w.id ? neu : x)) }));
     setCharaktere((l) => l.map((x) => (x.id === gb.c.id ? { ...x, geistesblitz_verbraucht: verbraucht } : x)));
     ipc.invoke('diceLog:append', {

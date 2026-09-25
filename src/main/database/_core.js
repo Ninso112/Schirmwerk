@@ -787,7 +787,10 @@ export function dbUpdate(table, id, data, jsonFields = [], entityType = null, wi
     const result = database
       .prepare(`UPDATE ${table} SET ${setClauses.join(', ')} WHERE id = ?`)
       .run(...values);
-    writeChangelog(entityType, id, 'update', oldValue, data);
+    // Nichts getroffen (Eintrag inzwischen gelöscht, etwa durch einen
+    // Auto-Save, der nach dem Löschen noch nachzieht): kein Protokoll —
+    // sonst stünde dort eine Änderung an etwas, das es nicht gibt.
+    if (result.changes > 0) writeChangelog(entityType, id, 'update', oldValue, data);
     return result.changes;
   })();
 }

@@ -468,3 +468,19 @@ describe('Gegenstands-Filter', () => {
     delete mocks.meta.itemFilter;
   });
 });
+
+describe('NSC-Werte der KI werden geprüft', () => {
+  it('create_npc: unbrauchbare LP, Haltung und Kategorie fallen auf Standardwerte', () => {
+    executeTool('create_npc', { name: 'Schurke', hp: 'viel', disposition: 'Böse', category: 'Endgegner' });
+    expect(mocks.angelegteNpcs.at(-1)).toMatchObject({ hp_current: 10, hp_max: 10, disposition: 'Neutral', category: 'Story-NPC' });
+    executeTool('create_npc', { name: 'Ork', hp: '25', disposition: 'Feindlich', category: 'Gegner' });
+    expect(mocks.angelegteNpcs.at(-1)).toMatchObject({ hp_current: 25, hp_max: 25, disposition: 'Feindlich', category: 'Gegner' });
+  });
+
+  it('update_npc: behält gültige alte Werte und deckelt LP am Maximum', () => {
+    mocks.npcs = [{ id: 9, name: 'Wirt', disposition: 'Freundlich', category: 'Statist', hp_current: 8, hp_max: 10 }];
+    mocks.npcUpdates = [];
+    executeTool('update_npc', { name: 'Wirt', fields: { disposition: 'wütend', hp_current: 50, category: 'Gegner' } });
+    expect(mocks.npcUpdates.at(-1)).toEqual({ id: 9, data: { disposition: 'Freundlich', category: 'Gegner', hp_current: 10 } });
+  });
+});

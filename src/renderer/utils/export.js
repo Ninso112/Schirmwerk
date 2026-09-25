@@ -120,7 +120,7 @@ export function exportKompendium(titel, stand, kapitel) {
   const teile = kapitel.map((k, i) => `
 <h2 id="k${i}">${escapeHtml(k.titel)}</h2>
 ${k.eintraege.map((e) => `<section class="eintrag">
-  ${e.titel === '' ? '' : `<h3>${escapeHtml(e.titel || '—')}</h3>`}
+  ${e.titel === null ? '' : `<h3>${escapeHtml(e.titel || '—')}</h3>`}
   ${e.untertitel ? `<p class="meta">${escapeHtml(e.untertitel)}</p>` : ''}
   ${e.felder.map(([label, wert]) => `<p>${label ? `<strong>${escapeHtml(label)}:</strong><br>` : ''}<span class="text">${escapeHtml(wert)}</span></p>`).join('')}
 </section>`).join('')}`).join('');
