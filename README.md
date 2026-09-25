@@ -247,7 +247,8 @@ im Regelwerk suchen: alles per Tastatur.
 **Kompendium** — unter *Kampagne* die ganze offene Kampagne als lesbares
 Dokument: zum Drucken beziehungsweise als PDF oder als Markdown-Datei. Die
 *Spielerfassung* lässt alles hinter dem Schirm weg (SL-Notizen, Geheimnisse,
-Motive, NSC-Werte, geplante Szenen, Plot-Hooks, Notizen, Zufallstabellen).
+Motive, NSC-Werte, geplante Szenen, Plot-Hooks, Notizen, Zufallstabellen) und
+nennt von den Gegenständen nur die, die die Gruppe trägt.
 
 Dazu Volltextsuche über alle Inhalte und das Regelwerk (`Strg+F`), Druckexport für Charakterbögen
 und eine deutsche sowie englische Oberfläche.

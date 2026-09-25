@@ -9,6 +9,7 @@
 import { SCENE_STATUS } from './constants.js';
 import { leseBeziehungen, beziehungsZielName } from './beziehungsnetz.js';
 import { zeitText } from './kalender.js';
+import { traegerNachGegenstand, vergleichsName } from './inventory.js';
 
 const text = (wert) => (wert == null ? '' : String(wert).trim());
 const liste = (wert) => (Array.isArray(wert) ? wert.map(text).filter(Boolean) : []);
@@ -138,7 +139,11 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
     ]),
   })));
 
-  kapitelMit(t('tabItems'), (d.items || []).map((i) => ({
+  // Der Katalog ist der Bestand des Abenteuers, auch noch Unentdecktes.
+  // Die Gruppe kennt nur, was sie trägt.
+  const getragen = traegerNachGegenstand(d.characters);
+  const gegenstaende = (d.items || []).filter((i) => !sp || getragen.has(vergleichsName(i.name)));
+  kapitelMit(t('tabItems'), gegenstaende.map((i) => ({
     titel: text(i.name) + (i.quantity > 1 ? ` (${i.quantity}×)` : ''),
     untertitel: [text(i.category), text(i.rarity), text(i.value)].filter(Boolean).join(' · '),
     felder: felder(sp, [

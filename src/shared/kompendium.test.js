@@ -59,3 +59,16 @@ describe('Kompendium – Hinweise', () => {
     expect(kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t }))).toContain('GEHEIM-HINWEIS');
   });
 });
+
+describe('Kompendium – Gegenstände', () => {
+  it('zeigt Spielern nur, was die Gruppe trägt — nicht die noch versteckte Beute', () => {
+    const daten = {
+      characters: [{ id: 1, name: 'Alrik', inventory: ['laterne'] }],
+      items: [{ id: 1, name: 'Laterne' }, { id: 2, name: 'GEHEIM-SCHATZ', location_id: 4 }],
+    };
+    const spieler = kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t, fuerSpieler: true }));
+    expect(spieler).toContain('### Laterne');
+    expect(spieler).not.toContain('GEHEIM-SCHATZ');
+    expect(kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t }))).toContain('GEHEIM-SCHATZ');
+  });
+});

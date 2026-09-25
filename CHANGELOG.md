@@ -40,6 +40,8 @@ Alle nennenswerten Änderungen an Schirmwerk.
   nur für den eigenen Nutzer lesbar angelegt. Ein Absturz beim Speichern
   liess vorher eine halbe Datei zurück — beim nächsten Start waren alle
   Einstellungen und API-Keys weg.
+- Die Spielerfassung des Kompendiums listete den ganzen Gegenstands-Katalog,
+  also auch noch versteckte Beute. Jetzt nur, was die Gruppe trägt.
 
 ### Neu (neunte Runde)
 - **Moral der Gegner**: fällt die Hälfte der Gegner oder ihr Anführer
