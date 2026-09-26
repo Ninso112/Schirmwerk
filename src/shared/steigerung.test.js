@@ -23,6 +23,13 @@ describe('Steigerung', () => {
     }]);
   });
 
+  it('zählt einen erfolgreichen Geistesblitz-Neuwurf als Erfolg', () => {
+    const [alrik] = steigerungsKandidaten([
+      { character_name: 'Alrik', skill_name: 'Recherche', outcome: 'Erfolg (Geistesblitz)', timestamp: '2026-09-24 20:00:00' },
+    ], charaktere);
+    expect(alrik.skills[0]).toMatchObject({ proben: 1, erfolge: 1 });
+  });
+
   it('zählt ohne Grenze alle Würfe', () => {
     const [alrik] = steigerungsKandidaten(wuerfe, charaktere);
     expect(alrik.skills.find((s) => s.skill === 'Klettern').proben).toBe(2);

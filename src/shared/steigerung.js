@@ -27,7 +27,9 @@ export function steigerungsKandidaten(wuerfe, charaktere, seit = null) {
       s.proben += 1;
       if (text.startsWith('Kritischer Erfolg')) { s.kritisch += 1; s.erfolge += 1; }
       else if (text.startsWith('Kritischer Misserfolg')) s.patzer += 1;
-      else if (text === 'Erfolg') s.erfolge += 1;
+      // startsWith: ein Geistesblitz-Neuwurf steht als "Erfolg (Geistesblitz)" im
+      // Protokoll und zählte sonst nicht als Erfolg.
+      else if (text.startsWith('Erfolg')) s.erfolge += 1;
       jeSkill.set(schluessel, s);
     }
     if (jeSkill.size === 0) continue;

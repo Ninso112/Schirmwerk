@@ -23,6 +23,7 @@ Alle nennenswerten Änderungen an Schirmwerk.
   lud die Liste neu (KI-Änderung, Undo), verwarf das alle ungespeicherten
   Eingaben — bei Orten, die keinen Auto-Save haben, alles seit dem letzten
   Speichern. Jetzt wird zusammengeführt, und gespeichert wird nur Geändertes.
+- Steigerung: ein erfolgreicher Geistesblitz-Neuwurf zählte nicht als Erfolg.
 - Encounter zweimal eingesetzt ergab doppelte Namen („Ork 1“ zweimal); die KI
   traf per Name dann womöglich den falschen. Die Nummerierung setzt jetzt
   an den vorhandenen NSCs fort.
