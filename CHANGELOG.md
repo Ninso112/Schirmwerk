@@ -23,6 +23,8 @@ Alle nennenswerten Änderungen an Schirmwerk.
   lud die Liste neu (KI-Änderung, Undo), verwarf das alle ungespeicherten
   Eingaben — bei Orten, die keinen Auto-Save haben, alles seit dem letzten
   Speichern. Jetzt wird zusammengeführt, und gespeichert wird nur Geändertes.
+- Eine Bestiarium-Sicherung wurde vor dem Zurückspielen nicht geprüft; eine
+  kaputte oder fremde Datei machte das Bestiarium unbrauchbar.
 - Die Zeiten in der Änderungsliste gingen 1–2 Stunden nach (UTC als Ortszeit gelesen).
 - **Undo setzte zu viel zurück**: „Rückgängig“ einer Änderung stellte die
   ganze Zeile von damals wieder her. „KI-Änderungen zurücknehmen“ warf so

@@ -121,13 +121,18 @@ async function kopiereDb(src, dest, offeneDb) {
  * geöffnet: an der Quelle wird nichts verändert.
  */
 function pruefeKampagnenDatei(pfad) {
+  pruefeDatei(pfad, ['characters', 'npcs'], 'Die Datei ist keine Schirmwerk-Kampagne.');
+}
+
+/** Wirft `meldung`, wenn `pfad` keine SQLite-Datei mit diesen Tabellen ist. */
+function pruefeDatei(pfad, pflichtTabellen, meldung) {
   let db = null;
   try {
     db = new Database(pfad, { readonly: true, fileMustExist: true });
     const tabellen = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => t.name));
-    if (!tabellen.has('characters') || !tabellen.has('npcs')) throw new Error('fremde Datenbank');
+    if (!pflichtTabellen.every((t) => tabellen.has(t))) throw new Error('fremde Datenbank');
   } catch {
-    throw new Error('Die Datei ist keine Schirmwerk-Kampagne.');
+    throw new Error(meldung);
   } finally {
     try { db?.close(); } catch { /* nie geöffnet */ }
   }
@@ -384,6 +389,9 @@ export async function restoreBestiaryBackup(zielPfad, backupPath) {
     throw new Error('Backup liegt ausserhalb des Backup-Ordners.');
   }
   await fs.access(quelle);
+  // Wie bei Kampagnen: eine kaputte oder fremde Datei (etwa eine
+  // Kampagnen-Sicherung) machte das Bestiarium sonst dauerhaft unbrauchbar.
+  pruefeDatei(quelle, ['enemy_templates'], 'Die Datei ist keine Bestiarium-Sicherung.');
 
   let safety = null;
   try {

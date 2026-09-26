@@ -19,7 +19,7 @@ vi.mock('electron', () => ({
 }));
 
 const { sanitizeName, ensureWithin, createCampaign,
-  createBackup, listBackups, pruneBackups, restoreBackup, importCampaign } = await import('./filemanager.js');
+  createBackup, listBackups, pruneBackups, restoreBackup, restoreBestiaryBackup, importCampaign } = await import('./filemanager.js');
 
 // TEST_ROOT traegt Date.now() im Namen, es entstand also bei JEDEM Lauf
 // ein neues Verzeichnis. Das afterAll weiter unten raeumte nur die eine
@@ -221,5 +221,18 @@ describe('Sicherungen je Kampagne', () => {
       .toEqual(['Hafen-2026-01-01T10-00-00.db', 'Hafen-vor-migration-2026-01-01T10-00-00-1.db']);
     await pruneBackups('Hafen', 0);
     await expect(fs.access(fremd)).resolves.toBeUndefined();
+  });
+});
+
+describe('Bestiarium zurückspielen', () => {
+  it('spielt keine Kampagnen-Sicherung oder kaputte Datei über das Bestiarium', async () => {
+    const ordner = path.join(TEST_ROOT, 'backups');
+    await fs.mkdir(ordner, { recursive: true });
+    const ziel = path.join(TEST_ROOT, 'bestiarium.db');
+    await fs.writeFile(ziel, 'BESTIARIUM');
+    const kampagne = path.join(ordner, 'bestiarium.global-2026-01-01T10-00-00.db');
+    kampagnenDatei(kampagne);
+    await expect(restoreBestiaryBackup(ziel, kampagne)).rejects.toThrow(/keine Bestiarium-Sicherung/);
+    expect(await fs.readFile(ziel, 'utf8')).toBe('BESTIARIUM');
   });
 });
