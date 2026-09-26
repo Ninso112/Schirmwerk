@@ -66,7 +66,10 @@ function formatNpcs(npcs) {
       const rolle = sanitizeUserContent(n.role || n.category || 'NPC');
       const haltung = sanitizeUserContent(n.disposition || 'Haltung unbekannt');
       const fraktion = n.faction ? `, Fraktion: ${sanitizeUserContent(n.faction)}` : '';
-      return `- ${sanitizeUserContent(n.name)} (${rolle}): ${haltung}, LP ${n.hp_current}/${n.hp_max}${fraktion}`;
+      // Wie read_npc: sonst wüsste die KI beim "Was bisher geschah" nicht,
+      // welche NSCs sie den Spielern verschweigen muss.
+      const unbekannt = n.bekannt === 0 ? ' [der Gruppe unbekannt]' : '';
+      return `- ${sanitizeUserContent(n.name)}${unbekannt} (${rolle}): ${haltung}, LP ${n.hp_current}/${n.hp_max}${fraktion}`;
     })
     .join('\n');
 }

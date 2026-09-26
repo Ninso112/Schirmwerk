@@ -44,6 +44,10 @@ const NPC_UPDATABLE_FIELDS = Object.freeze([
 // in Texten für die Spieler (z.B. "Was bisher geschah") weglässt.
 const unbekanntMarke = (n) => (n.bekannt === 0 ? ' [der Gruppe unbekannt]' : '');
 
+// Das LLM schickt Wahrheitswerte gern als Text: "false", "0" oder "nein"
+// sind aber truthy und hätten einen NSC so bekannt gemacht.
+const alsSchalter = (w) => (/^\s*(0|false|nein|no|falsch)?\s*$/i.test(String(w ?? '')) ? 0 : 1);
+
 // Haltung, Kategorie und LP eines NSC auf gültige Werte bringen. Ein
 // erfundener Status fände kein Filter der Oberfläche wieder, und ein Text
 // in der LP-Spalte ("viel") bräche das Rechnen im Kampf.
@@ -403,7 +407,7 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'create_character': {
         const skills = toolArgs.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
         // Regelwerk: jeder Charakter hat 100 Lebenspunkte.
-        const hp = toolArgs.hp || START_LP;
+        const hp = npcLp(toolArgs.hp, START_LP) || START_LP;
         const id = createCharacter({
           name: toolArgs.name,
           profession: toolArgs.profession || '',
@@ -524,7 +528,7 @@ export function executeTool(toolName, toolArgs = {}) {
         }
         if ('disposition' in patch) patch.disposition = npcHaltung(patch.disposition, npc.disposition);
         if ('category' in patch) patch.category = npcKategorie(patch.category, npc.category);
-        if ('bekannt' in patch) patch.bekannt = patch.bekannt ? 1 : 0;
+        if ('bekannt' in patch) patch.bekannt = alsSchalter(patch.bekannt);
         if ('hp_max' in patch) patch.hp_max = npcLp(patch.hp_max, npc.hp_max);
         if ('hp_current' in patch) patch.hp_current = Math.min(npcLp(patch.hp_current, npc.hp_current), patch.hp_max ?? npc.hp_max);
         if (Object.keys(patch).length === 0) {
@@ -598,8 +602,10 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'create_session_log': {
         const sessions = getAllSessions();
         let nextNumber;
-        if (toolArgs.session_number) {
-          nextNumber = toolArgs.session_number;
+        // Als Zahl: ein "3" vom LLM landete sonst als Text in der Spalte, und
+        // die nächste automatische Nummer übersah diese Sitzung.
+        if (Number(toolArgs.session_number) > 0) {
+          nextNumber = Math.round(Number(toolArgs.session_number));
         } else {
           // Sicher gegen leere Arrays und sehr große Listen (kein Math.max(...arr))
           let max = 0;

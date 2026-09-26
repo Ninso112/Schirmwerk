@@ -47,6 +47,16 @@ function toBindable(value) {
   return value;
 }
 
+/** Gespeicherter Zustand als Objekt, oder null wenn unlesbar. */
+function leseZustand(json) {
+  try {
+    const wert = JSON.parse(json);
+    return wert && typeof wert === 'object' && !Array.isArray(wert) ? wert : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Neueste Changelog-Eintraege. Sortiert nach id statt timestamp: der
  * Timestamp hat nur Sekundengenauigkeit, mehrere Änderungen in derselben
@@ -100,10 +110,13 @@ export function undoChangelogEntry(id) {
   }
 
   if (entry.action === 'update') {
-    const setCols = cols.filter((c) => c !== 'id');
-    if (setCols.length === 0) {
-      return { ok: false, message: 'Nichts wiederherzustellen.' };
-    }
+    // Nur zurücknehmen, was diese Änderung wirklich umgestellt hat. old_value
+    // ist die ganze Zeile: vorher setzte ein Undo auch alle Felder zurück,
+    // die erst danach geändert wurden — "KI-Änderungen zurücknehmen" warf so
+    // die spätere Handarbeit am selben Eintrag weg.
+    const neu = leseZustand(entry.new_value);
+    const setCols = cols.filter((c) => c !== 'id' && (!neu || (c in neu && toBindable(neu[c]) !== toBindable(oldVal[c]))));
+    if (setCols.length === 0) return { ok: true };
     database
       .prepare(`UPDATE ${table} SET ${setCols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
       .run(...setCols.map((c) => toBindable(oldVal[c])), entry.entity_id);
@@ -151,14 +164,20 @@ export function redoChangelogEntry(id) {
   const columns = getColumns(database, table);
   const cols = Object.keys(newVal).filter((c) => columns.has(c) && c !== 'id');
   if (cols.length === 0) return { ok: false, message: 'Nachher-Zustand enthält keine bekannten Spalten.' };
-  const werte = cols.map((c) => toBindable(newVal[c]));
 
   if (entry.action === 'update') {
+    // Wie beim Undo nur die tatsächlich geänderten Spalten: die Oberfläche
+    // speichert ganze Zeilen, und deren übrige Felder sind inzwischen
+    // womöglich neuer.
+    const alt = leseZustand(entry.old_value);
+    const geaendert = cols.filter((c) => !alt || toBindable(alt[c]) !== toBindable(newVal[c]));
+    if (geaendert.length === 0) return { ok: true };
     database
-      .prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
-      .run(...werte, entry.entity_id);
+      .prepare(`UPDATE ${table} SET ${geaendert.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+      .run(...geaendert.map((c) => toBindable(newVal[c])), entry.entity_id);
     return { ok: true };
   }
+  const werte = cols.map((c) => toBindable(newVal[c]));
   if (entry.action === 'create') {
     // Unter der alten ID wieder anlegen: spätere Einträge verweisen darauf.
     database

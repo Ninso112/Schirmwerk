@@ -13,6 +13,23 @@ Alle nennenswerten Änderungen an Schirmwerk.
   sie weg.
 
 ### Behoben (Fehlersuche)
+- **Undo setzte zu viel zurück**: „Rückgängig“ einer Änderung stellte die
+  ganze Zeile von damals wieder her. „KI-Änderungen zurücknehmen“ warf so
+  auch spätere Handarbeit am selben Eintrag weg. Undo und Redo fassen jetzt
+  nur die Spalten an, die die Änderung wirklich umgestellt hat.
+- **Sicherungen fremder Kampagnen**: die Backup-Liste von „Hafen“ enthielt
+  auch die Sicherungen von „Hafen-2“. Das Aufräumen auf zehn Sicherungen
+  löschte sie, und „Wiederherstellen“ konnte fremde Daten einspielen.
+- KI-Antworten, die lange nur Werkzeug-Argumente oder Denkschritte streamen,
+  liefen nach 90 Sekunden in die Zeitüberschreitung, obwohl Daten flossen.
+- „An Spieler zeigen“ an einem Ort: die Ortsliste blieb auf „unbekannt“, und
+  ein späteres Speichern schrieb das zurück.
+- `update_npc` machte NSCs auch mit `"false"`, `"0"` oder `"nein"` bekannt; der
+  Systemprompt markiert der Gruppe unbekannte NSCs jetzt ebenfalls, sonst
+  konnte „Was bisher geschah“ sie nicht weglassen. Aus einer anderen Kampagne
+  übernommene NSCs starten unbekannt.
+- `create_session_log` und `create_character` speicherten Nummer bzw. LP der KI
+  als Text, wenn sie so ankamen.
 - **„Abend abschließen“ konnte die Sitzung nie speichern**: der Entwurf trug
   ein Hilfsfeld (`ausProtokoll`) mit, und das Anlegen scheiterte an „no column
   named ausProtokoll“. Sitzungen nehmen jetzt nur noch ihre eigenen Spalten an.

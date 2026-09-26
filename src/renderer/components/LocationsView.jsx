@@ -16,7 +16,7 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
   const t = useT();
   const {
     edit: local, aendern: update, auswahlId: selectedLocationId, waehle: setSelectedLocationId,
-    saving, speichern: handleSave, loeschen: onDeleteLocation,
+    saving, speichern: handleSave, loeschen: onDeleteLocation, speichereFelder,
   } = bearbeitung;
 
   return (
@@ -57,8 +57,7 @@ export default function LocationsView({ locations, npcs, bearbeitung, onNewLocat
                       // Hergezeigt heisst: die Gruppe kennt den Ort jetzt. Direkt
                       // speichern — dieser Editor hat keinen Auto-Save.
                       if (!local.bekannt) {
-                        update({ bekannt: 1 });
-                        window?.electron?.ipc?.invoke('locations:update', { id: local.id, data: { bekannt: 1 } }).catch(() => {});
+                        if (local.id) speichereFelder({ bekannt: 1 }); else update({ bekannt: 1 });
                       }
                       zeigeSpielern({
                         title: local.name,

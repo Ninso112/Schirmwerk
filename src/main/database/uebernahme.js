@@ -41,7 +41,9 @@ export const UEBERNAHME_TYPEN = Object.freeze({
       const felder = { ...z };
       // Beziehungen zeigen auf IDs der Quelle — hier wären es fremde Einträge.
       for (const weg of ['id', 'location_id', 'created_at', 'updated_at', 'relationships']) delete felder[weg];
-      const neu = Number(createNpc({ ...felder, skills: json(z.skills, {}), attacks: json(z.attacks, []) }));
+      // Neue Kampagne, neue Gruppe: wer ihr "bekannt" ist, entscheidet die
+      // Spielleitung hier neu — sonst stünde der Schurke in der Spielerfassung.
+      const neu = Number(createNpc({ ...felder, bekannt: 0, skills: json(z.skills, {}), attacks: json(z.attacks, []) }));
       const portrait = quelle.prepare("SELECT data_url FROM portraits WHERE entity_type = 'npc' AND entity_id = ?").pluck().get(z.id);
       if (istBildDataUrl(portrait)) setPortrait('npc', neu, portrait);
       return neu;

@@ -206,3 +206,11 @@ describe('buildSystemPrompt – benutzerdefinierter Prompt', () => {
     expect(prompt).toContain('Du bist der KI-Assistent von **Schirmwerk**');
   });
 });
+
+describe('NSCs, die die Gruppe nicht kennt', () => {
+  it('sind im Kontext markiert, bekannte nicht', () => {
+    const prompt = buildSystemPrompt({ ...CONTEXT, npcs: [{ ...CONTEXT.npcs[0], bekannt: 1 }, { name: 'Kultführer', disposition: 'Feindlich', hp_current: 9, hp_max: 9, bekannt: 0 }] });
+    expect(prompt).toContain('Kultführer [der Gruppe unbekannt]');
+    expect(prompt).not.toContain('Bela [der Gruppe unbekannt]');
+  });
+});

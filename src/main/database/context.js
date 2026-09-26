@@ -14,7 +14,7 @@ export function buildContext() {
     .map((row) => parseJsonFields(row, ['skills']));
 
   const npcs = database
-    .prepare(`SELECT id, name, role, category, disposition, faction, hp_current, hp_max FROM npcs`)
+    .prepare(`SELECT id, name, role, category, disposition, faction, hp_current, hp_max, bekannt FROM npcs`)
     .all();
 
   const currentScene = database

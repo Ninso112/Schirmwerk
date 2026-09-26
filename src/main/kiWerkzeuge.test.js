@@ -494,3 +494,16 @@ describe('Den Spielern bekannt', () => {
     expect(mocks.npcUpdates.at(-1)).toEqual({ id: 11, data: { bekannt: 1 } });
   });
 });
+
+describe('update_npc: "bekannt" als Text', () => {
+  it('"false", "0" und "nein" machen einen NSC nicht bekannt', () => {
+    mocks.npcs = [{ id: 12, name: 'Spitzel', role: '', disposition: 'Neutral', category: 'Story', hp_current: 5, hp_max: 5, bekannt: 1 }];
+    for (const wert of ['false', '0', 'nein', false, 0]) {
+      mocks.npcUpdates = [];
+      executeTool('update_npc', { name: 'Spitzel', fields: { bekannt: wert } });
+      expect(mocks.npcUpdates.at(-1)).toEqual({ id: 12, data: { bekannt: 0 } });
+    }
+    executeTool('update_npc', { name: 'Spitzel', fields: { bekannt: 'true' } });
+    expect(mocks.npcUpdates.at(-1)).toEqual({ id: 12, data: { bekannt: 1 } });
+  });
+});

@@ -87,6 +87,29 @@ describe('Zeitlimit', () => {
     expect(res.content).toContain('6');
   });
 
+  it('lässt fliessende Werkzeug-Argumente ohne Text durch', async () => {
+    // Nur tool_calls, kein content: vorher setzte das die Uhr nie zurück.
+    const teile = ['{"na', 'me":', '"Wi', 'rt"', '}'];
+    await starteServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      let n = 0;
+      const timer = setInterval(() => {
+        const tc = { index: 0, ...(n === 0 ? { id: 'c1', function: { name: 'read_npc', arguments: teile[n] } } : { function: { arguments: teile[n] } }) };
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [tc] } }] })}\n\n`);
+        n += 1;
+        if (n === teile.length) {
+          clearInterval(timer);
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      }, 60);
+    });
+
+    const res = await sendChatMessage([{ role: 'user', content: 'x' }], undefined, 'm', 0.7, 100,
+      optionen({ timeoutMs: 200, stream: true, onDelta: () => {} }));
+    expect(res.tool_calls[0].function.arguments).toBe('{"name":"Wirt"}');
+  });
+
   it('hat ein brauchbares Standard-Limit', () => {
     expect(CHAT_TIMEOUT_MS).toBeGreaterThanOrEqual(30_000);
     expect(CHAT_TIMEOUT_MS).toBeLessThanOrEqual(300_000);

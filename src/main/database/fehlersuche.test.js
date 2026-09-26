@@ -64,3 +64,23 @@ describe('Nachrüstung "bekannt"', () => {
     db.initDatabase('fehlersuche');
   });
 });
+
+describe('Undo einer älteren Änderung', () => {
+  it('setzt nur die Felder dieser Änderung zurück, nicht spätere', () => {
+    const id = Number(db.createNpc({ name: 'Wirt', description: 'alt', hp_current: 10, hp_max: 10 }));
+    db.mitQuelle('ki:undo-test', () => db.updateNpc(id, { hp_current: 3 }));
+    // Danach von Hand, als ganze Zeile wie aus der Oberfläche:
+    const zeile = db.getAllNpcs().find((n) => n.id === id);
+    db.updateNpc(id, { ...zeile, description: 'neu' });
+
+    db.undoQuelle('ki:undo-test');
+    expect(db.getAllNpcs().find((n) => n.id === id)).toMatchObject({ hp_current: 10, description: 'neu' });
+
+    // Redo der Handänderung fasst die LP nicht wieder an.
+    const hand = db.listChangelog(5).find((e) => e.entity_id === id && e.source === 'manual' && e.action === 'update');
+    db.undoChangelogEntry(hand.id);
+    expect(db.getAllNpcs().find((n) => n.id === id)).toMatchObject({ hp_current: 10, description: 'alt' });
+    db.redoChangelogEntry(hand.id);
+    expect(db.getAllNpcs().find((n) => n.id === id)).toMatchObject({ hp_current: 10, description: 'neu' });
+  });
+});

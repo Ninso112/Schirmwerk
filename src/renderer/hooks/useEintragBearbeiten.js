@@ -99,6 +99,25 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
     }
   }, [edit, domaene, schreibe, setListe, nachSpeichern]);
 
+  /**
+   * Einzelne Felder des ausgewählten Eintrags sofort speichern, ohne die
+   * übrigen Änderungen im Editor mitzunehmen. Liste und Vergleichsstand
+   * ziehen mit — sonst zeigte die Liste den alten Wert, und das nächste
+   * Speichern aus ihr schriebe ihn zurück.
+   */
+  const speichereFelder = useCallback(async (patch) => {
+    if (auswahlId == null || !ipc()?.invoke) return;
+    setEdit((d) => (d ? { ...d, ...patch } : d));
+    try {
+      await ipc().invoke(`${domaene}:update`, { id: auswahlId, data: patch });
+    } catch (err) {
+      zeigeFehler(err);
+      return;
+    }
+    if (gespeichert.current) gespeichert.current = JSON.stringify({ ...JSON.parse(gespeichert.current), ...patch });
+    setListe((prev) => prev.map((e) => (e.id === auswahlId ? { ...e, ...patch } : e)));
+  }, [auswahlId, domaene, setListe]);
+
   const loeschen = useCallback(async () => {
     if (auswahlId == null || !ipc()?.invoke) return;
     if (!(await confirmDialog({ ...loeschDialog, danger: true }))) return;
@@ -112,5 +131,5 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
     waehle(null);
   }, [auswahlId, domaene, loeschDialog, setListe, waehle]);
 
-  return { auswahlId, waehle, edit, setEdit, aendern, saving, neu, speichern, loeschen };
+  return { auswahlId, waehle, edit, setEdit, aendern, saving, neu, speichern, speichereFelder, loeschen };
 }

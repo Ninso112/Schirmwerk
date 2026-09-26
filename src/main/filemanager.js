@@ -280,8 +280,12 @@ export async function listBackups(campaignName) {
   const backupDir = getBackupDir();
   try {
     const entries = await fs.readdir(backupDir, { withFileTypes: true });
+    // Name, dann genau der Zeitstempel (siehe timestamp() und die Migrations-
+    // Sicherung in _core.js). Vorher reichte der Präfix "Name-": die Liste
+    // von "Hafen" enthielt auch die Sicherungen von "Hafen-2" — pruneBackups
+    // löschte sie, und "Wiederherstellen" spielte fremde Daten ein.
     const pattern = campaignName
-      ? new RegExp(`^${campaignName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-`)
+      ? new RegExp(`^${campaignName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(?:${MIGRATIONS_KENNUNG}-)?\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}(?:-\\d+)?\\.db$`)
       : null;
     const files = [];
     for (const entry of entries) {

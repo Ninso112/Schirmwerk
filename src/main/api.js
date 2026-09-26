@@ -266,7 +266,7 @@ async function sendNonStreaming({ apiKey, body, signal, apiBackend, ollamaEndpoi
   return { content: message?.content ?? '', tool_calls: null };
 }
 
-async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollamaEndpoint }) {
+async function sendStreaming({ apiKey, body, onDelta, lebenszeichen, signal, apiBackend, ollamaEndpoint }) {
   const response = await postChatJson({ apiKey, body: { ...body, stream: true }, signal, apiBackend, ollamaEndpoint });
 
   if (!response.ok) throw await antwortFehler(response, 'API-Stream');
@@ -287,6 +287,10 @@ async function sendStreaming({ apiKey, body, onDelta, signal, apiBackend, ollama
   while (!done) {
     const { value, done: streamDone } = await reader.read();
     if (streamDone) break;
+    // Jedes Stück zählt als Lebenszeichen, nicht nur sichtbarer Text: ein
+    // Modell, das lange nur Werkzeug-Argumente oder Denkschritte streamt,
+    // lief sonst nach CHAT_TIMEOUT_MS in den Wachhund.
+    lebenszeichen?.();
 
     buffer += decoder.decode(value, { stream: true });
 
@@ -465,7 +469,7 @@ export async function sendChatMessage(
     if (!tryStreaming || !trackedOnDelta) return ohneStream();
     try {
       return await mitWachhund((signal) => sendStreaming({
-        apiKey, body, onDelta: trackedOnDelta, signal, apiBackend, ollamaEndpoint,
+        apiKey, body, onDelta: trackedOnDelta, lebenszeichen: () => wachhund?.neuStarten(), signal, apiBackend, ollamaEndpoint,
       }));
     } catch (err) {
       if (deltaDelivered && err && typeof err === 'object') err.noRetry = true;
