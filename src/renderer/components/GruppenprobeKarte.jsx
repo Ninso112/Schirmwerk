@@ -44,7 +44,12 @@ export default function GruppenprobeKarte({ onRolled }) {
   const neuWuerfeln = async (w) => {
     const gb = geistesblitz(w);
     if (!gb || gb.rest <= 0 || w.kind !== 'failure') return;
-    const verbraucht = { ...(gb.c.geistesblitz_verbraucht || {}) };
+    // Vom frischen Stand hochzählen: im Bogen kann seit dem Laden der Karte
+    // ein Punkt verbraucht oder zurückgesetzt worden sein.
+    const frisch = await ipc.invoke('characters:getAll').then((l) => l?.find?.((c) => c.id === gb.c.id)).catch(() => null);
+    const stand = frisch ?? gb.c;
+    if (geistesblitzRest(stand.begabungen, stand.geistesblitz_verbraucht)[gb.begabung] <= 0) return;
+    const verbraucht = { ...(stand.geistesblitz_verbraucht || {}) };
     verbraucht[gb.begabung] = (Number(verbraucht[gb.begabung]) || 0) + 1;
     try {
       await ipc.invoke('characters:update', { id: gb.c.id, data: { geistesblitz_verbraucht: verbraucht } });

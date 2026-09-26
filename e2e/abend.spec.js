@@ -77,6 +77,25 @@ test('verteilt Beute nach dem Kampf und ergänzt den Katalog', async ({ page }) 
   expect((await aufrufe(page, 'items:create')).map((i) => i.name)).toEqual(['Goldring']);
 });
 
+test('Beute überschreibt nichts, was während des Kampfes ins Inventar kam', async ({ page }) => {
+  await starte(page);
+  await page.locator('.app-header-button--combat').click();
+  await page.locator('.combat-btn--danger').click();
+  await expect(page.locator('.combat-beute')).toBeVisible();
+  // Inzwischen hat die KI Alrik einen Schlüssel gegeben.
+  await page.evaluate(() => {
+    const [alrik, ...rest] = window.__schirmwerkDaten['characters:getAll'];
+    window.__schirmwerkDaten['characters:getAll'] = [{ ...alrik, inventory: [...alrik.inventory, 'Rostiger Schlüssel'] }, ...rest];
+  });
+  await page.getByLabel('Beutestück').fill('Goldring');
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Wer bekommt Goldring?').selectOption({ label: 'Alrik Sonnenschild' });
+  await page.locator('.combat-btn--primary', { hasText: 'Verteilen' }).click();
+  await expect(page.locator('.combat-beute')).toHaveCount(0);
+  const updates = await page.evaluate(() => window.__schirmwerkCharUpdates);
+  expect(updates.at(-1).data.inventory).toEqual(['Laterne des Hafenmeisters', 'Zwei Kupfermünzen', 'Rostiger Schlüssel', 'Goldring']);
+});
+
 test('meldet eine verstrichene Frist und hält sie in der Chronik fest', async ({ page }) => {
   await starte(page, {
     'quests:getAll': [{ id: 7, title: 'Das Ritual verhindern', status: 'Aktiv', priority: 'Kritisch', deadline_minutes: 600 }],

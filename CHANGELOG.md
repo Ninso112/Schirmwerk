@@ -57,6 +57,10 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Spielerfenster Bilder der vorigen Kampagne. Ebenso die Porträts im
   Spielerfenster — dort kam auch ein neu gewähltes Porträt erst nach dem
   Neuöffnen an. Das Spielerfenster erfährt jetzt vom Kampagnenwechsel.
+- **Beute überschrieb Inventare**: die Verteilung nach dem Kampf rechnete mit
+  den Inventaren vom Öffnen des Kampf-Trackers. Was die KI oder die
+  Spielleitung während des Kampfes hineinlegte, war danach weg. Ebenso zählte
+  der Geistesblitz der Gruppenprobe vom Stand beim Öffnen der Karte hoch.
 - **Schneller**: Indizes auf dem Änderungsprotokoll und dem Chat-Verlauf.
   Den Verlauf zu laden zählte je KI-Antwort das ganze Protokoll durch — bei
   einer grossen Kampagne (~24 000 Änderungen) 220 ms bei jedem Start und

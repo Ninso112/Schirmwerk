@@ -40,9 +40,14 @@ export default function BeuteSchritt({ charaktere, onFertig }) {
   };
 
   const verteilen = async () => {
-    const { inventare, neueImKatalog } = verteileBeute(beute, gruppe, katalog);
     setSpeichert(true);
     try {
+      // Frische Inventare: die Liste stammt vom Öffnen des Kampf-Trackers.
+      // Was seitdem dazukam (KI im Chat, Charakterbogen), überschrieb die
+      // Verteilung sonst.
+      const frisch = await ipc.invoke('characters:getAll').catch(() => null);
+      const aktuell = Array.isArray(frisch) ? gruppe.map((c) => frisch.find((f) => f.id === c.id) ?? c) : gruppe;
+      const { inventare, neueImKatalog } = verteileBeute(beute, aktuell, katalog);
       for (const { id, inventory } of inventare) await ipc.invoke('characters:update', { id, data: { inventory } });
       for (const name of neueImKatalog) {
         await ipc.invoke('items:create', { name, category: 'Ausrüstung', rarity: 'Gewöhnlich', quantity: 1, description: '', effect: '', value: '', notes: '' });
