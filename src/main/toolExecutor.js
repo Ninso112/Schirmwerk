@@ -23,7 +23,7 @@ import { buildEncounter } from '../shared/bestiary.js';
 import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js';
 import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
-import { START_LP, begabungDerProbe } from '../shared/regelwerk.js';
+import { START_LP, MAX_FAEHIGKEIT, begabungDerProbe, bewusstlosDurch } from '../shared/regelwerk.js';
 import { leseZiele } from '../shared/ziele.js';
 import { patzerFolge } from '../shared/patzer.js';
 import { ITEM_FILTER_META_KEY, leseItemFilter, ausgeschlosseneTags, normalisiereTags, tagsAlsListe } from '../shared/tags.js';
@@ -407,7 +407,12 @@ export function executeTool(toolName, toolArgs = {}) {
         return `In der Chronik festgehalten${minuten != null ? ` (${chronikZeit(minuten)})` : ''}: ${text}`;
       }
       case 'create_character': {
-        const skills = toolArgs.skills || { [SKILL_CATEGORIES[0]]: {}, [SKILL_CATEGORIES[1]]: {}, [SKILL_CATEGORIES[2]]: {} };
+        // Regelwerk: keine Fähigkeit über 100 — wie bei update_character_skill.
+        const skills = Object.fromEntries(SKILL_CATEGORIES.map((kat) => [kat, Object.fromEntries(
+          Object.entries(toolArgs.skills?.[kat] && typeof toolArgs.skills[kat] === 'object' ? toolArgs.skills[kat] : {})
+            .map(([name, wert]) => [String(name).trim(), Math.max(0, Math.min(MAX_FAEHIGKEIT, Math.round(Number(wert) || 0)))])
+            .filter(([name]) => name),
+        )]));
         // Regelwerk: jeder Charakter hat 100 Lebenspunkte.
         const hp = npcLp(toolArgs.hp, START_LP) || START_LP;
         const id = createCharacter({
@@ -436,7 +441,12 @@ export function executeTool(toolName, toolArgs = {}) {
         }
         const newHp = Math.max(0, Math.min(char.hp_max, char.hp_current + change));
         updateCharacter(char.id, { hp_current: newHp });
-        return `${char.name}: LP ${char.hp_current} → ${newHp} (von max. ${char.hp_max}).`;
+        // Folgen nach Regelwerk (3.2) gleich mitnennen, wie der Kampf-Tracker.
+        const grund = bewusstlosDurch(char.hp_current, newHp);
+        const folge = newHp <= 0 && char.hp_current > 0 ? ' Regelwerk: bei 0 LP stirbt der Charakter.'
+          : grund === 'schwer' ? ' Regelwerk: mehr als 60 LP auf einen Schlag verloren — bewusstlos, braucht medizinische Hilfe.'
+            : grund === 'unter10' ? ' Regelwerk: unter 10 LP — bewusstlos, braucht medizinische Hilfe.' : '';
+        return `${char.name}: LP ${char.hp_current} → ${newHp} (von max. ${char.hp_max}).${folge}`;
       }
 
       case 'update_character_skill': {

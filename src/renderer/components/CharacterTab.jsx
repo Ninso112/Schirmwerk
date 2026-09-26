@@ -578,7 +578,8 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete, onFar
   const verabschieden = useCallback(async (daten) => {
     try {
       // Erst speichern: in die Halle soll der Bogen, wie er gerade ist.
-      await onUpdate(form.id, alsDaten(form));
+      const patch = nurGeaendert(alsDaten(form), alsDaten(gespeichert.current));
+      if (Object.keys(patch).length > 0) await onUpdate(form.id, patch);
       await onFarewell(form.id, daten);
       setAbschiedOffen(false);
       showToast(t('hallFarewellDone', { name: form.name }), 'success');

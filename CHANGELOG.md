@@ -31,6 +31,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
   zeigen“ am Ort macht ihn bekannt.
 
 ### Geändert: alles nach dem Grundregelwerk (Regelwerk.pdf)
+- `update_character_hp` nennt die Folgen nach Regelwerk (bewusstlos unter
+  10 LP oder bei mehr als 60 LP Verlust auf einmal, tot bei 0), wie der
+  Kampf-Tracker. `create_character` deckelt Fähigkeiten bei 100.
 - **Kritische Würfe** wie auf Seite 20: kritischer Erfolg bis 10 % des Werts,
   kritischer Misserfolg ab 90 + 10 % bis 100 (kaufmännisch gerundet). Ein
   Pasch ist nichts Besonderes mehr; „Gold-/Schwarzzahl“ heissen jetzt

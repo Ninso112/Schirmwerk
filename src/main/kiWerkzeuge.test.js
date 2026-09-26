@@ -50,7 +50,7 @@ vi.mock('./database/index.js', () => ({
   resolvePlotHook: () => {},
   createLocation: () => 1,
   getAllCharacters: () => mocks.figuren,
-  createCharacter: () => 1,
+  createCharacter: (daten) => { (mocks.angelegteCharaktere ??= []).push(daten); return mocks.angelegteCharaktere.length; },
   updateCharacter: (id, data) => { mocks.charUpdates.push({ id, data }); },
   getAllNpcs: () => [],
   createNpc: (daten) => { mocks.angelegteNpcs.push(daten); return mocks.angelegteNpcs.length; },
@@ -505,5 +505,26 @@ describe('update_npc: "bekannt" als Text', () => {
     }
     executeTool('update_npc', { name: 'Spitzel', fields: { bekannt: 'true' } });
     expect(mocks.npcUpdates.at(-1)).toEqual({ id: 12, data: { bekannt: 1 } });
+  });
+});
+
+describe('update_character_hp nennt die Folgen nach Regelwerk', () => {
+  it('bewusstlos unter 10, bei mehr als 60 auf einmal, tot bei 0', () => {
+    mocks.figuren = [{ id: 1, name: 'Alrik', hp_current: 100, hp_max: 100, skills: {} }];
+    expect(executeTool('update_character_hp', { name: 'Alrik', change: -61 })).toContain('mehr als 60 LP');
+    mocks.figuren = [{ id: 1, name: 'Alrik', hp_current: 15, hp_max: 100, skills: {} }];
+    expect(executeTool('update_character_hp', { name: 'Alrik', change: -6 })).toContain('unter 10 LP');
+    expect(executeTool('update_character_hp', { name: 'Alrik', change: -15 })).toContain('stirbt');
+    expect(executeTool('update_character_hp', { name: 'Alrik', change: -2 })).not.toContain('Regelwerk');
+  });
+});
+
+describe('create_character hält Fähigkeiten bei 100', () => {
+  it('deckelt Werte und verwirft Unsinn', () => {
+    mocks.charUpdates = [];
+    const vorher = mocks.angelegteCharaktere?.length ?? 0;
+    executeTool('create_character', { name: 'Neu', skills: { Handeln: { Klettern: 150, Rennen: 'viel' }, Wissen: { Latein: 40 } } });
+    expect(mocks.angelegteCharaktere.at(-1).skills).toEqual({ Handeln: { Klettern: 100, Rennen: 0 }, Wissen: { Latein: 40 }, Soziales: {} });
+    expect(mocks.angelegteCharaktere.length).toBe(vorher + 1);
   });
 });
