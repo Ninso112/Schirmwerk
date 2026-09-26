@@ -42,8 +42,11 @@ export default function SteigerungDialog({ charaktere, onUpdate, onClose }) {
     setSpeichert(true);
     let anzahl = 0;
     try {
+      // Frische Skills: seit dem Öffnen kann die KI oder ein Bogen etwas
+      // geändert haben, das sonst überschrieben würde.
+      const frisch = await window?.electron?.ipc?.invoke('characters:getAll').catch(() => null);
       for (const k of kandidaten) {
-        const charakter = charaktere.find((c) => c.id === k.id);
+        const charakter = (Array.isArray(frisch) && frisch.find((c) => c.id === k.id)) || charaktere.find((c) => c.id === k.id);
         let skills = charakter.skills;
         for (const s of k.skills) {
           const p = Number(punkte[`${k.id}|${s.skill}`]) || 0;

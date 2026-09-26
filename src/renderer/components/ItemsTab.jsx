@@ -130,9 +130,12 @@ export default function ItemsTab({ sprungziel = null, onSprungzielErledigt } = {
    * was es im Abenteuer gibt, nicht wer es gerade in der Tasche hat.
    */
   const handleGeben = useCallback(async (figurId) => {
-    const figur = characters.find((c) => String(c.id) === String(figurId));
-    if (!figur || !draft?.name || !ipc?.invoke) return;
+    if (!draft?.name || !ipc?.invoke) return;
     try {
+      // Frisches Inventar, sonst ginge verloren, was seit dem Laden dazukam.
+      const frisch = await ipc.invoke('characters:getAll').catch(() => null);
+      const figur = (Array.isArray(frisch) ? frisch : characters).find((c) => String(c.id) === String(figurId));
+      if (!figur) return;
       await ipc.invoke('characters:update', {
         id: figur.id,
         data: { inventory: inventarErgaenzen(figur.inventory, draft.name) },
