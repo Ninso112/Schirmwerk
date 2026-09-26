@@ -2,59 +2,34 @@
 import { describe, it, expect } from 'vitest';
 import { computeInitiativeBonus, rollInitiative, laufeEffekteAb, ohneEffekt, gruppenName, verschiebeTeilnehmer, schiebeZugAuf, aendereLp } from './combat.js';
 
-describe('computeInitiativeBonus', () => {
+describe('computeInitiativeBonus (Regelwerk 4.1: W10 + Begabungswert Handeln)', () => {
   it('liefert 0 fuer unbekannten Teilnehmer', () => {
     expect(computeInitiativeBonus({ id: 99, isPlayer: true }, [], [])).toBe(0);
   });
 
-  it('liefert 0 wenn der Charakter keine Skills hat', () => {
-    const chars = [{ id: 1, skills: null }];
-    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(0);
+  it('nimmt beim Charakter den Begabungswert Handeln', () => {
+    // Beispiel aus dem Regelwerk: Howky hat Handeln 11.
+    const chars = [{ id: 1, begabungen: { Handeln: 11, Wissen: 17 }, skills: { Handeln: { Schwerter: 80 } } }];
+    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(11);
+    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, [{ ...chars[0], begabungen: '{"Handeln":16}' }], [])).toBe(16);
   });
 
-  it('nutzt expliziten Initiative-Skill (Wert / 10, gerundet)', () => {
-    const chars = [{
-      id: 1,
-      skills: { Wissen: {}, Handeln: { Initiative: 70 } },
-    }];
+  it('rechnet bei älteren Charakteren den Begabungswert aus den Handeln-Fähigkeiten zurück', () => {
+    // Howky: Fußball 40 + 7 = 47, Beweglichkeit 30 + 7 = 37 → Handeln 7.
+    const chars = [{ id: 1, skills: { Handeln: { 'Fußball spielen': 47, Beweglichkeit: 37 }, Wissen: { Latein: 90 } } }];
     expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(7);
   });
 
-  it('rundet Initiative-Skill korrekt (55 / 10 = 6)', () => {
-    const chars = [{
-      id: 1,
-      skills: { Handeln: { Initiative: 55 } },
-    }];
-    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(6);
+  it('liefert 0 ohne Begabung und ohne Handeln-Fähigkeiten', () => {
+    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, [{ id: 1, skills: { Wissen: { Lesen: 50 } } }], [])).toBe(0);
+    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, [{ id: 1, skills: null }], [])).toBe(0);
   });
 
-  it('faellt auf hoechsten Handeln-Skill zurueck wenn kein Initiative-Skill', () => {
-    const chars = [{
-      id: 1,
-      skills: { Handeln: { Schwerter: 80, Ausweichen: 60 } },
-    }];
-    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(8);
-  });
-
-  it('sucht Initiative in allen Kategorien', () => {
-    const chars = [{
-      id: 1,
-      skills: { Wissen: { Initiative: 30 }, Handeln: { Schwerter: 99 } },
-    }];
-    // Initiative: 30 -> 3, nicht 99 -> 10
-    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(3);
-  });
-
-  it('sucht NPC (nicht Charakter) bei isPlayer=false', () => {
-    const chars = [{ id: 1, skills: { Handeln: { Schwerter: 99 } } }];
-    const npcs = [{ id: 2, skills: { Handeln: { List: 50 } } }];
-    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, npcs)).toBe(10);
-    expect(computeInitiativeBonus({ id: 2, isPlayer: false }, chars, npcs)).toBe(5);
-  });
-
-  it('liefert 0 wenn keine Handeln-Skills vorhanden', () => {
-    const chars = [{ id: 1, skills: { Wissen: { Lesen: 50 } } }];
-    expect(computeInitiativeBonus({ id: 1, isPlayer: true }, chars, [])).toBe(0);
+  it('nimmt beim NSC einen Handeln-Wert, sonst den besten Skill / 10', () => {
+    // Goblins mit Handeln 9 (Beispiel im Regelwerk).
+    const npcs = [{ id: 2, skills: { Handeln: 9, Beissen: 60 } }, { id: 3, skills: { Schleichen: 55, List: '30' } }];
+    expect(computeInitiativeBonus({ id: 2, isPlayer: false }, [], npcs)).toBe(9);
+    expect(computeInitiativeBonus({ id: 3, isPlayer: false }, [], npcs)).toBe(6);
   });
 });
 
@@ -67,7 +42,7 @@ describe('rollInitiative', () => {
   });
 
   it('addiert Charakter-Bonus', () => {
-    const chars = [{ id: 1, skills: { Handeln: { Initiative: 30 } } }];
+    const chars = [{ id: 1, begabungen: { Handeln: 3 }, skills: {} }];
     const result = rollInitiative({ id: 1, isPlayer: true }, chars, [], () => 4);
     expect(result.base).toBe(4);
     expect(result.bonus).toBe(3);
@@ -78,20 +53,6 @@ describe('rollInitiative', () => {
     const result = rollInitiative({ id: 1, isPlayer: true }, [], []);
     expect(result.base).toBeGreaterThanOrEqual(1);
     expect(result.base).toBeLessThanOrEqual(10);
-  });
-});
-
-describe('computeInitiativeBonus – NSC-Skills', () => {
-  // Der NSC-Bogen speichert Skills flach ({ Schleichen: 50 }), Charaktere
-  // nach Kategorien. Vorher zählte bei NSCs deshalb nie ein Skill.
-  it('nutzt einen flachen Initiative-Skill', () => {
-    const npcs = [{ id: 2, skills: { Initiative: 60, Wissen: 90 } }];
-    expect(computeInitiativeBonus({ id: 2, isPlayer: false }, [], npcs)).toBe(6);
-  });
-
-  it('fällt bei flachen Skills auf den höchsten zurück', () => {
-    const npcs = [{ id: 2, skills: { Klingen: 70, Schleichen: '40' } }];
-    expect(computeInitiativeBonus({ id: 2, isPlayer: false }, [], npcs)).toBe(7);
   });
 });
 

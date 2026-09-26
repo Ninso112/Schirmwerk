@@ -83,7 +83,7 @@ den Wurf (verdeckt) ins Würfel-Log.
 - **Args:** `name: string`
 
 ### roll_skill_check
-Führt eine HTBAH-W100-Probe durch und wertet nach Pasch-Regel aus.
+Führt eine HTBAH-W100-Probe durch und wertet nach Regelwerk aus (kritisch bis 10 % bzw. ab 90 + 10 % des Werts). Ohne passende Fähigkeit kann `skill` eine Begabung sein (Handeln, Wissen, Soziales) — dann ohne kritischen Erfolg.
 - **Args:**
   - `character: string` – Name des Charakters
   - `skill: string` – Name des Skills

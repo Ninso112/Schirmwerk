@@ -150,12 +150,17 @@ function formatItemFilter(filter) {
 
 // Kurzfassung, falls Regelwerk.pdf fehlt oder nicht gelesen werden konnte.
 const RULES_FALLBACK = `Das HTBAH-System ("How to be a Hero") verwendet einen W100-Würfel für Proben:
-- **Erfolg**: Wurf ≤ Skill-Wert
-- **Misserfolg**: Wurf > Skill-Wert
-- **Kritischer Erfolg (Goldzahl)**: Pasch (11, 22, 33 ... 99) UND Wurf ≤ Skill-Wert
-- **Kritischer Misserfolg (Schwarzzahl)**: Pasch UND Wurf > Skill-Wert
+- **Erfolg**: Wurf ≤ Fähigkeitswert
+- **Misserfolg**: Wurf > Fähigkeitswert
+- **Kritischer Erfolg**: Wurf ≤ 10 % des Fähigkeitswerts. Würfe auf Begabungen haben keinen kritischen Erfolgsbereich.
+- **Kritischer Misserfolg**: Wurf ≥ 90 + 10 % des Werts (bis 100), auch auf Begabungen.
+- Ohne passende Fähigkeit wird auf den Begabungswert (Handeln, Wissen, Soziales) gewürfelt.
+- Geistesblitzpunkt: eine verpatzte Probe neu würfeln, solange sie kein kritischer Misserfolg war; nur Punkte der passenden Begabung.
+- Jeder Charakter hat 100 LP; unter 10 LP oder mehr als 60 LP Verlust auf einmal: bewusstlos; bei 0 tot.
+- Initiative: 1W10 + Begabungswert Handeln. Parade: einmal pro Runde, Wurf auf Handeln; kritische Angriffe und Schusswaffen können nicht pariert werden.
+- Schaden: X·W10 je nach Waffe; ein kritischer Treffer verdoppelt den Schaden.
 
-Attribute werden auf einer Skala von 1–100 gemessen. Skill-Werte steigen durch Erfahrung.`;
+Fähigkeiten reichen bis höchstens 100. Das Grundregelwerk würfelt nur mit W10 und W100.`;
 
 /** Baut alle Kontext-Bausteine einmal auf, für beide Prompt-Pfade. */
 function buildSections(context = {}) {
@@ -290,8 +295,8 @@ ${sections.safety}
   letzten Sitzung sind dir bekannt — frag nicht danach.
 - Bleib konsistent mit dem Regelwerk und der bisherigen Story. Ignoriere keine
   etablierten Fakten und widersprich dir nicht selbst.
-- Nenne bei Proben die korrekte Mechanik (W100, Erfolg bei Wurf ≤ Skill-Wert,
-  Pasch als kritisches Ergebnis).
+- Nenne bei Proben die korrekte Mechanik (W100, Erfolg bei Wurf ≤ Wert,
+  kritischer Erfolg bis 10 % des Werts, kritischer Misserfolg ab 90 + 10 %).
 - Schlage Werte auf den HTBAH-Skalen vor (Skills und Attribute 1–100).
 - Sei atmosphärisch und konkret. Ein NSC-Name, ein Geräusch oder ein Geruch
   bringen mehr als drei Sätze Allgemeinplatz.

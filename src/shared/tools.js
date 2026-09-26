@@ -222,7 +222,7 @@ export const TOOLS = [
       parameters: {
         type: 'object',
         properties: {
-          skill: { type: 'string', description: 'Name des Skills, z.B. "Wahrnehmung"' },
+          skill: { type: 'string', description: 'Name des Skills, z.B. "Wahrnehmung" — oder eine Begabung (Handeln, Wissen, Soziales), wenn keine Fähigkeit passt' },
         },
         required: ['skill'],
       },
@@ -355,7 +355,7 @@ export const TOOLS = [
         type: 'object',
         properties: {
           character: { type: 'string', description: 'Name des Charakters' },
-          skill: { type: 'string', description: 'Name des Skills (z.B. "Klettern")' },
+          skill: { type: 'string', description: 'Name des Skills (z.B. "Klettern") — oder eine Begabung (Handeln, Wissen, Soziales), wenn keine Fähigkeit passt' },
         },
         required: ['character', 'skill'],
       },

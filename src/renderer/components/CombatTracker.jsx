@@ -17,13 +17,16 @@ const STATUS_ICONS = {
 const BUFF_STANDARD_ICON = '◆';
 // Wählbare Dauer neuer Effekte in Runden; 0 = bis man ihn abschaltet.
 const DAUER_OPTIONEN = [0, 1, 2, 3, 5, 10];
+// Das Grundregelwerk kennt diese Zustände nicht (ausser Bewusstlosigkeit)
+// und würfelt nur mit W10 und W100 — die Folgen legt die Spielleitung fest.
+// Vorher standen hier erfundene Regeln wie "1W4 Schaden je Zug".
 const STATUS_DESCRIPTIONS = {
-  Vergiftet: 'Erleidet zu Beginn jedes Zuges 1W4 Schaden (Stacks erhöhen den Schaden).',
-  Betäubt: 'Kann eine Aktion nicht ausführen, wenn nicht bestätigt (SG Würfelwurf).',
-  Blutend: 'Verliert 1 LP pro Zug. Bei 3 Stacks kritische Blutung.',
-  Verlangsamt: 'Bewegung halbiert. Initiative -2 pro Stack.',
-  Geblendet: 'Angriffe haben Nachteil. Fernkampf nicht möglich.',
-  Bewusstlos: 'Handlungsunfähig. Regelwerk: unter 10 LP oder mehr als 60 LP Verlust auf einmal.',
+  Vergiftet: 'Verliert Lebenspunkte, bis das Gift behandelt ist. Wie viele (in W10), legt die Spielleitung fest.',
+  Betäubt: 'Kann nicht oder nur eingeschränkt handeln — nach Ermessen der Spielleitung.',
+  Blutend: 'Verliert Lebenspunkte, bis die Wunde versorgt ist. Wie viele (in W10), legt die Spielleitung fest.',
+  Verlangsamt: 'Bewegt sich langsamer; die Spielleitung kann Mali auf Proben geben.',
+  Geblendet: 'Sieht nichts; Proben, die Sicht brauchen, erschwert die Spielleitung.',
+  Bewusstlos: 'Handlungsunfähig, kann weder parieren noch angreifen, braucht medizinische Hilfe. Regelwerk: unter 10 LP oder mehr als 60 LP Verlust auf einmal.',
 };
 
 /**

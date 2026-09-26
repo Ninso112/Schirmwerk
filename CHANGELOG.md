@@ -12,6 +12,26 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Unbekannte, `update_npc` kann `bekannt` setzen, „Was bisher geschah“ lässt
   sie weg.
 
+### Geändert: alles nach dem Grundregelwerk (Regelwerk.pdf)
+- **Kritische Würfe** wie auf Seite 20: kritischer Erfolg bis 10 % des Werts,
+  kritischer Misserfolg ab 90 + 10 % bis 100 (kaufmännisch gerundet). Ein
+  Pasch ist nichts Besonderes mehr; „Gold-/Schwarzzahl“ heissen jetzt
+  kritischer Erfolg/Misserfolg.
+- **Würfe auf Begabungen** haben keinen kritischen Erfolgsbereich. Ohne
+  passende Fähigkeit würfeln `roll_skill_check`, `roll_group_check` und die
+  Gruppenprobe auf den Begabungswert (Handeln, Wissen, Soziales); im
+  Würfel-Tab gibt es dafür den Schalter „Wurf auf eine Begabung“.
+- **Initiative** = 1W10 + Begabungswert Handeln (4.1). Vorher ein eigener
+  „Initiative“-Skill oder der beste Handeln-Skill / 10. NSCs nehmen einen
+  Wert „Handeln“ aus ihren Skills, sonst wie bisher den besten Skill / 10.
+- Würfel-Tab: Sofortwürfe nur noch W10 und W100 (das Regelwerk kennt keine
+  anderen); andere Würfel gehen weiter über das Formelfeld.
+- Statuseffekte im Kampf beschreiben keine erfundenen Regeln mehr
+  („1W4 Schaden je Zug“); die Folgen legt die Spielleitung fest.
+- KI: Kurzfassung und Verhaltensregeln im Systemprompt nennen die Regeln des
+  Regelwerks (kritische Bereiche, Begabungsproben, Geistesblitz, LP,
+  Initiative, Parade, Schaden) statt der Pasch-Regel.
+
 ### Behoben (Fehlersuche)
 - **Charakter- und NSC-Bogen überschrieben Änderungen von aussen**: der
   Auto-Save schrieb immer den ganzen Bogen. Senkte die KI im Chat die LP,

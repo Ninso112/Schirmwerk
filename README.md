@@ -42,7 +42,7 @@ ausschaltbar, mit dem Pinsel auf- und wieder zudecken. Die Spielleitung sieht
 durch den Nebel hindurch, die Spieleransicht nur das Aufgedeckte — auch Marker
 unter dem Nebel bleiben dort verborgen.
 
-**Kampf** — Initiative (W10 plus Skill-Bonus), LP-Balken, stapelbare
+**Kampf** — Initiative nach Regelwerk (W10 plus Begabungswert Handeln), LP-Balken, stapelbare
 Statuseffekte, Rundenzähler und ein Log, das sich nach Runden filtern lässt. Der
 laufende Kampf übersteht einen Neustart; am Ende werden die LP zurückgeschrieben.
 Statuseffekte lassen sich befristen („3 Runden“) und laufen beim Rundenwechsel
@@ -79,10 +79,12 @@ wie das Bestiarium für Gegner. Gegenstände tragen Schlagworte
 in Fantasy etwa keine Schusswaffen. Ausgeschlossenes blendet die Bibliothek aus,
 es lässt sich nicht übernehmen, und die KI schlägt es nicht vor.
 
-**Würfel** — W4 bis W100 und ein Formelfeld (`3W6+5`). W100-Würfe werden nach
-HTBAH ausgewertet, inklusive Pasch als Gold- beziehungsweise Schwarzzahl. Jeder
-Wurf landet im Log. Eine **Gruppenprobe** lässt alle Spielercharaktere auf
-denselben Skill würfeln, jeden gegen seinen eigenen Wert. Dazu **Zufallstabellen** für Beute, Wetter oder Gerüchte:
+**Würfel** — W10 und W100 wie im Regelwerk, dazu ein Formelfeld (`2W10+5`).
+W100-Proben werden nach dem Regelwerk ausgewertet: kritischer Erfolg bis 10 %
+des Werts, kritischer Misserfolg ab 90 + 10 %; Würfe auf eine Begabung haben
+keinen kritischen Erfolgsbereich. Jeder Wurf landet im Log. Eine
+**Gruppenprobe** lässt alle Spielercharaktere auf denselben Skill würfeln, jeden
+gegen seinen eigenen Wert — ohne passende Fähigkeit auf die Begabung. Dazu **Zufallstabellen** für Beute, Wetter oder Gerüchte:
 eine Zeile je Eintrag, ein Klick zieht einen, und das Ergebnis lässt sich den
 Spielern zeigen. Der KI-Assistent kann Tabellen lesen, darauf würfeln und neue
 anlegen.
@@ -167,7 +169,7 @@ Zähler zeigt, wer heute Abend zu kurz kommt.
 
 **Steigerung nach dem Abend** — die Charakter-Übersicht listet je Charakter die
 Skills, die seit dem letzten Sitzungsprotokoll geprobt wurden, mit Erfolgen und
-Pasch. Das Grundregelwerk kennt keine Steigerung: du vergibst die Punkte nach
+kritischen Würfen. Das Grundregelwerk kennt keine Steigerung: du vergibst die Punkte nach
 eurer Hausregel, die Werte werden bei 100 gedeckelt.
 
 **Hinweise** — im Story-Tab: was die Gruppe entdecken kann, mit Status
@@ -212,7 +214,7 @@ wählen; die KI zerlegt es Teil für Teil in Szenen, NSCs, Orte, Hinweise und
 Plot-Hooks, jeden Eintrag nach deiner Bestätigung.
 
 **Moral und Patzer** — fällt die Hälfte der Gegner oder ihr Anführer,
-schlägt der Kampf-Tracker eine Moral-Probe vor. Eine Schwarzzahl bringt eine
+schlägt der Kampf-Tracker eine Moral-Probe vor. Ein kritischer Misserfolg bringt eine
 Folge passend zur Begabung; eigene Tabellen „Patzer: Handeln“ usw. haben Vorrang.
 
 **Ruhmeshalle** — gestorbene oder abgetretene Charaktere werden verabschiedet

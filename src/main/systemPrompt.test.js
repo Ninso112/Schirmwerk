@@ -161,7 +161,7 @@ describe('buildSystemPrompt – Standard-Prompt', () => {
   it('fällt ohne Regelwerk auf die Kurzfassung zurück', () => {
     const prompt = buildSystemPrompt(CONTEXT);
     expect(prompt).toContain('HTBAH-Regelwerk (Kurzfassung)');
-    expect(prompt).toContain('Goldzahl');
+    expect(prompt).toContain('Wurf ≤ 10 % des Fähigkeitswerts');
   });
 });
 
@@ -197,7 +197,7 @@ describe('buildSystemPrompt – benutzerdefinierter Prompt', () => {
     mocks.settings = { useCustomPrompt: true, systemPrompt: '{{rules}}' };
     const prompt = buildSystemPrompt(CONTEXT);
     expect(prompt).not.toContain('[Regelwerk');
-    expect(prompt).toContain('Goldzahl');
+    expect(prompt).toContain('Wurf ≤ 10 % des Fähigkeitswerts');
   });
 
   it('fällt bei leerem eigenen Prompt auf den Standard zurück', () => {

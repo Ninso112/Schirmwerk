@@ -1,4 +1,4 @@
-// Folgen eines kritischen Misserfolgs (Schwarzzahl), je Begabung. Hat die
+// Folgen eines kritischen Misserfolgs, je Begabung. Hat die
 // Kampagne eine Zufallstabelle "Patzer: Handeln" (bzw. Wissen, Soziales),
 // gilt die — so lassen sich die Folgen ans eigene Setting anpassen.
 

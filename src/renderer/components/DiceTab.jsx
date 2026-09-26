@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed } from '../../shared/dice.js';
+import { rollDie, rollFormula as parseAndRollFormula, evaluateW100Detailed, kritischeBereiche } from '../../shared/dice.js';
 import { patzerFolge } from '../../shared/patzer.js';
 import { exportDiceLog, openPrintableHtml } from '../utils/export.js';
 import { useT } from '../hooks/useT.js';
@@ -11,6 +11,8 @@ import '../styles/dice.css';
 export default function DiceTab() {
   const t = useT();
   const [skill, setSkill] = useState(50);
+  // Würfe auf Begabungen haben keinen kritischen Erfolgsbereich (Regelwerk S. 20).
+  const [begabung, setBegabung] = useState(false);
   const [lastRoll, setLastRoll] = useState(null);
   const [formulaInput, setFormulaInput] = useState('');
 
@@ -51,8 +53,8 @@ export default function DiceTab() {
     const rolledAt = Date.now();
     setLastRoll({ sides, value, rolledAt });
     if (sides === 100) {
-      const outcome = evaluateW100Detailed(value, clampedSkill);
-      // Schwarzzahl: eine Folge dazu. Ohne Skill ist die Begabung unbekannt,
+      const outcome = evaluateW100Detailed(value, clampedSkill, { begabung });
+      // Kritischer Misserfolg: eine Folge dazu. Ohne Skill ist die Begabung unbekannt,
       // gezogen wird aus allen dreien (eigene Patzer-Tabellen zuerst).
       if (outcome.kind === 'criticalFailure') {
         window?.electron?.ipc?.invoke('randomTables:getAll').catch(() => [])
@@ -65,7 +67,7 @@ export default function DiceTab() {
         skill_value: clampedSkill,
       }).then(reloadLog).catch(() => {});
     }
-  }, [clampedSkill, reloadLog]);
+  }, [clampedSkill, begabung, reloadLog]);
 
   const handleFormulaRoll = useCallback(() => {
     const clean = formulaInput.trim();
@@ -94,8 +96,9 @@ export default function DiceTab() {
 
   const evaluation = useMemo(() => {
     if (!lastRoll || lastRoll.sides !== 100) return null;
-    return evaluateW100Detailed(lastRoll.value, clampedSkill);
-  }, [clampedSkill, lastRoll]);
+    return evaluateW100Detailed(lastRoll.value, clampedSkill, { begabung });
+  }, [clampedSkill, begabung, lastRoll]);
+  const bereiche = kritischeBereiche(clampedSkill, { begabung });
 
   return (
     <section className="tab-page">
@@ -117,12 +120,8 @@ export default function DiceTab() {
 
           <div className="dice-actions dice-actions--extended">
             <button type="button" className="dice-button" onClick={() => handleRoll(100)}>W100</button>
-            <button type="button" className="dice-button" onClick={() => handleRoll(20)}>W20</button>
-            <button type="button" className="dice-button" onClick={() => handleRoll(12)}>W12</button>
+            {/* Das Regelwerk arbeitet nur mit W10 und W100; andere Würfel gehen über die Formel. */}
             <button type="button" className="dice-button" onClick={() => handleRoll(10)}>W10</button>
-            <button type="button" className="dice-button" onClick={() => handleRoll(8)}>W8</button>
-            <button type="button" className="dice-button" onClick={() => handleRoll(6)}>W6</button>
-            <button type="button" className="dice-button" onClick={() => handleRoll(4)}>W4</button>
           </div>
         </section>
 
@@ -148,8 +147,15 @@ export default function DiceTab() {
             />
           </div>
 
+          <label className="dice-form-row dice-begabung">
+            <input type="checkbox" checked={begabung} onChange={(e) => setBegabung(e.target.checked)} />
+            {t('diceBegabung')}
+          </label>
+
           <div className="dice-hint">
-            {t('diceHint')}{' '}<span className="dice-mono">{t('dicePasch')}</span> {t('diceHintSuffix')}
+            {begabung
+              ? t('diceHintBegabung', { misserfolg: bereiche.misserfolgAb })
+              : t('diceHint', { erfolg: bereiche.erfolgBis, misserfolg: bereiche.misserfolgAb })}
           </div>
         </section>
 

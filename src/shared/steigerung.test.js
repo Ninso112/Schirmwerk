@@ -7,8 +7,8 @@ const charaktere = [
 ];
 const wuerfe = [
   { character_name: 'Alrik', skill_name: 'Recherche', outcome: 'Erfolg', timestamp: '2026-09-24 20:00:00' },
-  { character_name: 'Alrik', skill_name: 'recherche', outcome: 'Kritischer Erfolg (Goldzahl)', timestamp: '2026-09-24 20:05:00' },
-  { character_name: 'Alrik', skill_name: 'Klettern', outcome: 'Kritischer Misserfolg (Schwarzzahl)', timestamp: '2026-09-24 21:00:00' },
+  { character_name: 'Alrik', skill_name: 'recherche', outcome: 'Kritischer Erfolg', timestamp: '2026-09-24 20:05:00' },
+  { character_name: 'Alrik', skill_name: 'Klettern', outcome: 'Kritischer Misserfolg', timestamp: '2026-09-24 21:00:00' },
   { character_name: 'Alrik', skill_name: 'Klettern', outcome: 'Erfolg', timestamp: '2026-08-01 20:00:00' },
   { character_name: 'Alrik', skill_name: '', outcome: 'Summe 7', timestamp: '2026-09-24 21:00:00' },
 ];

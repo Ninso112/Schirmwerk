@@ -2,6 +2,8 @@
 // Wird sowohl im Renderer (DiceTab, CombatTracker) als auch im
 // Main-Prozess (Tool-Executor) verwendet.
 
+import { BEGABUNGEN, kaufmaennisch } from './regelwerk.js';
+
 // Obergrenzen gegen Formeln wie "9999999W6", die den Prozess sonst
 // minutenlang blockieren würden. Die Formel kommt aus einem freien
 // Eingabefeld und zusätzlich vom LLM (roll_dice).
@@ -70,11 +72,21 @@ export function rollFormula(formula) {
 }
 
 /**
- * Prüft, ob ein W100-Wurf ein Pasch ist (11, 22, 33 … 99).
- * 100 zählt nach HTBAH nicht als Pasch.
+ * Kritische Bereiche nach Regelwerk (Seite 20, "Kritische Würfe"):
+ * - kritischer Erfolg bei einem Wurf bis 10 % des Werts — nur auf
+ *   Fähigkeiten, "Würfe auf Begabungen haben keinen kritischen Erfolgsbereich";
+ * - kritischer Misserfolg ab 90 + 10 % des Werts bis 100, auch auf Begabungen.
+ * 10 % wird kaufmännisch gerundet, wie überall im Regelwerk.
+ * Früher galt hier ein Pasch (11, 22 … 99) als kritisch — das steht nicht
+ * im Regelwerk.
+ *
+ * @param {number} wert Fähigkeits- oder Begabungswert
+ * @param {{begabung?: boolean}} [optionen]
+ * @returns {{erfolgBis: number, misserfolgAb: number}} erfolgBis 0 = kein Bereich
  */
-export function isPasch(roll) {
-  return Number.isInteger(roll) && roll >= 11 && roll <= 99 && roll % 11 === 0;
+export function kritischeBereiche(wert, { begabung = false } = {}) {
+  const zehntel = kaufmaennisch((Number(wert) || 0) / 10);
+  return { erfolgBis: begabung ? 0 : zehntel, misserfolgAb: 90 + zehntel };
 }
 
 /**
@@ -82,36 +94,54 @@ export function isPasch(roll) {
  *
  * @param {number} roll
  * @param {number} skillValue
+ * @param {{begabung?: boolean}} [optionen] begabung: Wurf auf eine Begabung
  */
-export function evaluateW100Detailed(roll, skillValue) {
-  const pasch = isPasch(roll);
-  const success = roll <= skillValue;
-  if (pasch && success) {
-    return { kind: 'criticalSuccess', label: 'Kritischer Erfolg!', detail: `${roll} ≤ ${skillValue}` };
+export function evaluateW100Detailed(roll, skillValue, optionen = {}) {
+  const { erfolgBis, misserfolgAb } = kritischeBereiche(skillValue, optionen);
+  if (roll >= misserfolgAb) {
+    return { kind: 'criticalFailure', label: 'Kritischer Misserfolg!', detail: `${roll} ≥ ${misserfolgAb}` };
   }
-  if (pasch && !success) {
-    return { kind: 'criticalFailure', label: 'Kritischer Misserfolg!', detail: `${roll} > ${skillValue}` };
+  if (roll <= erfolgBis) {
+    return { kind: 'criticalSuccess', label: 'Kritischer Erfolg!', detail: `${roll} ≤ ${erfolgBis}` };
   }
-  if (success) {
+  if (roll <= skillValue) {
     return { kind: 'success', label: 'Erfolg!', detail: `${roll} ≤ ${skillValue}` };
   }
   return { kind: 'failure', label: 'Misserfolg!', detail: `${roll} > ${skillValue}` };
 }
 
 const LOG_TEXT = {
-  criticalSuccess: 'Kritischer Erfolg (Goldzahl)',
-  criticalFailure: 'Kritischer Misserfolg (Schwarzzahl)',
+  criticalSuccess: 'Kritischer Erfolg',
+  criticalFailure: 'Kritischer Misserfolg',
   success: 'Erfolg',
   failure: 'Misserfolg',
 };
 
 /**
- * Wertet einen W100-Wurf gegen einen Skill-Wert nach HTBAH aus — als Text
- * für Würfel-Log und KI-Werkzeug.
- * @returns {'Kritischer Erfolg (Goldzahl)' | 'Kritischer Misserfolg (Schwarzzahl)' | 'Erfolg' | 'Misserfolg'}
+ * Wertet einen W100-Wurf gegen einen Wert nach HTBAH aus — als Text für
+ * Würfel-Log und KI-Werkzeug.
+ * @returns {'Kritischer Erfolg' | 'Kritischer Misserfolg' | 'Erfolg' | 'Misserfolg'}
  */
-export function evaluateW100(roll, skillValue) {
-  return LOG_TEXT[evaluateW100Detailed(roll, skillValue).kind];
+export function evaluateW100(roll, skillValue, optionen = {}) {
+  return LOG_TEXT[evaluateW100Detailed(roll, skillValue, optionen).kind];
+}
+
+/**
+ * Wert für eine Probe: die Fähigkeit, sonst — wenn der Name eine Begabung
+ * ist — der Begabungswert ("Ansonsten wird auf den Wert der Begabung
+ * gewürfelt", Seite 20).
+ * @param {{skills?: object, begabungen?: object}} figur
+ * @returns {{wert: number, begabung: boolean}|null}
+ */
+export function probenWert(figur, name) {
+  const skill = findeSkillWert(figur?.skills, name);
+  if (skill !== null) return { wert: skill, begabung: false };
+  const gesucht = String(name ?? '').trim().toLowerCase();
+  const begabung = BEGABUNGEN.find((b) => b.toLowerCase() === gesucht);
+  let begabungen = figur?.begabungen;
+  if (typeof begabungen === 'string') { try { begabungen = JSON.parse(begabungen); } catch { begabungen = null; } }
+  const wert = Number(begabungen?.[begabung]);
+  return begabung && Number.isFinite(wert) && wert > 0 ? { wert, begabung: true } : null;
 }
 
 /**
@@ -154,9 +184,10 @@ export function alleSkillNamen(charaktere) {
  */
 export function gruppenprobe(charaktere, skill, wuerfeln = () => rollDie(100)) {
   return (charaktere || []).map((c) => {
-    const wert = findeSkillWert(c.skills, skill);
-    if (wert === null) return { id: c.id, name: c.name, wert: null, wurf: null, kind: null };
+    const probe = probenWert(c, skill);
+    if (probe === null) return { id: c.id, name: c.name, wert: null, wurf: null, kind: null, begabung: false };
     const wurf = wuerfeln();
-    return { id: c.id, name: c.name, wert, wurf, kind: evaluateW100Detailed(wurf, wert).kind };
+    const { wert, begabung } = probe;
+    return { id: c.id, name: c.name, wert, wurf, kind: evaluateW100Detailed(wurf, wert, { begabung }).kind, begabung };
   });
 }

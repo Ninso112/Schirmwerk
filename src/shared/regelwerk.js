@@ -78,6 +78,15 @@ export function begabungVon(skills, name) {
 }
 
 /**
+ * Begabung einer Probe: die des Skills, oder die Begabung selbst, wenn auf
+ * sie gewürfelt wird ("Handeln"). Für Geistesblitzpunkte und Patzerfolgen.
+ */
+export function begabungDerProbe(skills, name) {
+  const gesucht = String(name ?? '').trim().toLowerCase();
+  return begabungVon(skills, name) ?? BEGABUNGEN.find((b) => b.toLowerCase() === gesucht) ?? null;
+}
+
+/**
  * Folgen eines Treffers für einen Spielercharakter: bewusstlos, wenn er
  * mehr als 60 LP auf einmal verliert oder unter 10 fällt (bei 0 ist er
  * tot — das zeigt der Tracker ohnehin).

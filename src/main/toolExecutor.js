@@ -18,12 +18,12 @@ import {
   listTemplates, createTemplate,
   copyPortrait,
 } from './database/index.js';
-import { rollFormula, evaluateW100, rollDie, findeSkillWert, gruppenprobe } from '../shared/dice.js';
+import { rollFormula, evaluateW100, rollDie, probenWert, gruppenprobe } from '../shared/dice.js';
 import { buildEncounter } from '../shared/bestiary.js';
 import { leseBeziehungen, beziehungsZielName } from '../shared/beziehungsnetz.js';
 import { KALENDER_META_KEY, leseKalender, zeitText } from '../shared/kalender.js';
 import { t } from '../shared/uiStrings.js';
-import { START_LP, begabungVon } from '../shared/regelwerk.js';
+import { START_LP, begabungDerProbe } from '../shared/regelwerk.js';
 import { leseZiele } from '../shared/ziele.js';
 import { patzerFolge } from '../shared/patzer.js';
 import { ITEM_FILTER_META_KEY, leseItemFilter, ausgeschlosseneTags, normalisiereTags, tagsAlsListe } from '../shared/tags.js';
@@ -290,10 +290,12 @@ export function executeTool(toolName, toolArgs = {}) {
       case 'roll_skill_check': {
         const char = findCharacterByName(toolArgs.character);
         if (!char) return toolError(toolName, 'NOT_FOUND', `Charakter "${toolArgs.character}" nicht gefunden.`);
-        const skillValue = findeSkillWert(char.skills, toolArgs.skill);
-        if (skillValue === null) return toolError(toolName, 'NOT_FOUND', `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden.`);
+        // Fähigkeit, sonst Begabung (Handeln, Wissen, Soziales) — Regelwerk S. 20.
+        const probe = probenWert(char, toolArgs.skill);
+        if (probe === null) return toolError(toolName, 'NOT_FOUND', `Skill "${toolArgs.skill}" bei "${toolArgs.character}" nicht gefunden. Ohne passende Fähigkeit wird auf die Begabung gewürfelt (Handeln, Wissen oder Soziales).`);
+        const { wert: skillValue, begabung } = probe;
         const roll = rollDie(100);
-        const outcome = evaluateW100(roll, skillValue);
+        const outcome = evaluateW100(roll, skillValue, { begabung });
         try {
           appendDiceLog({
             character_name: char.name,
@@ -304,7 +306,7 @@ export function executeTool(toolName, toolArgs = {}) {
             outcome,
           });
         } catch { /* Persistenz ist optional */ }
-        const patzer = outcome.includes('Schwarzzahl') ? `\nPatzerfolge (Vorschlag): ${patzerFolge(begabungVon(char.skills, toolArgs.skill), getAllRandomTables())}` : '';
+        const patzer = outcome === 'Kritischer Misserfolg' ? `\nPatzerfolge (Vorschlag): ${patzerFolge(begabungDerProbe(char.skills, toolArgs.skill), getAllRandomTables())}` : '';
         return `**W100-Probe:** ${char.name} → ${toolArgs.skill} (${skillValue})\nWurf: ${roll} → **${outcome}**${patzer}`;
       }
 
@@ -336,16 +338,16 @@ export function executeTool(toolName, toolArgs = {}) {
         for (const e of mitWert) {
           try {
             appendDiceLog({ character_name: e.name, skill_name: skill, skill_value: e.wert,
-              roll_result: e.wurf, formula: 'W100', outcome: evaluateW100(e.wurf, e.wert) });
+              roll_result: e.wurf, formula: 'W100', outcome: evaluateW100(e.wurf, e.wert, { begabung: e.begabung }) });
           } catch (err) { swallowError(err, 'roll_group_check:append'); }
         }
         const figuren = getAllCharacters();
         const folge = (e) => (e.kind === 'criticalFailure'
-          ? ` — Patzerfolge (Vorschlag): ${patzerFolge(begabungVon(figuren.find((c) => c.id === e.id)?.skills, skill), getAllRandomTables())}`
+          ? ` — Patzerfolge (Vorschlag): ${patzerFolge(begabungDerProbe(figuren.find((c) => c.id === e.id)?.skills, skill), getAllRandomTables())}`
           : '');
         return `**Gruppenprobe ${skill}:**\n` + ergebnisse.map((e) => (e.wurf === null
           ? `- ${e.name}: hat den Skill nicht`
-          : `- ${e.name} (${e.wert}): ${e.wurf} → **${evaluateW100(e.wurf, e.wert)}**${folge(e)}`)).join('\n');
+          : `- ${e.name} (${e.wert}): ${e.wurf} → **${evaluateW100(e.wurf, e.wert, { begabung: e.begabung })}**${folge(e)}`)).join('\n');
       }
 
       // --- SCHREIB-TOOLS ---

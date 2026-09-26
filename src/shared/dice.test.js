@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollDie, rollFormula, isPasch, evaluateW100, evaluateW100Detailed, findeSkillWert, alleSkillNamen, gruppenprobe } from './dice.js';
+import { rollDie, rollFormula, evaluateW100, evaluateW100Detailed, kritischeBereiche, probenWert, findeSkillWert, alleSkillNamen, gruppenprobe } from './dice.js';
 
 describe('rollDie', () => {
   it('liefert Ganzzahlen im Bereich [1, sides]', () => {
@@ -53,51 +53,55 @@ describe('rollFormula', () => {
   });
 });
 
-describe('isPasch', () => {
-  it('erkennt gültige Pasch-Werte (11, 22, 33, ..., 99)', () => {
-    [11, 22, 33, 44, 55, 66, 77, 88, 99].forEach((n) => {
-      expect(isPasch(n)).toBe(true);
-    });
+describe('kritische Würfe nach Regelwerk (S. 20)', () => {
+  it('kritischer Erfolg bis 10 % des Fähigkeitswerts', () => {
+    expect(evaluateW100(1, 50)).toBe('Kritischer Erfolg');
+    expect(evaluateW100(5, 50)).toBe('Kritischer Erfolg');
+    expect(evaluateW100(6, 50)).toBe('Erfolg');
+    // 10 % von 75 = 7,5 → kaufmännisch 8
+    expect(evaluateW100(8, 75)).toBe('Kritischer Erfolg');
+    expect(evaluateW100(9, 75)).toBe('Erfolg');
   });
 
-  it('lehnt Nicht-Pasch-Werte ab', () => {
-    [1, 5, 10, 12, 21, 50, 100, 0, -11].forEach((n) => {
-      expect(isPasch(n)).toBe(false);
-    });
+  it('kritischer Misserfolg ab 90 + 10 % des Werts bis 100', () => {
+    expect(evaluateW100(95, 50)).toBe('Kritischer Misserfolg');
+    expect(evaluateW100(94, 50)).toBe('Misserfolg');
+    expect(evaluateW100(100, 50)).toBe('Kritischer Misserfolg');
+    // Selbst bei 100 in der Fähigkeit: eine 100 misslingt kritisch.
+    expect(evaluateW100(100, 100)).toBe('Kritischer Misserfolg');
+    expect(evaluateW100(99, 100)).toBe('Erfolg');
   });
 
-  it('schließt 100 aus (HTBAH-Konvention)', () => {
-    expect(isPasch(100)).toBe(false);
-  });
-});
-
-describe('evaluateW100', () => {
-  it('liefert Kritischen Erfolg bei Pasch + Erfolg', () => {
-    expect(evaluateW100(11, 50)).toBe('Kritischer Erfolg (Goldzahl)');
-    expect(evaluateW100(22, 50)).toBe('Kritischer Erfolg (Goldzahl)');
+  it('ein Pasch ist nichts Besonderes mehr', () => {
+    expect(evaluateW100(22, 50)).toBe('Erfolg');
+    expect(evaluateW100(88, 50)).toBe('Misserfolg');
   });
 
-  it('liefert Kritischen Misserfolg bei Pasch + Misserfolg', () => {
-    expect(evaluateW100(88, 50)).toBe('Kritischer Misserfolg (Schwarzzahl)');
+  it('Würfe auf Begabungen haben keinen kritischen Erfolgsbereich', () => {
+    expect(evaluateW100(1, 17, { begabung: true })).toBe('Erfolg');
+    expect(evaluateW100(92, 17, { begabung: true })).toBe('Kritischer Misserfolg');
+    expect(kritischeBereiche(17, { begabung: true })).toEqual({ erfolgBis: 0, misserfolgAb: 92 });
   });
 
-  it('liefert normalen Erfolg/Misserfolg bei Nicht-Pasch', () => {
-    expect(evaluateW100(20, 50)).toBe('Erfolg');
-    expect(evaluateW100(80, 50)).toBe('Misserfolg');
-  });
-
-  it('behandelt Wurf=Skill als Erfolg', () => {
+  it('behandelt Wurf = Wert als Erfolg', () => {
     expect(evaluateW100(50, 50)).toBe('Erfolg');
+    expect(evaluateW100(51, 50)).toBe('Misserfolg');
+  });
+
+  it('liefert kind, label und detail', () => {
+    const r = evaluateW100Detailed(3, 50);
+    expect(r).toMatchObject({ kind: 'criticalSuccess', label: 'Kritischer Erfolg!' });
+    expect(r.detail).toContain('3');
   });
 });
 
-describe('evaluateW100Detailed', () => {
-  it('enthält kind, label und detail', () => {
-    const r = evaluateW100Detailed(11, 50);
-    expect(r.kind).toBe('criticalSuccess');
-    expect(r.label).toBe('Kritischer Erfolg!');
-    expect(r.detail).toContain('11');
-    expect(r.detail).toContain('50');
+describe('probenWert', () => {
+  it('nimmt die Fähigkeit, sonst den Begabungswert', () => {
+    const figur = { skills: { Handeln: { Klettern: 47 } }, begabungen: { Handeln: 7, Wissen: 17 } };
+    expect(probenWert(figur, 'klettern')).toEqual({ wert: 47, begabung: false });
+    expect(probenWert(figur, 'Wissen')).toEqual({ wert: 17, begabung: true });
+    expect(probenWert(figur, 'Soziales')).toBeNull();
+    expect(probenWert(figur, 'Latein')).toBeNull();
   });
 });
 
@@ -158,12 +162,12 @@ describe('Gruppenprobe', () => {
   });
 
   it('würfelt für jeden mit dem Skill gegen seinen eigenen Wert', () => {
-    const wuerfe = [55, 44];
+    const wuerfe = [6, 94];
     const ergebnis = gruppenprobe(gruppe, 'wahrnehmung', () => wuerfe.shift());
     expect(ergebnis).toEqual([
-      { id: 1, name: 'Alrik', wert: 60, wurf: 55, kind: 'criticalSuccess' },
-      { id: 2, name: 'Bela', wert: 40, wurf: 44, kind: 'criticalFailure' },
-      { id: 3, name: 'Cato', wert: null, wurf: null, kind: null },
+      { id: 1, name: 'Alrik', wert: 60, wurf: 6, kind: 'criticalSuccess', begabung: false },
+      { id: 2, name: 'Bela', wert: 40, wurf: 94, kind: 'criticalFailure', begabung: false },
+      { id: 3, name: 'Cato', wert: null, wurf: null, kind: null, begabung: false },
     ]);
   });
 

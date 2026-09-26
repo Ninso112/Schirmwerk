@@ -47,7 +47,7 @@ test('setzt in der Gruppenprobe einen Geistesblitz ein', async ({ page }) => {
   await starte(page, {
     'characters:getAll': [{ id: 1, name: 'Ada', is_player_character: 1, skills: { Handeln: { Klettern: 20 } },
       begabungen: { Handeln: 25 }, geistesblitz_verbraucht: {} }],
-  }, () => { Math.random = () => 0.345; }); // W100 → 35: Misserfolg, kein Pasch
+  }, () => { Math.random = () => 0.345; }); // W100 → 35: Misserfolg, nicht kritisch
   await page.locator('.tabbar-tab', { hasText: 'Würfel' }).click();
   await page.locator('.dice-gruppe-card input').fill('Klettern');
   await page.locator('.dice-gruppe-card .dice-button--formula').click();

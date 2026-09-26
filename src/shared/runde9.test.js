@@ -26,7 +26,8 @@ describe('Moral', () => {
   });
   it('wertet die Probe aus', () => {
     expect(moralProbe(50, 30).haelt).toBe(true);
-    expect(moralProbe(50, 77)).toMatchObject({ haelt: false, kind: 'criticalFailure' });
+    expect(moralProbe(50, 77)).toMatchObject({ haelt: false, kind: 'failure' });
+    expect(moralProbe(50, 96)).toMatchObject({ haelt: false, kind: 'criticalFailure' });
   });
 });
 

@@ -39,11 +39,11 @@ test('Moral-Probe, wenn die Hälfte der Gegner fällt', async ({ page }) => {
   await expect(page.locator('.combat-moral')).toHaveCount(0);
 });
 
-test('Schwarzzahl in der Gruppenprobe bringt eine Patzerfolge', async ({ page }) => {
+test('kritischer Misserfolg in der Gruppenprobe bringt eine Patzerfolge', async ({ page }) => {
   await starte(page, {
     'characters:getAll': [{ id: 1, name: 'Ada', is_player_character: 1, skills: { Handeln: { Klettern: 20 } } }],
     'randomTables:getAll': [{ id: 3, name: 'Patzer: Handeln', entries: ['Das Seil reisst.'] }],
-  }, () => { Math.random = () => 0.765; }); // W100 → 77: Pasch über 20
+  }, () => { Math.random = () => 0.955; }); // W100 → 96: ab 92 (90 + 10 % von 20) kritisch
   await page.locator('.tabbar-tab', { hasText: 'Würfel' }).click();
   await page.locator('.dice-gruppe-card input').fill('Klettern');
   await page.locator('.dice-gruppe-card').getByRole('button', { name: 'Würfeln' }).click();
@@ -139,4 +139,17 @@ test('Spielerfenster: Grösse und Kontrast aus den Einstellungen', async ({ page
   const wurzel = page.locator('.player-root');
   await expect(wurzel).toHaveClass(/player-kontrast/);
   await expect(wurzel).toHaveAttribute('style', /--player-skala: 1\.5/);
+});
+
+test('Gruppenprobe auf eine Begabung: ohne passende Fähigkeit, ohne kritischen Erfolg', async ({ page }) => {
+  // Regelwerk S. 20: ohne Fähigkeit wird auf die Begabung gewürfelt, und die
+  // hat keinen kritischen Erfolgsbereich.
+  await starte(page, {
+    'characters:getAll': [{ id: 1, name: 'Ada', is_player_character: 1, skills: { Handeln: { Klettern: 20 } }, begabungen: { Wissen: 17 } }],
+  }, () => { Math.random = () => 0; }); // W100 → 1
+  await page.locator('.tabbar-tab', { hasText: 'Würfel' }).click();
+  await page.locator('.dice-gruppe-card input').fill('Wissen');
+  await page.locator('.dice-gruppe-card').getByRole('button', { name: 'Würfeln' }).click();
+  await expect(page.locator('.dice-gruppe-tabelle')).toContainText('17');
+  await expect(page.locator('.dice-gruppe-tabelle')).not.toContainText('Kritischer Erfolg');
 });

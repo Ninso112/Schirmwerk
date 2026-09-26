@@ -1,51 +1,52 @@
 // Combat-Utilities: ausgelagert aus CombatTracker.jsx für
 // einfachere Testbarkeit.
 
-import { bewusstlosDurch } from '../../shared/regelwerk.js';
+import { bewusstlosDurch, kaufmaennisch } from '../../shared/regelwerk.js';
 
 /**
- * Berechnet den Initiative-Bonus für einen Teilnehmer basierend auf
- * dessen Charakter/NPC-Skills. Bevorzugt einen expliziten "Initiative"-
- * Skill (Wert / 10), sonst den höchsten Handeln-Skill (Wert / 10).
+ * Initiative-Bonus nach Regelwerk (4.1): der Begabungswert Handeln —
+ * "Jeder Spieler würfelt 1W10 und addiert seinen Begabungswert für Handeln."
+ *
+ * - Charakter: `begabungen.Handeln`. Ältere Charaktere ohne gespeicherte
+ *   Begabung: aus den Handeln-Fähigkeiten zurückgerechnet. Jede enthält den
+ *   Begabungswert B als Bonus, und B ist ein Zehntel der Punkte — also
+ *   Summe = 10·B + n·B.
+ * - NSC: ein Wert "Handeln" in den Skills; sonst, als Schätzung für die
+ *   Spielleitung, der beste Skill / 10.
+ *
+ * Vorher galt ein eigener "Initiative"-Skill bzw. der beste Handeln-Skill
+ * / 10 — beides steht nicht im Regelwerk.
  *
  * @param {{ id: number, isPlayer: boolean }} participant
- * @param {Array<{id: number, skills: any}>} characters
+ * @param {Array<{id: number, skills: any, begabungen?: any}>} characters
  * @param {Array<{id: number, skills: any}>} npcs
- * @returns {number} Bonus (typischerweise 0-10)
+ * @returns {number}
  */
 export function computeInitiativeBonus(participant, characters, npcs) {
   const source = participant.isPlayer
     ? characters.find((c) => c.id === participant.id)
     : npcs.find((n) => n.id === participant.id);
-  if (!source || !source.skills) return 0;
-  const skills = source.skills;
+  if (!source) return 0;
+  const zahlen = (o) => Object.values(o && typeof o === 'object' ? o : {}).map(Number).filter(Number.isFinite);
 
-  // 1) Direkter "Initiative"-Skill
-  for (const cat of Object.values(skills)) {
-    if (cat && typeof cat === 'object' && 'Initiative' in cat) {
-      return Math.round(Number(cat.Initiative) / 10);
-    }
+  if (participant.isPlayer) {
+    const begabung = Number(alsObjekt(source.begabungen).Handeln);
+    if (Number.isFinite(begabung) && begabung > 0) return begabung;
+    const handeln = zahlen(alsObjekt(source.skills).Handeln);
+    if (handeln.length === 0) return 0;
+    return kaufmaennisch(handeln.reduce((a, b) => a + b, 0) / (10 + handeln.length));
   }
 
-  // NSCs speichern Skills flach ({ Schleichen: 50 }), Charaktere nach
-  // Kategorien. Vorher zählte bei NSCs deshalb nie ein Skill.
-  const flach = Object.values(skills).map(Number).filter(Number.isFinite);
-  if (flach.length > 0) {
-    const initiative = Number(skills.Initiative);
-    return Math.round((Number.isFinite(initiative) ? initiative : Math.max(...flach)) / 10);
-  }
+  const skills = alsObjekt(source.skills);
+  const handeln = Number(skills.Handeln);
+  if (Number.isFinite(handeln)) return handeln;
+  const flach = zahlen(skills);
+  return flach.length ? kaufmaennisch(Math.max(...flach) / 10) : 0;
+}
 
-  // 2) Hoechster Wert in Handeln
-  const handeln = skills.Handeln || skills['Handeln'];
-  if (handeln && typeof handeln === 'object') {
-    let max = 0;
-    for (const v of Object.values(handeln)) {
-      const n = Number(v);
-      if (Number.isFinite(n) && n > max) max = n;
-    }
-    if (max > 0) return Math.round(max / 10);
-  }
-  return 0;
+function alsObjekt(roh) {
+  if (typeof roh === 'string') { try { return JSON.parse(roh) ?? {}; } catch { return {}; } }
+  return roh && typeof roh === 'object' ? roh : {};
 }
 
 /**

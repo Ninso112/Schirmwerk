@@ -212,9 +212,9 @@ describe('abendEntwurf', () => {
         { text: 'Der Hafenmeister flieht.', created_at: '2026-09-24 20:00:00' },
       ],
       wuerfe: [
-        { outcome: 'Kritischer Erfolg (Goldzahl)', timestamp: '2026-09-24 20:10:00' },
+        { outcome: 'Kritischer Erfolg', timestamp: '2026-09-24 20:10:00' },
         { outcome: 'Erfolg', timestamp: '2026-09-24 20:20:00' },
-        { outcome: 'Kritischer Misserfolg (Schwarzzahl)', timestamp: '2026-08-01 20:00:00' },
+        { outcome: 'Kritischer Misserfolg', timestamp: '2026-08-01 20:00:00' },
       ],
       t,
       heute: '2026-09-24',

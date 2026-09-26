@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useT } from '../hooks/useT.js';
 import { alleSkillNamen, gruppenprobe, evaluateW100, evaluateW100Detailed, rollDie } from '../../shared/dice.js';
-import { begabungVon, geistesblitzRest } from '../../shared/regelwerk.js';
+import { BEGABUNGEN, begabungDerProbe, geistesblitzRest } from '../../shared/regelwerk.js';
 import { zeigeFehler } from '../hooks/useToast.js';
 import { patzerFolge } from '../../shared/patzer.js';
 
@@ -36,7 +36,7 @@ export default function GruppenprobeKarte({ onRolled }) {
   /** Begabung und verbleibende Geistesblitzpunkte für diesen Wurf. */
   const geistesblitz = (w) => {
     const c = charaktere.find((x) => x.id === w.id);
-    const begabung = c && begabungVon(c.skills, ergebnis?.skill);
+    const begabung = c && begabungDerProbe(c.skills, ergebnis?.skill);
     if (!begabung) return null;
     return { c, begabung, rest: geistesblitzRest(c.begabungen, c.geistesblitz_verbraucht)[begabung] };
   };
@@ -53,28 +53,28 @@ export default function GruppenprobeKarte({ onRolled }) {
       return;
     }
     const wurf = rollDie(100);
-    const kind = evaluateW100Detailed(wurf, w.wert).kind;
-    // Auch der Neuwurf kann eine Schwarzzahl sein — dann mit Folge.
+    const kind = evaluateW100Detailed(wurf, w.wert, { begabung: w.begabung }).kind;
+    // Auch der Neuwurf kann kritisch misslingen — dann mit Folge.
     const neu = { ...w, wurf, kind, geistesblitz: true, patzer: kind === 'criticalFailure' ? patzerFolge(gb.begabung, tabellen) : undefined };
     setErgebnis((e) => ({ ...e, wuerfe: e.wuerfe.map((x) => (x.id === w.id ? neu : x)) }));
     setCharaktere((l) => l.map((x) => (x.id === gb.c.id ? { ...x, geistesblitz_verbraucht: verbraucht } : x)));
     ipc.invoke('diceLog:append', {
       character_name: w.name, skill_name: ergebnis.skill, skill_value: w.wert,
-      roll_result: wurf, formula: 'W100', outcome: `${evaluateW100(wurf, w.wert)} (${t('gbpReroll')})`,
+      roll_result: wurf, formula: 'W100', outcome: `${evaluateW100(wurf, w.wert, { begabung: w.begabung })} (${t('gbpReroll')})`,
     }).then(onRolled).catch(() => {});
   };
 
   const wuerfeln = useCallback(() => {
     const name = skill.trim();
     if (!name) return;
-    // Schwarzzahl: gleich eine Folge dazu, passend zur Begabung des Skills.
+    // Kritischer Misserfolg: gleich eine Folge dazu, passend zur Begabung.
     const wuerfe = gruppenprobe(charaktere, name).map((w) => (w.kind === 'criticalFailure'
-      ? { ...w, patzer: patzerFolge(begabungVon(charaktere.find((c) => c.id === w.id)?.skills, name), tabellen) }
+      ? { ...w, patzer: patzerFolge(begabungDerProbe(charaktere.find((c) => c.id === w.id)?.skills, name), tabellen) }
       : w));
     setErgebnis({ skill: name, wuerfe, at: Date.now() });
     const eintraege = wuerfe.filter((w) => w.wurf !== null).map((w) => ipc?.invoke('diceLog:append', {
       character_name: w.name, skill_name: name, skill_value: w.wert,
-      roll_result: w.wurf, formula: 'W100', outcome: evaluateW100(w.wurf, w.wert),
+      roll_result: w.wurf, formula: 'W100', outcome: evaluateW100(w.wurf, w.wert, { begabung: w.begabung }),
     }));
     Promise.all(eintraege).then(onRolled).catch(() => {});
   }, [charaktere, skill, ipc, onRolled, tabellen]);
@@ -97,7 +97,8 @@ export default function GruppenprobeKarte({ onRolled }) {
           aria-label={t('groupCheckSkill')}
         />
         <datalist id="gruppenprobe-skills">
-          {alleSkillNamen(charaktere).map((s) => <option key={s} value={s} />)}
+          {/* Die Begabungen dazu: ohne passende Fähigkeit wird auf sie gewürfelt. */}
+          {[...new Set([...alleSkillNamen(charaktere), ...BEGABUNGEN])].map((s) => <option key={s} value={s} />)}
         </datalist>
         <button type="button" className="dice-button dice-button--formula" onClick={wuerfeln} disabled={!skill.trim() || charaktere.length === 0}>
           {t('groupCheckRoll')}
