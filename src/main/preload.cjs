@@ -7,9 +7,13 @@ contextBridge.exposeInMainWorld('electron', {
   ipc: {
     invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
     on: (channel, listener) => {
-      ipcRenderer.on(channel, listener);
+      // Nicht das rohe Event weiterreichen: event.sender ist der volle
+      // ipcRenderer (Electron-Sicherheitscheckliste). Die Oberfläche braucht
+      // nur die Nutzdaten; der Platzhalter hält die Signatur (event, …args).
+      const weiter = (_event, ...args) => listener({}, ...args);
+      ipcRenderer.on(channel, weiter);
       return () => {
-        ipcRenderer.removeListener(channel, listener);
+        ipcRenderer.removeListener(channel, weiter);
       };
     },
   },

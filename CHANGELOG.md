@@ -61,6 +61,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Kampagne. Beide Fenster teilen jetzt denselben Schutz; externe Links gehen
   in den Browser. Zugleich enger: erlaubt ist nur die eigene Oberfläche, nicht
   jede lokale Datei (`src/main/navigation.js`).
+- Preload: Listener bekommen nicht mehr das rohe IPC-Event (dessen `sender`
+  ist der volle `ipcRenderer`), sondern nur die Nutzdaten — Punkt der
+  Electron-Sicherheitscheckliste.
 - **Bilder der falschen Kampagne**: Karten- und Handoutbilder heissen je
   Kampagne „bild:1“, „bild:2“ …; der Bild-Cache merkte sie nur nach dieser
   Nummer. Nach einem Kampagnenwechsel zeigten Karte, Handouts und das
