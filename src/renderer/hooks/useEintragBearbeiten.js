@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAutoSave } from './useAutoSave.js';
 import { confirmDialog } from '../components/ConfirmDialog.jsx';
 import { zeigeFehler } from './useToast.js';
+import { nurGeaendert, fuehreZusammen } from '../utils/nurGeaendert.js';
 
 const ipc = () => window?.electron?.ipc;
 
@@ -56,13 +57,20 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
     if (!eintrag) { waehle(null); return; }
     const json = JSON.stringify(eintrag);
     if (json !== gespeichert.current) {
+      // Zusammenführen statt ersetzen: vorher verwarf eine Änderung der KI
+      // alles, was im Editor noch nicht gespeichert war (bei Orten ohne
+      // Auto-Save alles seit dem letzten Speichern).
+      const alt = gespeichert.current ? JSON.parse(gespeichert.current) : eintrag;
       gespeichert.current = json;
-      setEdit({ ...eintrag });
+      setEdit((d) => (d ? fuehreZusammen(d, alt, eintrag) : { ...eintrag }));
     }
   }, [liste, auswahlId, waehle]);
 
   const schreibe = useCallback(async (wert) => {
-    await ipc().invoke(`${domaene}:update`, { id: wert.id, data: wert });
+    // Nur Geändertes: die ganze Zeile hätte Änderungen von aussen, die
+    // seit dem Öffnen dazukamen, mit dem alten Stand überschrieben.
+    const patch = gespeichert.current ? nurGeaendert(wert, JSON.parse(gespeichert.current)) : wert;
+    if (Object.keys(patch).length > 0) await ipc().invoke(`${domaene}:update`, { id: wert.id, data: patch });
     gespeichert.current = JSON.stringify(wert);
     setListe((prev) => prev.map((e) => (e.id === wert.id ? wert : e)));
   }, [domaene, setListe]);
