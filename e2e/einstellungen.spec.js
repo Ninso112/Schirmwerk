@@ -42,9 +42,10 @@ test('übernimmt geänderte Hotkeys ohne Neustart', async ({ page }) => {
   // Die Einstellungen werden nach dem Schliessen asynchron neu gelesen:
   // so lange drücken, bis das neue Kürzel greift.
   const suche = page.locator('.search-modal, .search-overlay').first();
+  // Das Kürzel schaltet um: nur drücken, solange die Suche noch zu ist —
+  // ein Wiederholen unter Last schloss sie sonst gleich wieder.
   await expect(async () => {
-    await page.keyboard.press('Control+j');
-    await expect(suche).toBeVisible({ timeout: 500 });
-    // Unter Volllast (parallele Worker) reichten 5 s knapp nicht.
+    if (!(await suche.isVisible())) await page.keyboard.press('Control+j');
+    await expect(suche).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
 });
