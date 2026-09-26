@@ -93,3 +93,16 @@ test('übersetzt den Editor-Kopf auf Englisch', async ({ page }) => {
   await expect(page.locator('.story-section-title')).toHaveText('Edit quest');
   await expect(page.locator('.log-autosave-status')).toHaveText('Auto-Save active');
 });
+
+test('behält die Eingabe, wenn sofort ein anderer Eintrag gewählt wird', async ({ page }) => {
+  // Der Auto-Save hielt nur einen wartenden Wert; der neu gewählte Eintrag
+  // verdrängte ihn, die letzte Eingabe ging verloren.
+  await page.locator('.tabbar-tab', { hasText: 'Story' }).click();
+  await page.locator('.story-subtab', { hasText: 'Quests' }).click();
+  const quests = page.locator('.story-tree .story-scene-item');
+  await quests.first().click();
+  await page.locator('.story-input').first().fill('Schnell getippt');
+  await quests.nth(1).click();
+  await expect.poll(async () => (await schreibvorgaenge(page, 'quests:update')).map((u) => u.data.title))
+    .toContain('Schnell getippt');
+});

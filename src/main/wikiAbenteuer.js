@@ -138,7 +138,8 @@ export function htmlZuText(html) {
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (ganz, e) => {
       if (e[0] === '#') {
         const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
-        return Number.isFinite(code) ? String.fromCodePoint(code) : ganz;
+        // fromCodePoint wirft jenseits von U+10FFFF — ein "&#99999999;" liess sonst den ganzen Import scheitern.
+        return Number.isInteger(code) && code <= 0x10ffff ? String.fromCodePoint(code) : ganz;
       }
       return ENTITAETEN[e.toLowerCase()] ?? ganz;
     });

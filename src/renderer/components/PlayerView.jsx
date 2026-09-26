@@ -56,6 +56,10 @@ export default function PlayerView() {
   const [xKarte, setXKarte] = useState(false);
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(0);
   const nebelCanvasRef = useRef(null);
+  // Zuletzt gelesener Nebel als Text: jede Änderung irgendwo in der App lädt
+  // die Ansicht neu, und ein frisch geparster Nebel ist immer ein neues
+  // Objekt — der ganze Nebel wurde dann jedes Mal neu gezeichnet.
+  const nebelRohRef = useRef(null);
   // Verweise ("bild:<id>") oder ältere Dateipfade; siehe useBildUrl.
   const kartenBildUrl = useBildUrl(kartenBild);
   const handoutBild = useBildUrl(handout?.imagePath || null);
@@ -99,7 +103,11 @@ export default function PlayerView() {
     setKartenBild(karte?.image_path || null);
     setKampagne(typeof name === 'string' ? name : '');
     setHandout(leseHandout(blatt));
-    setNebel(leseNebel(karte?.fog));
+    const nebelRoh = karte?.fog ?? null;
+    if (nebelRoh !== nebelRohRef.current) {
+      nebelRohRef.current = nebelRoh;
+      setNebel(leseNebel(nebelRoh));
+    }
     setKalender(leseKalender(kalenderRoh));
     setXKarte(leseSicherheit(sicherheitRoh).xKarte);
     // Nur Spielercharaktere, die überhaupt Geistesblitzpunkte haben.

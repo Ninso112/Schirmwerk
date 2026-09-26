@@ -4,6 +4,10 @@ import { htmlZuText, listeWikiAbenteuer, ladeWikiAbenteuer, ladeWikiBild } from 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('htmlZuText', () => {
+  it('lässt ungültige Zeichenverweise stehen, statt zu werfen', () => {
+    expect(htmlZuText('<p>a &#99999999; &#x41;</p>')).toBe('a &#99999999; A');
+  });
+
   it('macht aus Wiki-HTML lesbaren Text mit Überschriften und Listen', () => {
     const html = '<h2><span class="mw-headline">Setting</span></h2><p>Nebel &amp; Regen.<br>Zweite Zeile</p>'
       + '<ul><li>Laterne</li><li>Seil</li></ul><script>boese()</script>'
