@@ -12,6 +12,11 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Unbekannte, `update_npc` kann `bekannt` setzen, „Was bisher geschah“ lässt
   sie weg.
 
+### Geändert
+- Die Spielerkarte zeigt nur noch Marker von Orten, die „den Spielern bekannt“
+  sind; ein geheimes Versteck verriet sich sonst samt Namen. „An Spieler
+  zeigen“ am Ort macht ihn bekannt.
+
 ### Geändert: alles nach dem Grundregelwerk (Regelwerk.pdf)
 - **Kritische Würfe** wie auf Seite 20: kritischer Erfolg bis 10 % des Werts,
   kritischer Misserfolg ab 90 + 10 % bis 100 (kaufmännisch gerundet). Ein

@@ -91,7 +91,9 @@ export default function PlayerView() {
     const aktiv = Array.isArray(szenen) ? szenen.find((s) => s.status === 'Aktiv') : null;
     setSzene(aktiv || null);
     setMarker(karte && Array.isArray(orte)
-      ? orte.filter((o) => o.map_id === karte.id && o.marker_x != null && o.marker_y != null)
+      // Nur Orte, die die Gruppe kennt (Schalter "Den Spielern bekannt") — der
+      // Marker samt Namen verriete sonst etwa ein geheimes Versteck.
+      ? orte.filter((o) => o.bekannt && o.map_id === karte.id && o.marker_x != null && o.marker_y != null)
       : []);
     setKampf(kampfStand?.phase === 'combat' ? kampfStand : null);
     setKartenBild(karte?.image_path || null);

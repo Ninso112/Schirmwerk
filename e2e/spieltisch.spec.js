@@ -59,8 +59,9 @@ test.describe('Hauptfenster', () => {
 
   test('wechselt die Karte und gibt sie den Spielern frei', async ({ page }) => {
     await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
-    // Ravenna liegt auf dem Hafen, nicht in der Kanalisation.
-    await expect(page.locator('.map-marker')).toHaveCount(1);
+    // Ravenna und das (unbekannte) Versteck liegen auf dem Hafen, nicht in
+    // der Kanalisation. Die Spielleitung sieht auch Unbekanntes.
+    await expect(page.locator('.map-marker')).toHaveCount(2);
     await page.locator('.map-karten-wahl').selectOption({ label: 'Kanalisation' });
     await expect(page.locator('.map-marker')).toHaveCount(0);
 

@@ -45,9 +45,11 @@ export function installElectronStub() {
     ],
     'locations:getAll': [
       { id: 4, name: 'Ravenna', type: 'Stadt', description: 'Freie Hafenstadt',
-        marker_x: 0.25, marker_y: 0.4, map_id: 1,
+        marker_x: 0.25, marker_y: 0.4, map_id: 1, bekannt: 1,
         // Darf in der Spieleransicht NIE auftauchen:
         secrets: 'GEHEIM-ORT: Unter dem Markt liegt die Krypta.' },
+      // Der Gruppe unbekannt: kein Marker auf der Spielerkarte.
+      { id: 6, name: 'GEHEIM-VERSTECK', type: 'Versteck', marker_x: 0.7, marker_y: 0.6, map_id: 1, bekannt: 0 },
     ],
     'story:getAll': [
       { id: 5, title: 'Der Hafen bei Nacht', act: 1, chapter: 2, status: 'Aktiv', sort_order: 0,

@@ -28,9 +28,10 @@ test('NSC als bekannt markieren', async ({ page }) => {
 test('Einen Ort herzeigen macht ihn bekannt', async ({ page }) => {
   await page.locator('.tabbar-tab', { hasText: 'Karte' }).click();
   await page.locator('.map-subtab', { hasText: 'Orte' }).click();
-  await page.locator('.map-loc-item', { hasText: 'Ravenna' }).click();
+  await page.locator('.map-loc-item', { hasText: 'GEHEIM-VERSTECK' }).click();
+  await expect(page.getByLabel('Den Spielern bekannt')).not.toBeChecked();
   await page.getByRole('button', { name: 'An Spieler zeigen' }).click();
-  await expect.poll(() => letzter(page, 'locations:update')).toEqual({ id: 4, data: { bekannt: 1 } });
+  await expect.poll(() => letzter(page, 'locations:update')).toEqual({ id: 6, data: { bekannt: 1 } });
   await expect(page.getByLabel('Den Spielern bekannt')).toBeChecked();
 });
 

@@ -49,5 +49,7 @@ test.describe('Spieleransicht', () => {
   test('zeigt die Karte mit Markern', async ({ page }) => {
     await expect(page.locator('.player-map')).toBeVisible();
     await expect(page.locator('.player-map-marker')).toHaveCount(1);
+    // Der unbekannte Ort bleibt verborgen, samt Namen im Tooltip.
+    await expect(page.locator('.player-map-marker[title="GEHEIM-VERSTECK"]')).toHaveCount(0);
   });
 });
