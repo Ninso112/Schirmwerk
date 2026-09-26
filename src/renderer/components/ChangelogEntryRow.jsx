@@ -20,7 +20,7 @@ const ENTITY_KEYS = {
   faction: 'changelogEntityFaction', item: 'changelogEntityItem',
   random_table: 'changelogEntityRandomTable',
   chronicle_entry: 'changelogEntityChronicle',
-  clue: 'changelogEntityClue',
+  clue: 'changelogEntityClue', handout: 'changelogEntityHandout',
 };
 const ACTION_KEYS = { create: 'changelogCreate', update: 'changelogUpdate', delete: 'changelogDelete' };
 
@@ -29,6 +29,13 @@ const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUnd
   // Ein Anlegen lässt sich ebenfalls zurücknehmen (der Datensatz wird
   // gelöscht) — dafür braucht es keinen Vorher-Zustand.
   const canUndo = entry.action === 'create' || Boolean(entry.old_value);
+  // Quelle 'ki:<Anfrage>' (mitQuelle); vorher wurde auf 'ai' geprüft, das
+  // es nie gab — das Abzeichen erschien nie. ':zurueck' = per
+  // "KI-Änderungen zurücknehmen" schon verworfen.
+  const quelle = String(entry.source ?? '');
+  const vonKi = quelle.startsWith('ki:');
+  const zurueckgenommen = quelle.endsWith(':zurueck');
+  const anzeige = zurueckgenommen ? 'done' : status;
   return (
     <li className="changelog-entry">
       <div className="changelog-entry-main">
@@ -38,7 +45,7 @@ const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUnd
         <span className="changelog-entry-entity">
           {ENTITY_KEYS[entry.entity_type] ? t(ENTITY_KEYS[entry.entity_type]) : entry.entity_type} #{entry.entity_id}
         </span>
-        {entry.source === 'ai' && (
+        {vonKi && (
           <span className="changelog-badge changelog-badge--ai">{t('changelogAiBadge')}</span>
         )}
       </div>
@@ -49,10 +56,10 @@ const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUnd
         <button
           type="button"
           className="changelog-undo-btn"
-          disabled={status === 'pending' || status === 'done'}
+          disabled={anzeige === 'pending' || anzeige === 'done'}
           onClick={() => onUndo(entry.id)}
         >
-          {t(STATUS_KEYS[status] || 'changelogUndo')}
+          {t(STATUS_KEYS[anzeige] || 'changelogUndo')}
         </button>
       )}
     </li>

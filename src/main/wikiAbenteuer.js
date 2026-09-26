@@ -62,7 +62,8 @@ export async function ladeWikiAbenteuer(titel) {
   const echterTitel = json?.parse?.title || name;
   return {
     titel: echterTitel,
-    bilder: await wikiBilder(echterTitel),
+    // Bilder sind Zugabe: scheitert nur ihre Liste, kommt der Text trotzdem.
+    bilder: await wikiBilder(echterTitel).catch(() => []),
     text: htmlZuText(html),
     quelle: `https://howtobeahero.de/index.php?title=${encodeURIComponent(echterTitel.replace(/ /g, '_'))}`,
     lizenz: WIKI_LIZENZ,

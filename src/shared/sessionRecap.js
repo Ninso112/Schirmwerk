@@ -6,18 +6,23 @@
 // abtippen. Hier wird daraus ein Vorschlag — ausdrücklich ein Entwurf,
 // den die Spielleitung überschreibt.
 
-/** Anzeigenamen der Entitätstypen aus dem Changelog. */
+/**
+ * Anzeigenamen der Entitätstypen aus dem Changelog, [Einzahl, Mehrzahl].
+ * Vorher wurde die Mehrzahl mit angehängtem "e" gebildet ("Szenee",
+ * "NSCe"), und Plot-Hooks standen unter dem falschen Schlüssel.
+ */
 const TYP_LABEL = {
-  character: 'Charakter',
-  npc: 'NSC',
-  scene: 'Szene',
-  location: 'Ort',
-  quest: 'Quest',
-  faction: 'Fraktion',
-  item: 'Gegenstand',
-  note: 'Notiz',
-  clue: 'Hinweis',
-  plotHook: 'Plot-Hook',
+  character: ['Charakter', 'Charaktere'],
+  npc: ['NSC', 'NSCs'],
+  scene: ['Szene', 'Szenen'],
+  location: ['Ort', 'Orte'],
+  quest: ['Quest', 'Quests'],
+  faction: ['Fraktion', 'Fraktionen'],
+  item: ['Gegenstand', 'Gegenstände'],
+  note: ['Notiz', 'Notizen'],
+  clue: ['Hinweis', 'Hinweise'],
+  plot_hook: ['Plot-Hook', 'Plot-Hooks'],
+  handout: ['Handout', 'Handouts'],
 };
 
 const AKTION_LABEL = {
@@ -57,7 +62,11 @@ function alsObjekt(roh) {
 function nameVon(eintrag) {
   const neu = alsObjekt(eintrag?.new_value);
   const alt = alsObjekt(eintrag?.old_value);
-  return String(neu?.name || neu?.title || alt?.name || alt?.title || '').trim();
+  const name = String(neu?.name || neu?.title || alt?.name || alt?.title || '').trim();
+  if (name) return name;
+  // Plot-Hooks haben nur eine Beschreibung — gekürzt, sonst fehlten sie ganz.
+  const text = String(neu?.description || alt?.description || '').trim().replace(/\s+/g, ' ');
+  return text.length > 60 ? `${text.slice(0, 57)}…` : text;
 }
 
 /**
@@ -92,6 +101,8 @@ export function fasseZusammen(eintraege) {
     const typ = String(e?.entity_type ?? '').trim();
     const aktion = String(e?.action ?? '').trim();
     if (!typ || NICHT_PROTOKOLLIEREN.has(typ) || !AKTION_LABEL[aktion]) continue;
+    // Per "KI-Änderungen zurücknehmen" verworfen (undoQuelle): nicht geschehen.
+    if (String(e?.source ?? '').endsWith(':zurueck')) continue;
     const name = nameVon(e);
     if (!name) continue;
 
@@ -103,9 +114,8 @@ export function fasseZusammen(eintraege) {
   const zeilen = [];
   for (const [schluessel, namen] of gruppen) {
     const [typ, aktion] = schluessel.split('|');
-    const label = TYP_LABEL[typ] || typ;
-    const mehrzahl = namen.size > 1 ? `${label}e` : label;
-    zeilen.push(`${mehrzahl} ${AKTION_LABEL[aktion]}: ${[...namen].join(', ')}`);
+    const [einzahl, mehrzahl] = TYP_LABEL[typ] || [typ, typ];
+    zeilen.push(`${namen.size > 1 ? mehrzahl : einzahl} ${AKTION_LABEL[aktion]}: ${[...namen].join(', ')}`);
   }
   return zeilen;
 }

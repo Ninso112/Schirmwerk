@@ -48,8 +48,21 @@ describe('fasseZusammen', () => {
       eintrag(2, 'npc', 'create', 'Plünderer'),
       eintrag(3, 'scene', 'update', 'Der Hafen bei Nacht'),
     ]);
-    expect(zeilen).toContain('NSCe angelegt: Ghul, Plünderer');
+    expect(zeilen).toContain('NSCs angelegt: Ghul, Plünderer');
     expect(zeilen).toContain('Szene geändert: Der Hafen bei Nacht');
+  });
+
+  it('bildet die Mehrzahl richtig und kennt Plot-Hooks', () => {
+    const zeilen = fasseZusammen([
+      eintrag(1, 'scene', 'create', 'Gruft'), eintrag(2, 'scene', 'create', 'Hafen'),
+      eintrag(3, 'item', 'create', 'Seil'), eintrag(4, 'item', 'create', 'Laterne'),
+      { id: 5, entity_type: 'plot_hook', action: 'create', new_value: JSON.stringify({ description: 'Wer schrieb den Brief?' }) },
+    ]);
+    expect(zeilen).toEqual(['Szenen angelegt: Gruft, Hafen', 'Gegenstände angelegt: Seil, Laterne', 'Plot-Hook angelegt: Wer schrieb den Brief?']);
+  });
+
+  it('lässt zurückgenommene KI-Änderungen weg', () => {
+    expect(fasseZusammen([{ ...eintrag(1, 'npc', 'create', 'Ghul'), source: 'ki:abc:zurueck' }])).toEqual([]);
   });
 
   it('nennt jeden Namen nur einmal', () => {

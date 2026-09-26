@@ -44,7 +44,7 @@ export default function AbendAbschluss({ onClose }) {
   useEffect(() => {
     if (!ipc?.invoke) return;
     const hole = (k, a) => ipc.invoke(k, a).catch(() => []);
-    Promise.all([hole('sessions:getAll'), hole('changelog:getAll'), hole('chronicle:getAll'), hole('diceLog:list', { limit: 1000 }), hole('characters:getAll'), hole('clues:getAll')])
+    Promise.all([hole('sessions:getAll'), hole('changelog:getAll', 1000), hole('chronicle:getAll'), hole('diceLog:list', { limit: 1000 }), hole('characters:getAll'), hole('clues:getAll')])
       .then(([sessions, changelog, chronik, wuerfe, chars, hinweise]) => {
         setCharaktere((chars || []).filter((c) => c.is_player_character !== 0));
         setEntwurf(abendEntwurf({ sessions, changelog, chronik, wuerfe, t }));

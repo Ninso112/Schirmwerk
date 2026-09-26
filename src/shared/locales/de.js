@@ -1095,6 +1095,7 @@ export default {
   fileFilterImages: 'Bilder',
   changelogEntityItem: 'Gegenstand',
   changelogEntityClue: 'Hinweis',
+  changelogEntityHandout: 'Handout',
   changelogEntityRandomTable: 'Zufallstabelle',
   modelLabel: 'Modell',
   temperatureLabel: 'Temperatur',

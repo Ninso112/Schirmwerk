@@ -742,9 +742,11 @@ function registerIpcHandlers() {
   });
 
   // --- Changelog-Handler ---
-  ipcMain.handle('changelog:getAll', () => {
+  // limit: "Abend abschliessen" braucht mehr als die letzten 200 — ein
+  // Abenteuer-Import allein legt so viele an.
+  ipcMain.handle('changelog:getAll', (_e, limit) => {
     try {
-      return listChangelog(200);
+      return listChangelog(Number.isInteger(limit) ? limit : 200);
     } catch (err) { swallowError(err, 'changelog:getAll'); return []; }
   });
 

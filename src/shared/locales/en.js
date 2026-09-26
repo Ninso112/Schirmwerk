@@ -1053,6 +1053,7 @@ export default {
   fileFilterImages: 'Images',
   changelogEntityItem: 'Item',
   changelogEntityClue: 'Clue',
+  changelogEntityHandout: 'Handout',
   changelogEntityRandomTable: 'Random table',
   modelLabel: 'Model',
   temperatureLabel: 'Temperature',

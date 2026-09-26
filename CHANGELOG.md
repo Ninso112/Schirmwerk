@@ -51,6 +51,17 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Initiative, Parade, Schaden) statt der Pasch-Regel.
 
 ### Behoben (Fehlersuche)
+- Sitzungsprotokoll-Entwurf: falsche Mehrzahl („Szenee“, „NSCe“, „Queste“),
+  Plot-Hooks fehlten ganz (falscher Schlüssel, kein Name), per „KI-Änderungen
+  zurücknehmen“ verworfene Einträge standen trotzdem drin, und es wurden nur
+  die letzten 200 Änderungen gelesen — nach einem Abenteuer-Import fehlte der
+  Anfang des Abends. Jetzt bis zu 1000.
+- Änderungsprotokoll: das KI-Abzeichen erschien nie (geprüft wurde auf `ai`,
+  gespeichert wird `ki:…`); Handouts standen als roher Typname da; schon
+  zurückgenommene KI-Änderungen liessen sich noch einmal „zurücknehmen“.
+- Strg+Z übersprang schon zurückgenommene KI-Änderungen nicht und schien
+  dann wirkungslos.
+- Wiki-Abenteuer: scheitert nur die Bilderliste, kommt der Text trotzdem.
 - **Charakter- und NSC-Bogen überschrieben Änderungen von aussen**: der
   Auto-Save schrieb immer den ganzen Bogen. Senkte die KI im Chat die LP,
   während der Bogen offen war, stellte die nächste Eingabe (etwa in den

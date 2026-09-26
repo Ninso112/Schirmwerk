@@ -308,7 +308,10 @@ export default function App() {
     try {
       const entries = await window?.electron?.ipc?.invoke('changelog:getAll');
       if (!Array.isArray(entries)) return;
-      const ziel = entries.find((e) => !undoStackRef.current.includes(e.id));
+      // Schon per "KI-Änderungen zurücknehmen" verworfene Einträge
+      // überspringen: Strg+Z nähme sie sonst ein zweites Mal zurück und
+      // schiene wirkungslos.
+      const ziel = entries.find((e) => !undoStackRef.current.includes(e.id) && !String(e.source ?? '').endsWith(':zurueck'));
       if (ziel && await aendereVerlauf('changelog:undo', ziel.id)) {
         undoStackRef.current.push(ziel.id);
         neuesterEintragRef.current = entries[0].id;

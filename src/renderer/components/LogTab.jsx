@@ -141,7 +141,7 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
     const api = window?.electron?.ipc;
     if (!api?.invoke) return;
     try {
-      const changelog = await api.invoke('changelog:getAll').catch(() => []);
+      const changelog = await api.invoke('changelog:getAll', 1000).catch(() => []);
       // ausProtokoll ist nur für die Meldung da — als Spalte gibt es das
       // nicht, das Speichern des Entwurfs scheiterte daran.
       const { ausProtokoll, ...entwurf } = entwurfAusChangelog(sessions, changelog);

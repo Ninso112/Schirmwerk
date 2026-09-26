@@ -132,7 +132,7 @@ nach Namen.
 | Channel             | Richtung | Payload      | Rückgabe       |
 |---------------------|----------|--------------|----------------|
 | `context:build`     | R → M    | —            | `Context`      |
-| `changelog:getAll`  | R → M    | —            | `ChangelogEntry[]` (letzte 200) |
+| `changelog:getAll`  | R → M    | `limit?`     | `ChangelogEntry[]` (neueste zuerst; Standard 200, höchstens 1000) |
 | `changelog:undo`    | R → M    | `id`         | `{ ok, message? }` |
 | `changelog:redo`    | R → M    | `id`         | `{ ok, message? }` |
 | `changelog:forEntry` | R → M   | `{ table, id }` | `ChangelogEntry[]` (neueste zuerst) — Verlauf eines Eintrags; `table` wie die Suchtreffer-Typen |
