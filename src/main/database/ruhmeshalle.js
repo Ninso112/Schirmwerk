@@ -3,7 +3,7 @@
 // samt Porträt hierher — mit letzten Worten und Taten. Aus der Halle lässt
 // sich eine Figur auch wieder zurückholen.
 
-import { getDb, dbInsert, dbDelete } from './_core.js';
+import { getDb, dbInsert, dbDelete, nurSpaltenVon } from './_core.js';
 import { copyPortrait, deletePortrait } from './portraits.js';
 
 // Abschied und Rückkehr laufen bewusst am Änderungsprotokoll vorbei: die
@@ -74,7 +74,7 @@ export function holeZurueck(id) {
     // Beziehungen, Pinnwand und Verlauf zeigen dann wieder auf die Figur.
     const frei = Number.isInteger(figur.id) && !db.prepare('SELECT 1 FROM characters WHERE id = ?').get(figur.id);
     if (!frei) delete figur.id;
-    const neu = Number(dbInsert('characters', { ...figur, name: figur.name || row.name }));
+    const neu = Number(dbInsert('characters', { ...nurSpaltenVon('characters', figur), name: figur.name || row.name }));
     copyPortrait('hall', row.id, 'character', neu);
     deleteRuhmeshalle(row.id);
     return neu;

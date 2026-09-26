@@ -53,6 +53,27 @@ describe('Inhalte aus einer anderen Kampagne übernehmen', () => {
   });
 });
 
+describe('Übernahme aus einer älteren Kampagne', () => {
+  it('kopiert NSCs, auch wenn die Quelle noch eine inzwischen entfernte Spalte hat', () => {
+    db.initDatabase('alt-quelle');
+    db.createNpc({ name: 'Greta' });
+    // Stand vor der Migration: die Quelle wurde seit dem Update nie geöffnet.
+    db.getDb().exec("ALTER TABLE npcs ADD COLUMN portrait_path TEXT DEFAULT ''");
+    db.getDb().exec("UPDATE npcs SET portrait_path = '/alt/greta.png'");
+    db.closeDatabase();
+
+    db.initDatabase('alt-ziel');
+    const quelle = oeffneKampagneLesend('alt-quelle');
+    try {
+      const liste = db.listeAusKampagne(quelle, 'npcs');
+      expect(db.kopiereAusKampagne(quelle, 'npcs', liste.map((e) => e.id))).toBe(1);
+    } finally {
+      quelle.close();
+    }
+    expect(db.getAllNpcs().map((n) => n.name)).toEqual(['Greta']);
+  });
+});
+
 describe('Kampagne aufräumen', () => {
   it('entfernt nur Bilder, auf die nichts mehr zeigt — auch kein Rückgängig', () => {
     const alt = db.speichereBild(BILD);

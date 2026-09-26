@@ -23,6 +23,10 @@ Alle nennenswerten Änderungen an Schirmwerk.
   lud die Liste neu (KI-Änderung, Undo), verwarf das alle ungespeicherten
   Eingaben — bei Orten, die keinen Auto-Save haben, alles seit dem letzten
   Speichern. Jetzt wird zusammengeführt, und gespeichert wird nur Geändertes.
+- „Aus Kampagne übernehmen“: NSCs aus einer älteren Kampagne, die seit dem
+  Update nicht geöffnet wurde, liessen sich nicht kopieren („no column named
+  portrait_path“). Übernahme und „Zurückholen“ aus der Ruhmeshalle nehmen nur
+  noch Spalten mit, die es in der Kampagne gibt.
 - Eine Bestiarium-Sicherung wurde vor dem Zurückspielen nicht geprüft; eine
   kaputte oder fremde Datei machte das Bestiarium unbrauchbar.
 - Die Zeiten in der Änderungsliste gingen 1–2 Stunden nach (UTC als Ortszeit gelesen).

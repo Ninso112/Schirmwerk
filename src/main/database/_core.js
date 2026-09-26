@@ -826,6 +826,18 @@ export function dbDelete(table, id, entityType = null) {
   })();
 }
 
+/**
+ * Nur die Felder, die `table` heute als Spalte hat. Für Daten aus einer
+ * anderen Schema-Fassung (ältere Kampagne, Schnappschuss der Ruhmeshalle):
+ * eine dort noch vorhandene, hier entfernte Spalte liess das INSERT sonst
+ * mit "no column named …" scheitern.
+ */
+export function nurSpaltenVon(table, data) {
+  assertTable(table);
+  const spalten = new Set(getDb().prepare(`PRAGMA table_info(${table})`).all().map((s) => s.name));
+  return Object.fromEntries(Object.entries(data).filter(([k]) => spalten.has(k)));
+}
+
 function vorherZustand(database, table, id) {
   return database.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
 }
