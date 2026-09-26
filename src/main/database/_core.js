@@ -430,6 +430,11 @@ export function initDatabase(campaignName = 'default') {
     try { db.close(); } catch { /* bereits geschlossen */ }
   }
   db = neu;
+  // Sofort mit umstellen, nicht erst am Ende: wirft eine Migration unten,
+  // zeigte der Name sonst auf die alte Kampagne, die Verbindung aber auf
+  // die neue — Backup und Export sicherten dann die falsche Datenbank
+  // unter dem alten Namen.
+  activeCampaign = safeName;
 
   // Altlast: enemy_templates lag früher pro Kampagne und wurde nie von
   // Code berührt. Das Bestiarium liegt jetzt global in bestiarium.db.
@@ -507,7 +512,6 @@ export function initDatabase(campaignName = 'default') {
   // Hier zu stehen macht das sichtbar, statt es zu umgehen.
   entferneAltlastSpalten(db, safeName);
 
-  activeCampaign = safeName;
   return db;
 }
 

@@ -144,3 +144,13 @@ export const HOTKEY_DEFAULTS = Object.freeze({
   xCard: 'KeyX', // X-Karte im Spielerfenster zeigen/aufheben
   quickNote: 'KeyN', // Schnellnotiz für das Sitzungsprotokoll
 });
+
+/**
+ * Heutiges Datum als JJJJ-MM-TT in Ortszeit. toISOString() liefert UTC:
+ * in Deutschland stand zwischen Mitternacht und 1 bzw. 2 Uhr der Vortag
+ * im Sitzungsprotokoll und beim Enthüllen eines Hinweises.
+ */
+export function heuteLokal(jetzt = new Date()) {
+  const zwei = (n) => String(n).padStart(2, '0');
+  return `${jetzt.getFullYear()}-${zwei(jetzt.getMonth() + 1)}-${zwei(jetzt.getDate())}`;
+}

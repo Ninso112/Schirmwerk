@@ -1,4 +1,5 @@
 import { getDb, dbGetAll, dbInsert, dbUpdate, dbDelete } from './_core.js';
+import { heuteLokal } from '../../shared/constants.js';
 
 // Was der Renderer an einem Hinweis setzen darf.
 const FELDER = ['title', 'text', 'revealed', 'linked_scene_id', 'linked_location_id', 'notes'];
@@ -22,7 +23,7 @@ export function getAllClues() {
 export function createClue(data) {
   const werte = bereinige(data);
   if (!werte.title?.trim()) throw new Error('Der Hinweis braucht einen Titel.');
-  if (werte.revealed) werte.revealed_at = new Date().toISOString().slice(0, 10);
+  if (werte.revealed) werte.revealed_at = heuteLokal();
   return dbInsert('clues', werte, [], 'clue');
 }
 
@@ -34,7 +35,7 @@ export function updateClue(id, data) {
   const werte = bereinige(data);
   if ('revealed' in werte) {
     const vorher = getDb().prepare('SELECT revealed FROM clues WHERE id = ?').get(id)?.revealed;
-    if (vorher !== werte.revealed) werte.revealed_at = werte.revealed ? new Date().toISOString().slice(0, 10) : null;
+    if (vorher !== werte.revealed) werte.revealed_at = werte.revealed ? heuteLokal() : null;
   }
   return dbUpdate('clues', id, werte, [], 'clue');
 }

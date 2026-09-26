@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
 import { entwurfAusChangelog } from '../../shared/sessionRecap.js';
+import { heuteLokal } from '../../shared/constants.js';
 import { ladeUeberblick } from '../utils/ueberblick.js';
 import { showToast } from '../hooks/useToast.js';
 import { promptDialog } from './ConfirmDialog.jsx';
@@ -161,7 +162,7 @@ export default function LogTab({ sprungziel = null, onSprungzielErledigt } = {})
     const nextNumber = sessions.length > 0 ? Math.max(...sessions.map(s => s.session_number || 0)) + 1 : 1;
     sitzung.neu({
       session_number: nextNumber,
-      date: new Date().toISOString().slice(0, 10),
+      date: heuteLokal(),
       players_present: [],
       summary: '',
       decisions: '',

@@ -78,9 +78,32 @@ class ProviderError extends Error {
   }
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * Wartet `ms`, bricht aber bei `signal` sofort ab. Vorher lief die Pause
+ * zwischen zwei Versuchen weiter: nach einem 429 mit langem Retry-After
+ * half "Abbrechen" erst, wenn die Wartezeit um war.
+ */
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const abbruch = () => {
+      clearTimeout(timer);
+      const err = new Error('Anfrage abgebrochen.');
+      err.name = 'AbortError';
+      err.abgebrochen = true;
+      reject(err);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', abbruch);
+      resolve();
+    }, ms);
+    if (signal?.aborted) abbruch();
+    else signal?.addEventListener?.('abort', abbruch, { once: true });
+  });
 }
+
+// Länger als das wartet niemand vor dem Bildschirm: ein Retry-After von
+// einer Stunde wird als Fehler gemeldet statt still abgesessen.
+const MAX_RETRY_WARTEN_MS = 60_000;
 
 function getApiKey(explicitKey, apiBackend) {
   const key =
@@ -287,65 +310,68 @@ async function sendStreaming({ apiKey, body, onDelta, lebenszeichen, signal, api
   let done = false;
   const toolCallsMap = {}; // index → { id, type, function: { name, arguments } }
 
-  try {
-  while (!done) {
-    const { value, done: streamDone } = await reader.read();
-    if (streamDone) break;
-    // Jedes Stück zählt als Lebenszeichen, nicht nur sichtbarer Text: ein
-    // Modell, das lange nur Werkzeug-Argumente oder Denkschritte streamt,
-    // lief sonst nach CHAT_TIMEOUT_MS in den Wachhund.
-    lebenszeichen?.();
+  /** Eine SSE-Zeile auswerten; true bei [DONE]. */
+  const verarbeite = (rawLine) => {
+    const line = rawLine.trim();
+    if (!line.startsWith('data:')) return false;
 
-    buffer += decoder.decode(value, { stream: true });
+    const data = line.slice('data:'.length).trim();
+    if (!data) return false;
+    if (data === '[DONE]') return true;
 
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
+    let json;
+    try {
+      json = JSON.parse(data);
+    } catch {
+      return false;
+    }
 
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line.startsWith('data:')) continue;
+    const delta =
+      json?.choices?.[0]?.delta?.content ??
+      json?.choices?.[0]?.message?.content ??
+      json?.choices?.[0]?.text ??
+      '';
 
-      const data = line.slice('data:'.length).trim();
-      if (!data) continue;
-      if (data === '[DONE]') {
-        done = true;
-        break;
-      }
+    if (typeof delta === 'string' && delta.length > 0) {
+      fullText += delta;
+      onDelta?.(delta);
+    }
 
-      let json;
-      try {
-        json = JSON.parse(data);
-      } catch {
-        continue;
-      }
-
-      const delta =
-        json?.choices?.[0]?.delta?.content ??
-        json?.choices?.[0]?.message?.content ??
-        json?.choices?.[0]?.text ??
-        '';
-
-      if (typeof delta === 'string' && delta.length > 0) {
-        fullText += delta;
-        onDelta?.(delta);
-      }
-
-      const deltaToolCalls = json?.choices?.[0]?.delta?.tool_calls;
-      if (Array.isArray(deltaToolCalls)) {
-        for (const tc of deltaToolCalls) {
-          const idx = tc.index ?? 0;
-          if (!toolCallsMap[idx]) {
-            toolCallsMap[idx] = { id: tc.id ?? '', type: 'function', function: { name: tc.function?.name ?? '', arguments: '' } };
-          }
-          if (tc.function?.arguments) {
-            toolCallsMap[idx].function.arguments += tc.function.arguments;
-          }
-          if (tc.id && !toolCallsMap[idx].id) toolCallsMap[idx].id = tc.id;
-          if (tc.function?.name && !toolCallsMap[idx].function.name) toolCallsMap[idx].function.name = tc.function.name;
+    const deltaToolCalls = json?.choices?.[0]?.delta?.tool_calls;
+    if (Array.isArray(deltaToolCalls)) {
+      for (const tc of deltaToolCalls) {
+        const idx = tc.index ?? 0;
+        if (!toolCallsMap[idx]) {
+          toolCallsMap[idx] = { id: tc.id ?? '', type: 'function', function: { name: tc.function?.name ?? '', arguments: '' } };
         }
+        if (tc.function?.arguments) {
+          toolCallsMap[idx].function.arguments += tc.function.arguments;
+        }
+        if (tc.id && !toolCallsMap[idx].id) toolCallsMap[idx].id = tc.id;
+        if (tc.function?.name && !toolCallsMap[idx].function.name) toolCallsMap[idx].function.name = tc.function.name;
       }
     }
-  }
+    return false;
+  };
+
+  try {
+    while (!done) {
+      const { value, done: streamDone } = await reader.read();
+      if (streamDone) break;
+      // Jedes Stück zählt als Lebenszeichen, nicht nur sichtbarer Text: ein
+      // Modell, das lange nur Werkzeug-Argumente oder Denkschritte streamt,
+      // lief sonst nach CHAT_TIMEOUT_MS in den Wachhund.
+      lebenszeichen?.();
+
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      done = lines.some(verarbeite);
+    }
+    // Endet der Stream ohne abschliessenden Zeilenumbruch, stand die letzte
+    // Zeile noch im Puffer — und mit ihr das Ende der Antwort.
+    if (!done) (buffer + decoder.decode()).split('\n').some(verarbeite);
   } finally {
     // Verbindung in jedem Fall freigeben, auch wenn read() geworfen hat.
     try { reader.releaseLock(); } catch { /* Reader bereits freigegeben */ }
@@ -361,7 +387,7 @@ async function sendStreaming({ apiKey, body, onDelta, lebenszeichen, signal, api
   return { content: fullText, tool_calls: null };
 }
 
-async function sendWithRetry(executor, { maxRetries, baseDelayMs }) {
+async function sendWithRetry(executor, { maxRetries, baseDelayMs, signal }) {
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
       return await executor();
@@ -372,7 +398,8 @@ async function sendWithRetry(executor, { maxRetries, baseDelayMs }) {
       const backoff = Math.round(baseDelayMs * 2 ** attempt + Math.random() * 200);
       const retryAfterMs = err instanceof ProviderError ? err.retryAfterMs : null;
       const delay = typeof retryAfterMs === 'number' ? Math.max(backoff, retryAfterMs) : backoff;
-      await sleep(delay);
+      if (delay > MAX_RETRY_WARTEN_MS) throw err;
+      await sleep(delay, signal);
     }
   }
 
@@ -482,10 +509,10 @@ export async function sendChatMessage(
   };
 
   try {
-    return await sendWithRetry(executor, { maxRetries, baseDelayMs });
+    return await sendWithRetry(executor, { maxRetries, baseDelayMs, signal: options.signal });
   } catch (err) {
     if (tryStreaming && onDelta && !deltaDelivered && err instanceof ProviderError && isRetryableStatus(err.status)) {
-      return await sendWithRetry(ohneStream, { maxRetries, baseDelayMs });
+      return await sendWithRetry(ohneStream, { maxRetries, baseDelayMs, signal: options.signal });
     }
     throw err;
   }

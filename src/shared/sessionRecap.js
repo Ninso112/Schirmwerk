@@ -6,6 +6,8 @@
 // abtippen. Hier wird daraus ein Vorschlag — ausdrücklich ein Entwurf,
 // den die Spielleitung überschreibt.
 
+import { heuteLokal } from './constants.js';
+
 /**
  * Anzeigenamen der Entitätstypen aus dem Changelog, [Einzahl, Mehrzahl].
  * Vorher wurde die Mehrzahl mit angehängtem "e" gebildet ("Szenee",
@@ -168,7 +170,7 @@ export function entwurfAusChangelog(sessions, changelog, heute) {
 
   return {
     session_number: (letzte?.session_number ?? 0) + 1,
-    date: heute || new Date().toISOString().slice(0, 10),
+    date: heute || heuteLokal(),
     players_present: Array.isArray(letzte?.players_present) ? [...letzte.players_present] : [],
     summary: zeilen.join('\n'),
     decisions: '',

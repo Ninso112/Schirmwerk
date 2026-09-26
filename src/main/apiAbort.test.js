@@ -179,3 +179,38 @@ describe('istAbbruch', () => {
     expect(istAbbruch(null)).toBe(false);
   });
 });
+
+describe('Randfälle des Streams und der Wiederholung', () => {
+  it('liest die letzte Zeile auch ohne abschliessenden Zeilenumbruch', async () => {
+    await starteServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.write('data: {"choices":[{"delta":{"content":"Hal"}}]}\n\n');
+      res.end('data: {"choices":[{"delta":{"content":"lo"}}]}');
+    });
+    const r = await sendChatMessage([{ role: 'user', content: 'x' }], undefined, 'm', 0.7, 100,
+      optionen({ stream: true, onDelta: () => {} }));
+    expect(r.content).toBe('Hallo');
+  });
+
+  it('bricht die Wartezeit vor einem neuen Versuch sofort ab', async () => {
+    await starteServer((_req, res) => {
+      res.writeHead(429, { 'Retry-After': '30' });
+      res.end();
+    });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 200);
+    const start = Date.now();
+    await expect(sendChatMessage([{ role: 'user', content: 'x' }], undefined, 'm', 0.7, 100,
+      optionen({ maxRetries: 2, signal: controller.signal }))).rejects.toThrow(/abgebrochen/);
+    expect(Date.now() - start).toBeLessThan(3000);
+  });
+
+  it('sitzt ein stundenlanges Retry-After nicht aus', async () => {
+    await starteServer((_req, res) => {
+      res.writeHead(429, { 'Retry-After': '3600' });
+      res.end();
+    });
+    await expect(sendChatMessage([{ role: 'user', content: 'x' }], undefined, 'm', 0.7, 100,
+      optionen({ maxRetries: 2 }))).rejects.toThrow(/429/);
+  });
+});

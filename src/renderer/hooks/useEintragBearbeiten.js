@@ -32,20 +32,38 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
   // Stand des ausgewählten Eintrags, wie er in der Datenbank liegt. Der
   // Auto-Save schreibt nur, wenn der Editor davon abweicht.
   const gespeichert = useRef(null);
+  const editRef = useRef(null);
+  useEffect(() => { editRef.current = edit; });
+
+  // Vor dem Wechsel zu einem anderen Eintrag: Ungespeichertes des bisherigen
+  // sofort schreiben. Der Auto-Save hält nur einen wartenden Wert — der neue
+  // Eintrag verdrängte ihn, und wer innerhalb von 1,5 s weiterklickte,
+  // verlor seine letzte Eingabe.
+  const sichereOffenes = useCallback(() => {
+    const d = editRef.current;
+    if (!d?.id || !gespeichert.current || !ipc()?.invoke || JSON.stringify(d) === gespeichert.current) return;
+    const patch = nurGeaendert(d, JSON.parse(gespeichert.current));
+    if (Object.keys(patch).length === 0) return;
+    ipc().invoke(`${domaene}:update`, { id: d.id, data: patch })
+      .then(() => setListe((prev) => prev.map((e) => (e.id === d.id ? d : e))))
+      .catch(zeigeFehler);
+  }, [domaene, setListe]);
 
   const waehle = useCallback((id) => {
+    sichereOffenes();
     const eintrag = id == null ? null : liste.find((e) => e.id === id) ?? null;
     setAuswahlId(eintrag ? id : null);
     setEdit(eintrag ? { ...eintrag } : null);
     gespeichert.current = eintrag ? JSON.stringify(eintrag) : null;
-  }, [liste]);
+  }, [liste, sichereOffenes]);
 
   /** Neuer, noch nicht gespeicherter Eintrag mit diesen Vorgaben. */
   const neu = useCallback((vorgabe) => {
+    sichereOffenes();
     setAuswahlId(null);
     setEdit(vorgabe);
     gespeichert.current = null;
-  }, []);
+  }, [sichereOffenes]);
 
   const aendern = useCallback((patch) => setEdit((d) => ({ ...(d || {}), ...patch })), []);
 
@@ -54,7 +72,14 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
   useEffect(() => {
     if (auswahlId == null) return;
     const eintrag = liste.find((e) => e.id === auswahlId);
-    if (!eintrag) { waehle(null); return; }
+    // Nicht über waehle(): der Eintrag ist weg (gelöscht, andere Kampagne),
+    // sein Stand darf nirgends mehr hingeschrieben werden.
+    if (!eintrag) {
+      setAuswahlId(null);
+      setEdit(null);
+      gespeichert.current = null;
+      return;
+    }
     const json = JSON.stringify(eintrag);
     if (json !== gespeichert.current) {
       // Zusammenführen statt ersetzen: vorher verwarf eine Änderung der KI
@@ -64,7 +89,7 @@ export function useEintragBearbeiten({ domaene, liste, setListe, loeschDialog, a
       gespeichert.current = json;
       setEdit((d) => (d ? fuehreZusammen(d, alt, eintrag) : { ...eintrag }));
     }
-  }, [liste, auswahlId, waehle]);
+  }, [liste, auswahlId]);
 
   const schreibe = useCallback(async (wert) => {
     // Nur Geändertes: die ganze Zeile hätte Änderungen von aussen, die

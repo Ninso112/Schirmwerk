@@ -30,7 +30,7 @@ import { ITEM_FILTER_META_KEY, leseItemFilter, ausgeschlosseneTags, normalisiere
 import { klemmeAnsehen, ansehenKey, istFeindlich } from '../shared/ansehen.js';
 import { gueltigeEintraege, wuerfleTabelle, tabellenLogEintrag, MAX_TABLE_ENTRIES } from '../shared/randomTables.js';
 import { inventarErgaenzen, inventarEntfernen } from '../shared/inventory.js';
-import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_DISPOSITIONS, NPC_CATEGORY, NPC_CATEGORIES, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES } from '../shared/constants.js';
+import { SCENE_STATUS, SCENE_STATUSES, NPC_DISPOSITION, NPC_DISPOSITIONS, NPC_CATEGORY, NPC_CATEGORIES, SKILL_CATEGORIES, ITEM_CATEGORIES, ITEM_RARITIES, heuteLokal } from '../shared/constants.js';
 
 // Felder, die das LLM per update_npc ändern darf. Bewusst ohne id,
 // created_at, updated_at und location_id (letzteres gehört zu
@@ -630,7 +630,7 @@ export function executeTool(toolName, toolArgs = {}) {
         }
         const id = createSession({
           session_number: nextNumber,
-          date: toolArgs.date || new Date().toISOString().slice(0, 10),
+          date: toolArgs.date || heuteLokal(),
           summary: toolArgs.summary || '',
           decisions: toolArgs.decisions || '',
           cliffhanger: toolArgs.cliffhanger || '',
