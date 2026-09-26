@@ -184,6 +184,8 @@ export default {
   // Confirm-Dialog
   confirmAutoApprove: 'Schreib-Tools automatisch genehmigen',
   confirmAutoApproveDefault: 'Als Standard aktiviert (bleibt nach Neustart gesetzt)',
+  confirmAutoActive: 'Die KI schreibt ohne Rückfrage.',
+  confirmAutoOff: 'Wieder fragen',
 
   // Sub-Tab-Buttons
   subQuestsBtn: 'Quests ({n})',

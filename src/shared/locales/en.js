@@ -171,6 +171,8 @@ export default {
 
   confirmAutoApprove: 'Auto-approve write tools',
   confirmAutoApproveDefault: 'Set as default (persists across restarts)',
+  confirmAutoActive: 'The AI writes without asking.',
+  confirmAutoOff: 'Ask again',
 
   subQuestsBtn: 'Quests ({n})',
   subFactionsBtn: 'Factions ({n})',

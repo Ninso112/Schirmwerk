@@ -2,9 +2,11 @@
 // der in einem neuen Fenster geöffnet oder als .html-Datei gespeichert
 // werden kann. Verwendet Inline-Styles für maximale Kompatibilität.
 
-function escapeHtml(s) {
-  if (typeof s !== 'string') return '';
-  return s
+// Zahlen mitnehmen: vorher wurde alles Nicht-Text zu '', das Alter (eine
+// Zahl) fehlte so im Export.
+export function escapeHtml(wert) {
+  if (wert == null) return '';
+  return String(wert)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -92,7 +94,7 @@ export function exportCharacter(character) {
 
 <h2>Status</h2>
 <table>
-  <tr><th>LP</th><td>${character.hp_current ?? 0} / ${character.hp_max ?? 0}</td></tr>
+  <tr><th>LP</th><td>${escapeHtml(character.hp_current ?? 0)} / ${escapeHtml(character.hp_max ?? 0)}</td></tr>
   <tr><th>Hintergrund</th><td>${escapeHtml(character.background || '—')}</td></tr>
 </table>
 

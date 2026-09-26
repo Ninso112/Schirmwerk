@@ -54,6 +54,16 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Initiative, Parade, Schaden) statt der Pasch-Regel.
 
 ### Behoben (Fehlersuche)
+- **KI-Rückfrage: automatische Genehmigung liess sich nicht mehr abschalten.**
+  Das Häkchen stand nur im Rückfrage-Dialog — und der erschien danach nie
+  wieder. Zudem galt es über jeden Neustart hinweg, obwohl das nur „Als
+  Standard“ verspricht. Jetzt gilt es bis zum Neustart; solange es an ist,
+  steht unten links „Die KI schreibt ohne Rückfrage — Wieder fragen“.
+- KI-Rückfrage: liefen Spielabend- und Vorbereitungs-Chat zugleich,
+  überschrieb die zweite Rückfrage die erste; die blieb unbeantwortet und
+  wurde nach zwei Minuten abgelehnt. Jetzt eine Warteschlange.
+- Druck-Export eines Charakters: das Alter fehlte (Zahlen wurden beim
+  Maskieren verschluckt); die LP gingen unmaskiert ins HTML.
 - **Sicherheit: Spielerfenster ohne Navigationsschutz.** Ein Link in einem
   Handout-Text (Wiki-Abenteuer, `show_to_players`) leitete das
   Spielerfenster beim Anklicken auf die fremde Seite um — und die bekam über

@@ -4,27 +4,9 @@ import { useT } from '../hooks/useT.js';
 const AUTO_APPROVE_KEY = 'schirmwerk.toolAutoApprove';
 const AUTO_APPROVE_DEFAULT_KEY = 'schirmwerk.toolAutoApproveDefault';
 
-function readAutoApprove() {
-  try {
-    return window.localStorage?.getItem(AUTO_APPROVE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeAutoApprove(value) {
-  try {
-    if (value) window.localStorage?.setItem(AUTO_APPROVE_KEY, '1');
-    else window.localStorage?.removeItem(AUTO_APPROVE_KEY);
-  } catch {
-    // localStorage nicht verfügbar (z.B. Sandbox-Modus)
-  }
-}
-
 function readAutoApproveDefault() {
   try {
-    const v = window.localStorage?.getItem(AUTO_APPROVE_DEFAULT_KEY);
-    return v === null ? false : v === '1';
+    return window.localStorage?.getItem(AUTO_APPROVE_DEFAULT_KEY) === '1';
   } catch {
     return false;
   }
@@ -38,35 +20,35 @@ function writeAutoApproveDefault(value) {
   }
 }
 
+// Früher wurde auch das einfache Häkchen dauerhaft gespeichert — die
+// Genehmigung überlebte jeden Neustart, obwohl nur "Als Standard" das
+// verspricht. Den alten Schlüssel einmal wegräumen.
+try { window.localStorage?.removeItem(AUTO_APPROVE_KEY); } catch { /* ignore */ }
+
 export default function ConfirmToolDialog() {
   const t = useT();
-  const [pending, setPending] = useState(null);
-  // pending = { requestId, toolName, toolArgs, humanDescription } | null
+  // Warteschlange statt eines Platzes: laufen Spielabend- und
+  // Vorbereitungs-Chat zugleich, überschrieb die zweite Rückfrage die erste
+  // — die blieb unbeantwortet, bis sie nach zwei Minuten abgelehnt wurde.
+  const [warteschlange, setWarteschlange] = useState([]);
+  const pending = warteschlange[0] ?? null;
 
-  const [autoApprove, setAutoApprove] = useState(() => readAutoApprove());
-  // autoApprove: wenn true, werden Schreib-Tools automatisch genehmigt.
-  // Persistenz über localStorage, damit die Einstellung Reloads übersteht.
-  // Standardwert wird ebenfalls persistiert (s. AUTO_APPROVE_DEFAULT_KEY),
-  // damit der User zwischen "einmalig aktivieren" und "immer als Default
-  // aktiviert" unterscheiden kann.
-
+  // Automatisch genehmigen gilt bis zum Neustart; nur "Als Standard" bleibt.
+  const [autoApprove, setAutoApprove] = useState(() => readAutoApproveDefault());
   const [autoApproveDefault, setAutoApproveDefault] = useState(() => readAutoApproveDefault());
 
   const handleAutoApproveChange = useCallback((e) => {
     const value = e.target.checked;
     setAutoApprove(value);
-    writeAutoApprove(value);
+    // Wer es ausschaltet, will es auch nach dem Neustart nicht mehr.
+    if (!value) { setAutoApproveDefault(false); writeAutoApproveDefault(false); }
   }, []);
 
   const handleAutoApproveDefaultChange = useCallback((e) => {
     const value = e.target.checked;
     setAutoApproveDefault(value);
     writeAutoApproveDefault(value);
-    // Wenn Default aktiviert wird, AutoApprove ebenfalls aktivieren
-    if (value) {
-      setAutoApprove(true);
-      writeAutoApprove(true);
-    }
+    if (value) setAutoApprove(true);
   }, []);
 
   useEffect(() => {
@@ -79,11 +61,11 @@ export default function ConfirmToolDialog() {
         api.invoke('tool:confirmResponse', { requestId: payload.requestId, approved: true });
         return;
       }
-      setPending(payload);
+      setWarteschlange((liste) => [...liste, payload]);
     });
     // Die Anfrage wurde abgebrochen: die Frage hat sich erledigt.
     const offAbbruch = api.on('tool:confirmCancel', (_event, payload) => {
-      setPending((offen) => (offen?.requestId === payload?.requestId ? null : offen));
+      setWarteschlange((liste) => liste.filter((p) => p.requestId !== payload?.requestId));
     });
 
     return () => { off?.(); offAbbruch?.(); };
@@ -96,10 +78,24 @@ export default function ConfirmToolDialog() {
         requestId: pending.requestId,
         approved,
       });
-      setPending(null);
+      setWarteschlange((liste) => liste.filter((p) => p.requestId !== pending.requestId));
     },
     [pending],
   );
+
+  // Ist die Genehmigung an, erscheint kein Dialog mehr — und damit auch
+  // das Häkchen nicht, mit dem man sie abschaltet. Deshalb ein Hinweis mit
+  // Knopf, solange sie gilt.
+  if (!pending && autoApprove) {
+    return (
+      <div className="confirm-auto-hinweis" role="status">
+        {t('confirmAutoActive')}
+        <button type="button" className="confirm-btn confirm-btn--deny" onClick={() => handleAutoApproveChange({ target: { checked: false } })}>
+          {t('confirmAutoOff')}
+        </button>
+      </div>
+    );
+  }
 
   if (!pending) return null;
 
