@@ -34,6 +34,23 @@ test.describe('Porträts in der Spieleransicht', () => {
     await expect(page.locator('.player-combat-portrait--leer')).toHaveCount(1);
   });
 
+  test('holt ein geändertes Porträt neu und verwirft alle beim Kampagnenwechsel', async ({ page }) => {
+    await oeffneSpielersicht(page, true);
+    await expect(page.locator('img.player-combat-portrait')).toHaveCount(1);
+    // Die Spielleitung wählt für die Spielfigur ein Porträt.
+    await page.evaluate(() => {
+      window.__schirmwerkPortraits['character:1'] = window.__schirmwerkPortraits['npc:2'];
+      window.__schirmwerkEmit('spieler:aktualisieren', 'portrait:choose');
+    });
+    await expect(page.locator('img.player-combat-portrait')).toHaveCount(2);
+    // Andere Kampagne: dieselben Nummern, andere Figuren ohne Bild.
+    await page.evaluate(() => {
+      window.__schirmwerkPortraits = {};
+      window.__schirmwerkEmit('campaign:switched', 'Zweite');
+    });
+    await expect(page.locator('img.player-combat-portrait')).toHaveCount(0);
+  });
+
   test('lässt sie weg, wenn die Einstellung aus ist', async ({ page }) => {
     // Der Standard: was die Gruppe sieht, ist eine bewusste Entscheidung.
     await oeffneSpielersicht(page, false);

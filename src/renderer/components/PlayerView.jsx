@@ -144,15 +144,23 @@ export default function PlayerView() {
     };
     tick();
 
-    // Auf Zuruf sofort, im Takt nur als Netz.
+    // Auf Zuruf sofort, im Takt nur als Netz. Porträts neu holen, wenn sich
+    // eins geändert hat: sie sind nach "Typ:Nummer" gemerkt, und die zeigte
+    // sonst weiter das alte Bild.
     const api = window?.electron?.ipc;
-    const abbestellen = api?.on?.('spieler:aktualisieren', tick);
+    const abbestellen = api?.on?.('spieler:aktualisieren', (_e, grund) => {
+      if (/^(portrait:|wiki:imageImport)/.test(String(grund ?? ''))) setPortraits({});
+      tick();
+    });
+    // Andere Kampagne: dieselben Nummern sind andere Figuren.
+    const abbestellenWechsel = api?.on?.('campaign:switched', () => { setPortraits({}); tick(); });
     const timer = setInterval(tick, ABFRAGE_INTERVALL_MS);
 
     return () => {
       gestoppt = true;
       clearInterval(timer);
       if (typeof abbestellen === 'function') abbestellen();
+      if (typeof abbestellenWechsel === 'function') abbestellenWechsel();
     };
   }, [laden, ladeDarstellung]);
 

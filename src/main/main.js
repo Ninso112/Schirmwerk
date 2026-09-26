@@ -235,6 +235,8 @@ async function activateCampaign(name, { vorlage } = {}) {
     swallowError(err, 'activateCampaign:persist');
   }
   mainWindow?.webContents?.send('campaign:switched', name);
+  // Auch das Spielerfenster: sein Bild-Cache gehört zur alten Kampagne.
+  if (playerWindow && !playerWindow.isDestroyed()) playerWindow.webContents.send('campaign:switched', name);
   return name;
 }
 

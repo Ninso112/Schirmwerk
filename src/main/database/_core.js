@@ -490,6 +490,15 @@ export function initDatabase(campaignName = 'default') {
   for (const sql of migrations) {
     try { db.prepare(sql).run(); } catch { /* Spalte existiert bereits */ }
   }
+  // Indizes für die häufigen Abfragen. Nach den Migrationen: thread kommt
+  // erst per ALTER TABLE. Ohne idx_changelog_source zählte "chat:history"
+  // für jede KI-Antwort das ganze Protokoll durch — bei ~24 000 Einträgen
+  // 220 ms bei jedem Start und Kampagnenwechsel, mit Index unter 5 ms.
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_changelog_source ON changelog(source);
+    CREATE INDEX IF NOT EXISTS idx_changelog_eintrag ON changelog(entity_type, entity_id);
+    CREATE INDEX IF NOT EXISTS idx_chat_thread ON chat_messages(thread, id);
+  `);
   fuegeBekanntHinzu(db);
   uebernehmeEinzelkarte(db);
 

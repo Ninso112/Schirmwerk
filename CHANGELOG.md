@@ -51,6 +51,16 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Initiative, Parade, Schaden) statt der Pasch-Regel.
 
 ### Behoben (Fehlersuche)
+- **Bilder der falschen Kampagne**: Karten- und Handoutbilder heissen je
+  Kampagne „bild:1“, „bild:2“ …; der Bild-Cache merkte sie nur nach dieser
+  Nummer. Nach einem Kampagnenwechsel zeigten Karte, Handouts und das
+  Spielerfenster Bilder der vorigen Kampagne. Ebenso die Porträts im
+  Spielerfenster — dort kam auch ein neu gewähltes Porträt erst nach dem
+  Neuöffnen an. Das Spielerfenster erfährt jetzt vom Kampagnenwechsel.
+- **Schneller**: Indizes auf dem Änderungsprotokoll und dem Chat-Verlauf.
+  Den Verlauf zu laden zählte je KI-Antwort das ganze Protokoll durch — bei
+  einer grossen Kampagne (~24 000 Änderungen) 220 ms bei jedem Start und
+  Wechsel, jetzt 4 ms. Der Verlauf eines Eintrags: 1,2 → 0,06 ms.
 - Sitzungsprotokoll-Entwurf: falsche Mehrzahl („Szenee“, „NSCe“, „Queste“),
   Plot-Hooks fehlten ganz (falscher Schlüssel, kein Name), per „KI-Änderungen
   zurücknehmen“ verworfene Einträge standen trotzdem drin, und es wurden nur
