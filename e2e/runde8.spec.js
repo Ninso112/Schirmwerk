@@ -81,6 +81,38 @@ test('Abenteuer aus dem HTBAH-Wiki auswählen und mit Quelle an die KI schicken'
   expect(text).toContain('CC BY-NC-SA 4.0');
 });
 
+test('Bilder eines Wiki-Abenteuers als Porträt und Karte übernehmen', async ({ page }) => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  await starte(page, {
+    'wiki:adventures': [{ titel: 'Wo ist Waldemar?', art: 'offiziell' }],
+    'wiki:adventure': {
+      titel: 'Wo ist Waldemar?', text: 'Oink.', quelle: 'https://howtobeahero.de/index.php?title=Wo_ist_Waldemar%3F', lizenz: 'CC BY-NC-SA 4.0',
+      bilder: [
+        { name: 'Bela Krämer.png', breite: 600, hoehe: 600, seite: 'https://howtobeahero.de/index.php?title=Datei%3ABela' },
+        { name: 'Lobberich Karte.png', breite: 1754, hoehe: 1240, seite: 'https://howtobeahero.de/index.php?title=Datei%3AKarte' },
+      ],
+    },
+    'wiki:imagePreview': PNG,
+    'wiki:imageImport': { ok: true },
+  });
+  await page.locator('.app-header-actions').getByRole('button', { name: 'Ravenna' }).click();
+  await page.getByRole('button', { name: 'Aus dem HTBAH-Wiki…' }).click();
+  await page.getByLabel('Fertiges Abenteuer aus dem HTBAH-Wiki wählen').selectOption('Wo ist Waldemar?');
+
+  await expect(page.locator('.wiki-bild img')).toHaveCount(2);
+  // Quadratisch und nach einem NSC benannt: als Porträt vorgeschlagen.
+  await expect(page.getByLabel('Ziel für Bela Krämer.png')).toHaveValue('npc:2');
+  await page.locator('.wiki-bild', { hasText: 'Bela Krämer.png' }).getByRole('button', { name: 'Übernehmen' }).click();
+  await page.getByLabel('Ziel für Lobberich Karte.png').selectOption('karte');
+  await page.locator('.wiki-bild', { hasText: 'Lobberich Karte.png' }).getByRole('button', { name: 'Übernehmen' }).click();
+
+  await expect.poll(() => aufrufe(page, 'wiki:imageImport')).toEqual([
+    { name: 'Bela Krämer.png', ziel: 'portrait', npcId: 2 },
+    { name: 'Lobberich Karte.png', ziel: 'karte', abenteuer: 'Wo ist Waldemar?' },
+  ]);
+  await expect(page.locator('.wiki-bild', { hasText: 'Bela Krämer.png' }).getByRole('button', { name: 'Übernommen' })).toBeDisabled();
+});
+
 test('Vorbereitung zeigt Widersprüche und bereitet mit der KI vor', async ({ page }) => {
   await starte(page, {
     'story:getAll': [{ id: 5, title: 'Der Hafen bei Nacht', status: 'Geplant', linked_npc_ids: [2] }],

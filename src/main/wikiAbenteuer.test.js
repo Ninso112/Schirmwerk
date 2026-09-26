@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { htmlZuText, listeWikiAbenteuer, ladeWikiAbenteuer } from './wikiAbenteuer.js';
+import { htmlZuText, listeWikiAbenteuer, ladeWikiAbenteuer, ladeWikiBild } from './wikiAbenteuer.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,11 +30,22 @@ describe('Wiki-Abfragen', () => {
 
   it('lädt ein Abenteuer mit Quelle und Lizenz', async () => {
     vi.stubGlobal('fetch', async (url) => {
-      expect(new URL(url).searchParams.get('page')).toBe('Wo ist Waldemar?');
+      const p = new URL(url).searchParams;
+      if (p.get('action') === 'query') {
+        expect(p.get('titles')).toBe('Wo ist Waldemar?');
+        return { ok: true, json: async () => ({ query: { pages: [
+          { title: 'Datei:Waldemar.png', imageinfo: [{ mime: 'image/png', width: 600, height: 600 }] },
+          // Symbol, kein Spielmaterial:
+          { title: 'Datei:Offiziell klein.png', imageinfo: [{ mime: 'image/png', width: 107, height: 29 }] },
+          { title: 'Datei:Plan.pdf', imageinfo: [{ mime: 'application/pdf', width: 900, height: 900 }] },
+        ] } }) };
+      }
+      expect(p.get('page')).toBe('Wo ist Waldemar?');
       return { ok: true, json: async () => ({ parse: { title: 'Wo ist Waldemar?', text: '<p>Oink.</p>' } }) };
     });
     const a = await ladeWikiAbenteuer('Wo ist Waldemar?');
     expect(a).toMatchObject({ titel: 'Wo ist Waldemar?', text: 'Oink.' });
+    expect(a.bilder).toEqual([{ name: 'Waldemar.png', breite: 600, hoehe: 600, seite: 'https://howtobeahero.de/index.php?title=Datei%3AWaldemar.png' }]);
     expect(a.quelle).toBe('https://howtobeahero.de/index.php?title=Wo_ist_Waldemar%3F');
     expect(a.lizenz).toContain('CC BY-NC-SA 4.0');
   });
@@ -43,5 +54,28 @@ describe('Wiki-Abfragen', () => {
     await expect(ladeWikiAbenteuer('')).rejects.toThrow(/Titel/);
     vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ error: { info: "The page you specified doesn't exist." } }) }));
     await expect(ladeWikiAbenteuer('Gibtsnicht')).rejects.toThrow(/HTBAH-Wiki/);
+  });
+});
+
+describe('Wiki-Bilder laden', () => {
+  const info = (url, extra = {}) => async (u) => (String(u).includes('api.php')
+    ? { ok: true, json: async () => ({ query: { pages: [{ imageinfo: [{ url, mime: 'image/png', size: 10, ...extra }] }] } }) }
+    : { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer });
+
+  it('lädt nur von howtobeahero.de, die Adresse fragt es selbst ab', async () => {
+    vi.stubGlobal('fetch', info('https://howtobeahero.de/images/5/52/Waldemar.png'));
+    expect([...await ladeWikiBild('Waldemar.png')]).toEqual([1, 2, 3]);
+    vi.stubGlobal('fetch', info('https://boese.example/x.png'));
+    await expect(ladeWikiBild('Waldemar.png')).rejects.toThrow(/ausserhalb/);
+    vi.stubGlobal('fetch', info('http://howtobeahero.de/images/x.png'));
+    await expect(ladeWikiBild('Waldemar.png')).rejects.toThrow(/ausserhalb/);
+  });
+
+  it('lehnt Nicht-Bilder und zu Grosses ab', async () => {
+    vi.stubGlobal('fetch', info('https://howtobeahero.de/images/x.pdf', { mime: 'application/pdf' }));
+    await expect(ladeWikiBild('x.pdf')).rejects.toThrow(/nicht gefunden/);
+    vi.stubGlobal('fetch', info('https://howtobeahero.de/images/x.png', { size: 50 * 1024 * 1024 }));
+    await expect(ladeWikiBild('x.png')).rejects.toThrow(/zu gross/);
+    await expect(ladeWikiBild('')).rejects.toThrow(/Ungültig/);
   });
 });

@@ -18,6 +18,12 @@ Alle nennenswerten Änderungen an Schirmwerk.
   howtobeahero.de; das gewählte wird geladen und geht wie ein eigener Text an
   die KI. Die Inhalte stehen unter CC BY-NC-SA 4.0 und werden live geladen statt
   mitgeliefert; Quelle und Lizenz stehen im Importtext.
+- **Bilder der Wiki-Abenteuer**: Vorschau aller Bilder des gewählten
+  Abenteuers (ohne Wiki-Symbole); jedes lässt sich als Handout (mit
+  Quellenangabe), als Karte oder als Porträt eines NSC übernehmen. Ein
+  quadratisches Bild mit dem Namen eines NSC wird als dessen Porträt
+  vorgeschlagen. Die Download-Adresse ermittelt der Hauptprozess selbst und
+  lädt nur von howtobeahero.de.
 
 ### Geändert
 - Die Spielerkarte zeigt nur noch Marker von Orten, die „den Spielern bekannt“

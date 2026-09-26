@@ -77,7 +77,7 @@ import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCa
 import { swallowError } from './logger.js';
 import { BILD_KANTE, bildRef, bildId } from '../shared/bilder.js';
 import { registriereAnfrage, beendeAnfrage, brecheAnfrageAb, brecheAlleAnfragenAb } from './laufendeAnfragen.js';
-import { listeWikiAbenteuer, ladeWikiAbenteuer } from './wikiAbenteuer.js';
+import { listeWikiAbenteuer, ladeWikiAbenteuer, ladeWikiBild } from './wikiAbenteuer.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -267,7 +267,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'backups:list',
   'dialog:openFile',
   'adventure:open',
-  'wiki:adventures', 'wiki:adventure',
+  'wiki:adventures', 'wiki:adventure', 'wiki:imagePreview',
   'tool:confirmResponse',
   'chat:abort',
 ]);
@@ -408,6 +408,30 @@ function registerIpcHandlers() {
   // schickt nur den Titel; die Adresse steht fest im Hauptprozess.
   ipcMain.handle('wiki:adventures', () => listeWikiAbenteuer());
   ipcMain.handle('wiki:adventure', (_e, titel) => ladeWikiAbenteuer(titel));
+  // Vorschau als Data-URL: die CSP lässt keine fremden Bildadressen zu.
+  ipcMain.handle('wiki:imagePreview', async (_e, name) => {
+    const { bildAusPuffer } = await import('./portraitImport.js');
+    return bildAusPuffer(await ladeWikiBild(name), 200, 70).dataUrl;
+  });
+  // Ein Wiki-Bild in die Kampagne: als Handout, Karte oder NSC-Porträt.
+  ipcMain.handle('wiki:imageImport', async (_e, { name, ziel, npcId, abenteuer } = {}) => {
+    const { bildAusPuffer, portraitAusPuffer } = await import('./portraitImport.js');
+    const puffer = await ladeWikiBild(name);
+    const titel = String(name).replace(/\.[^.]+$/, '');
+    if (ziel === 'portrait') {
+      if (!Number.isInteger(npcId) || !getAllNpcs().some((n) => n.id === npcId)) throw new Error('NSC nicht gefunden.');
+      setPortrait('npc', npcId, portraitAusPuffer(puffer).dataUrl);
+      return { ok: true };
+    }
+    if (ziel === 'karte') {
+      return { ok: true, id: createMap({ name: titel, image_path: bildRef(speichereBild(bildAusPuffer(puffer, BILD_KANTE.karte).dataUrl)) }) };
+    }
+    if (ziel !== 'handout') throw new Error(`Unbekanntes Ziel: ${ziel}`);
+    // Quelle im Text: Namensnennung nach CC BY-NC-SA.
+    const quelle = `Aus dem HTBAH-Wiki${abenteuer ? ` („${String(abenteuer).slice(0, 200)}“)` : ''}: https://howtobeahero.de/index.php?title=${encodeURIComponent(`Datei:${name}`.replace(/ /g, '_'))}`;
+    const ref = bildRef(speichereBild(bildAusPuffer(puffer, BILD_KANTE.handout).dataUrl));
+    return { ok: true, id: createHandout({ title: titel, text: quelle, image_path: ref }) };
+  });
 
   // --- Charakter-Handler ---
   ipcMain.handle('characters:getAll', () => getAllCharacters());

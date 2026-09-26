@@ -52,11 +52,29 @@ export async function importiereBild(pfad, maxKante) {
     throw new Error(`Die Datei ist ${Math.round(stat.size / 1024 / 1024)} MB gross. `
       + `Bitte ein Bild unter ${(MAX_QUELLE_BYTES * 2) / 1024 / 1024} MB wählen.`);
   }
-  const bild = nativeImage.createFromPath(pfad);
+  return bildAusPuffer(await fs.readFile(pfad), maxKante);
+}
+
+/**
+ * Wie importiereBild, aber aus einem Puffer — etwa einem Bild aus dem
+ * HTBAH-Wiki. `jpegQualitaet` kleiner für Vorschaubilder.
+ * @param {Buffer} puffer
+ * @param {number} maxKante längste Kante in Pixeln
+ */
+export function bildAusPuffer(puffer, maxKante, jpegQualitaet = 85) {
+  const bild = nativeImage.createFromBuffer(puffer);
   if (bild.isEmpty()) throw new Error('Die Datei liess sich nicht als Bild lesen.');
   const { width, height } = bild.getSize();
   const fertig = Math.max(width, height) > maxKante
     ? bild.resize(width >= height ? { width: maxKante, quality: 'good' } : { height: maxKante, quality: 'good' })
     : bild;
-  return kleinereVariante({ png: fertig.toPNG(), jpeg: fertig.toJPEG(85) });
+  return kleinereVariante({ png: fertig.toPNG(), jpeg: fertig.toJPEG(jpegQualitaet) });
+}
+
+/** Porträt aus einem Puffer, auf Porträtgrösse gebracht wie importierePortrait. */
+export function portraitAusPuffer(puffer) {
+  const bild = nativeImage.createFromBuffer(puffer);
+  if (bild.isEmpty()) throw new Error('Die Datei liess sich nicht als Bild lesen.');
+  const fertig = bild.getSize().height > PORTRAIT_HOEHE ? bild.resize({ height: PORTRAIT_HOEHE, quality: 'good' }) : bild;
+  return kleinereVariante({ png: fertig.toPNG(), jpeg: fertig.toJPEG(82) });
 }

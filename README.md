@@ -215,7 +215,10 @@ laden (offizielle, bestätigte und „wilde“ Abenteuer); die KI zerlegt es Tei
 Teil in Szenen, NSCs, Orte, Hinweise und Plot-Hooks, jeden Eintrag nach deiner
 Bestätigung. Die Wiki-Abenteuer stehen unter CC BY-NC-SA 4.0 und werden bei
 Bedarf live geladen, nicht mit Schirmwerk ausgeliefert; Quelle und Lizenz gehen
-mit in den Import.
+mit in den Import. Die Bilder des Abenteuers erscheinen als Vorschau und lassen
+sich einzeln übernehmen: als Handout (mit Quellenangabe), als Karte oder als
+Porträt eines NSC — quadratische Bilder mit dem Namen eines NSC werden als
+dessen Porträt vorgeschlagen.
 
 **Moral und Patzer** — fällt die Hälfte der Gegner oder ihr Anführer,
 schlägt der Kampf-Tracker eine Moral-Probe vor. Ein kritischer Misserfolg bringt eine

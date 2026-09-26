@@ -240,7 +240,9 @@ nicht nach zehn Auto-Backups verschwinden.
 | `dialog:openFile` | R → M    | `{ title?, filters? }` | `string \| null` (Pfad) |
 | `adventure:open` | R → M    | — | `{ name, text } \| null` — Dateidialog (PDF, Markdown, Text) und ausgelesener Text für den Abenteuer-Import |
 | `wiki:adventures` | R → M    | — | `Array<{ titel, art }>` — fertige Abenteuer aus dem HTBAH-Wiki (`art`: offiziell, bestaetigt, wild) |
-| `wiki:adventure` | R → M    | `titel` | `{ titel, text, quelle, lizenz }` — ein Abenteuer als Text; die Adresse (howtobeahero.de) steht im Hauptprozess fest |
+| `wiki:adventure` | R → M    | `titel` | `{ titel, text, quelle, lizenz, bilder }` — ein Abenteuer als Text samt seinen Bildern (`{ name, breite, hoehe, seite }`); die Adresse (howtobeahero.de) steht im Hauptprozess fest |
+| `wiki:imagePreview` | R → M    | `name` | Data-URL — kleine Vorschau eines Wiki-Bildes |
+| `wiki:imageImport` | R → M    | `{ name, ziel, npcId?, abenteuer? }` | `{ ok, id? }` — Wiki-Bild als Handout (`ziel: 'handout'`, mit Quellenangabe), Karte (`'karte'`) oder NSC-Porträt (`'portrait'`) in die Kampagne |
 
 ## Globale Events (M → R)
 

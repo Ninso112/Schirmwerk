@@ -51,7 +51,7 @@ export async function listeWikiAbenteuer() {
 
 /**
  * Lädt ein Abenteuer als Text.
- * @returns {Promise<{titel: string, text: string, quelle: string, lizenz: string}>}
+ * @returns {Promise<{titel: string, text: string, quelle: string, lizenz: string, bilder: WikiBild[]}>}
  */
 export async function ladeWikiAbenteuer(titel) {
   const name = String(titel ?? '').trim();
@@ -62,10 +62,55 @@ export async function ladeWikiAbenteuer(titel) {
   const echterTitel = json?.parse?.title || name;
   return {
     titel: echterTitel,
+    bilder: await wikiBilder(echterTitel),
     text: htmlZuText(html),
     quelle: `https://howtobeahero.de/index.php?title=${encodeURIComponent(echterTitel.replace(/ /g, '_'))}`,
     lizenz: WIKI_LIZENZ,
   };
+}
+
+const BILD_TYPEN = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+// Symbole wie "Offiziell klein.png" (107×29) sind kein Spielmaterial.
+const MIN_KANTE = 200;
+const MAX_BILD_BYTES = 20 * 1024 * 1024;
+
+/** @typedef {{name: string, breite: number, hoehe: number, seite: string}} WikiBild */
+
+const ohnePraefix = (titel) => String(titel).replace(/^(Datei|File):/, '');
+const dateiSeite = (name) => `https://howtobeahero.de/index.php?title=${encodeURIComponent(`Datei:${name}`.replace(/ /g, '_'))}`;
+
+/**
+ * Die Bilder einer Wiki-Seite, die als Handout, Karte oder Porträt taugen.
+ * @returns {Promise<WikiBild[]>}
+ */
+export async function wikiBilder(titel) {
+  const json = await frage({ action: 'query', titles: titel, generator: 'images', gimlimit: '100', prop: 'imageinfo', iiprop: 'size|mime' });
+  return (json?.query?.pages ?? [])
+    .map((p) => ({ name: ohnePraefix(p.title), info: p.imageinfo?.[0] }))
+    .filter(({ info }) => info && BILD_TYPEN.has(info.mime) && Math.max(info.width, info.height) >= MIN_KANTE)
+    .map(({ name, info }) => ({ name, breite: info.width, hoehe: info.height, seite: dateiSeite(name) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Lädt ein Bild des Wikis. Die Download-Adresse fragt der Hauptprozess
+ * selbst ab — vom Renderer kommt nur der Dateiname, nie eine URL.
+ * @returns {Promise<Buffer>}
+ */
+export async function ladeWikiBild(name) {
+  const datei = ohnePraefix(String(name ?? '').trim());
+  if (!datei || datei.length > 255) throw new Error('Ungültiger Bildname.');
+  const json = await frage({ action: 'query', titles: `Datei:${datei}`, prop: 'imageinfo', iiprop: 'url|size|mime' });
+  const info = json?.query?.pages?.[0]?.imageinfo?.[0];
+  if (!info || !BILD_TYPEN.has(info.mime)) throw new Error(`Bild „${datei}“ nicht gefunden.`);
+  if (info.size > MAX_BILD_BYTES) throw new Error(`Bild „${datei}“ ist zu gross.`);
+  const url = new URL(info.url, API);
+  if (url.protocol !== 'https:' || url.hostname !== 'howtobeahero.de') throw new Error('Bildadresse ausserhalb des HTBAH-Wikis.');
+  const antwort = await fetch(url, { signal: AbortSignal.timeout(ZEITLIMIT_MS) });
+  if (!antwort.ok) throw new Error(`Bild „${datei}“ liess sich nicht laden (HTTP ${antwort.status}).`);
+  const puffer = Buffer.from(await antwort.arrayBuffer());
+  if (puffer.length > MAX_BILD_BYTES) throw new Error(`Bild „${datei}“ ist zu gross.`);
+  return puffer;
 }
 
 // Zeilen der eingebetteten Video-Knöpfe, die als Text nur stören.
