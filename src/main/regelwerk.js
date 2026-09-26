@@ -11,8 +11,10 @@ import path from 'node:path';
 import { app } from 'electron';
 import { sucheImText } from '../shared/regelsuche.js';
 
-// Maximale Zeichenanzahl im Prompt (~5000–6000 Tokens)
-const MAX_RULES_CHARS = 18_000;
+// Maximale Zeichenanzahl im Prompt. Das Grundregelwerk hat gut 20 000
+// Zeichen; bei 18 000 fiel genau der Abschnitt "Kritische Würfe" (Seite 20)
+// weg, und die KI kannte die Regel nicht.
+const MAX_RULES_CHARS = 30_000;
 
 let volltext = null;
 

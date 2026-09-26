@@ -83,6 +83,10 @@ describe('Gegenstände mit Schlagworten und Bibliothek', () => {
     expect(() => db.createItemVorlage({ name: ' ' })).toThrow('Namen');
     db.deleteItemVorlage(pistole);
     expect(db.listItemVorlagen().map((v) => v.name)).toEqual(['Langschwert']);
+    // % und _ sind Text, keine Platzhalter.
+    db.createItemVorlage({ name: 'Rabatt 50% Trank' });
+    expect(db.listItemVorlagen({ suche: '50%' }).map((v) => v.name)).toEqual(['Rabatt 50% Trank']);
+    expect(db.listItemVorlagen({ suche: '_' })).toEqual([]);
   });
 });
 

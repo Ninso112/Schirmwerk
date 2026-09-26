@@ -61,6 +61,14 @@ Alle nennenswerten Änderungen an Schirmwerk.
   zurückgenommene KI-Änderungen liessen sich noch einmal „zurücknehmen“.
 - Strg+Z übersprang schon zurückgenommene KI-Änderungen nicht und schien
   dann wirkungslos.
+- **Die KI kannte die Regel zu kritischen Würfen nicht**: vom Regelwerk kamen
+  nur die ersten 18 000 Zeichen in den Systemprompt (überschrieben mit
+  „vollständig“); „Kritische Würfe“ steht bei Zeichen 20 634. Jetzt kommt das
+  ganze Regelwerk hinein und die Kernregeln immer vorneweg.
+- Ollama: eine Adresse mit „/v1“ (so in vielen Anleitungen) ergab „…/v1/v1“,
+  Chat und Modellliste scheiterten. Das angehängte „/v1“ wird entfernt.
+- Gegenstands-Bibliothek: „%“ und „_“ in der Suche wirkten als Platzhalter
+  („50%“ fand alles).
 - Spielerfassung des Kompendiums: ein bekannter NSC nannte seine unbekannte
   Fraktion („Wirt · Kult“), und Beziehungen der Charaktere nannten unbekannte
   NSCs, Orte und Fraktionen beim Namen.

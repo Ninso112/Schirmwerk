@@ -22,10 +22,11 @@ function bereinige(daten = {}) {
  *   filter: Gegenstands-Filter der Kampagne — Ausgeschlossenes fällt weg.
  */
 export function listItemVorlagen({ suche = '', filter = null } = {}) {
-  const q = `%${String(suche).trim().toLowerCase()}%`;
+  // % und _ des Nutzers maskieren wie im Bestiarium: sonst fand "50%" alles.
+  const q = `%${String(suche).trim().toLowerCase().replace(/[\\%_]/g, (z) => `\\${z}`)}%`;
   return getBestiaryDb()
     .prepare(`SELECT * FROM item_templates
-      WHERE lower(name) LIKE ? OR lower(description) LIKE ? OR tags LIKE ?
+      WHERE lower(name) LIKE ? ESCAPE '\\' OR lower(description) LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\'
       ORDER BY name COLLATE NOCASE`)
     .all(q, q, q)
     .filter((v) => !filter || ausgeschlosseneTags(v.tags, filter).length === 0);

@@ -42,6 +42,10 @@ export function validateOllamaEndpoint(raw) {
   if (!isLoopback && !isPrivate) {
     return { ok: false, error: 'Ollama-Endpoint muss Loopback oder privates Netz sein.' };
   }
+  // Ein angehängtes "/v1" (so steht die OpenAI-kompatible Adresse in vielen
+  // Anleitungen) weg: getApiBase hängt es selbst an, sonst hiesse es
+  // …/v1/v1, und /api/tags für die Modellliste läge unter /v1/api/tags.
+  parsed.pathname = parsed.pathname.replace(/\/+$/, '').replace(/\/v1$/i, '');
   return { ok: true, url: parsed.toString().replace(/\/$/, '') };
 }
 

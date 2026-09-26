@@ -84,6 +84,12 @@ describe('validateOllamaEndpoint', () => {
     expect(validateOllamaEndpoint('http://127.0.0.1:11434').ok).toBe(true);
   });
 
+  it('nimmt ein angehängtes /v1 weg (sonst …/v1/v1)', () => {
+    expect(validateOllamaEndpoint('http://localhost:11434/v1').url).toBe('http://localhost:11434');
+    expect(validateOllamaEndpoint('http://localhost:11434/v1/').url).toBe('http://localhost:11434');
+    expect(validateOllamaEndpoint('http://192.168.1.10:11434/').url).toBe('http://192.168.1.10:11434');
+  });
+
   it('akzeptiert private IPv4-Bereiche', () => {
     expect(validateOllamaEndpoint('http://10.0.0.5:11434').ok).toBe(true);
     expect(validateOllamaEndpoint('http://192.168.1.10:11434').ok).toBe(true);

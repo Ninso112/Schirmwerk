@@ -162,6 +162,15 @@ const RULES_FALLBACK = `Das HTBAH-System ("How to be a Hero") verwendet einen W1
 
 Fähigkeiten reichen bis höchstens 100. Das Grundregelwerk würfelt nur mit W10 und W100.`;
 
+/**
+ * Kernregeln immer vorneweg, den Text des Regelwerks dahinter: ist der Text
+ * je gekürzt oder unvollständig ausgelesen, fehlt der KI so trotzdem keine
+ * Kernregel (kritische Würfe, Begabungsproben, Initiative …).
+ */
+function regelnFuerPrompt(pdfText) {
+  return pdfText ? `### Kernregeln\n\n${RULES_FALLBACK}\n\n### Text des Regelwerks\n\n${pdfText}` : RULES_FALLBACK;
+}
+
 /** Baut alle Kontext-Bausteine einmal auf, für beide Prompt-Pfade. */
 function buildSections(context = {}) {
   return {
@@ -225,7 +234,7 @@ function applyTemplate(template, sections) {
     factions: sections.factions,
     safety: sections.safety || 'Keine Lines & Veils vereinbart.',
     item_filter: sections.itemFilter || 'Keine Gegenstände ausgeschlossen.',
-    rules: sections.rules || RULES_FALLBACK,
+    rules: regelnFuerPrompt(sections.rules),
   };
   // Ersetzungsfunktion statt String: sonst würden $-Sequenzen im
   // Kampagnentext (z.B. "$&") als Ersetzungsmuster interpretiert.
@@ -240,7 +249,7 @@ const ANTWORTSPRACHE = { de: 'Deutsch', en: 'Englisch (answer in English)' };
 
 function buildDefaultPrompt(sections, sprache = 'de') {
   const rulesSection = sections.rules
-    ? `## HTBAH-Regelwerk (vollständig)\n\n${sections.rules}`
+    ? `## HTBAH-Regelwerk\n\n${regelnFuerPrompt(sections.rules)}`
     : `## HTBAH-Regelwerk (Kurzfassung)\n\n${RULES_FALLBACK}`;
 
   return `Du bist der KI-Assistent von **Schirmwerk**, einem digitalen Spielleiter-Schirm für das Pen-&-Paper-Rollenspiel „How to be a Hero" (HTBAH).
