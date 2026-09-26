@@ -140,24 +140,59 @@ export function KampagneAufraeumen({ aktiv, onStatus }) {
 // ponytail: nur bis zum Neustart der App, reicht für einen Import am Stück.
 // Gehört zu einer Kampagne: nach einem Wechsel gingen die restlichen Teile
 // sonst in die falsche.
-const importStand = { kampagne: '', name: '', text: '', gesendet: 0 };
+const importStand = { kampagne: '', name: '', text: '', gesendet: 0, quelle: '', lizenz: '' };
+
+// Kategorien des HTBAH-Wikis, in der Reihenfolge der Auswahlliste.
+const WIKI_GRUPPEN = [['offiziell', 'importWikiOfficial'], ['bestaetigt', 'importWikiConfirmed'], ['wild', 'importWikiWild']];
 
 export function AbenteuerImport({ kampagne, onStatus, onGesendet }) {
   const t = useT();
   const ipc = window?.electron?.ipc;
   const [stand, setStandRoh] = useState(() => {
-    if (importStand.kampagne !== kampagne) Object.assign(importStand, { kampagne, name: '', text: '', gesendet: 0 });
+    if (importStand.kampagne !== kampagne) Object.assign(importStand, { kampagne, name: '', text: '', gesendet: 0, quelle: '', lizenz: '' });
     return { ...importStand };
   });
   const setStand = (aenderung) => { Object.assign(importStand, aenderung); setStandRoh({ ...importStand }); };
-  const { name, text, gesendet } = stand;
+  const { name, text, gesendet, quelle, lizenz } = stand;
   const teile = teileText(text);
+  const [wikiListe, setWikiListe] = useState(null);
+  const [wikiLaedt, setWikiLaedt] = useState(false);
+
+  // Abenteuerliste des HTBAH-Wikis; geladen wird erst auf Knopfdruck.
+  const wikiOeffnen = async () => {
+    setWikiLaedt(true);
+    try {
+      setWikiListe(await ipc.invoke('wiki:adventures'));
+    } catch (err) {
+      onStatus(t('errorPrefix', { message: fehlerText(err) }));
+    } finally {
+      setWikiLaedt(false);
+    }
+  };
+
+  const wikiWaehlen = async (titel) => {
+    if (!titel) return;
+    setWikiLaedt(true);
+    try {
+      const a = await ipc.invoke('wiki:adventure', titel);
+      // Quelle und Lizenz reisen mit dem Text: CC BY-NC-SA verlangt die Namensnennung.
+      setStand({
+        name: a.titel, gesendet: 0, quelle: a.quelle, lizenz: a.lizenz,
+        text: `${t('importWikiHeader', { titel: a.titel, quelle: a.quelle, lizenz: a.lizenz })}\n\n${a.text}`,
+      });
+      if (!a.text.trim()) onStatus(t('importEmptyFile'));
+    } catch (err) {
+      onStatus(t('errorPrefix', { message: fehlerText(err) }));
+    } finally {
+      setWikiLaedt(false);
+    }
+  };
 
   const oeffnen = async () => {
     try {
       const datei = await ipc.invoke('adventure:open');
       if (!datei) return;
-      setStand({ name: datei.name.replace(/\.[^.]+$/, ''), text: datei.text, gesendet: 0 });
+      setStand({ name: datei.name.replace(/\.[^.]+$/, ''), text: datei.text, gesendet: 0, quelle: '', lizenz: '' });
       if (!datei.text.trim()) onStatus(t('importEmptyFile'));
     } catch (err) {
       onStatus(t('errorPrefix', { message: fehlerText(err) }));
@@ -178,7 +213,25 @@ export function AbenteuerImport({ kampagne, onStatus, onGesendet }) {
       <div className="settings-row">
         <input className="settings-input" value={name} onChange={(e) => setStand({ name: e.target.value })} placeholder={t('importName')} aria-label={t('importName')} />
         <button type="button" className="settings-button settings-button--secondary" onClick={oeffnen}>{t('importOpenFile')}</button>
+        <button type="button" className="settings-button settings-button--secondary" onClick={wikiOeffnen} disabled={wikiLaedt}>{t('importWiki')}</button>
       </div>
+      {wikiListe && (
+        <div className="settings-row">
+          <select className="settings-input" value="" onChange={(e) => wikiWaehlen(e.target.value)} disabled={wikiLaedt} aria-label={t('importWikiChoose')}>
+            <option value="">{wikiLaedt ? t('importWikiLoading') : t('importWikiChoose')}</option>
+            {WIKI_GRUPPEN.map(([art, key]) => (
+              <optgroup key={art} label={t(key)}>
+                {wikiListe.filter((a) => a.art === art).map((a) => <option key={a.titel} value={a.titel}>{a.titel}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+      )}
+      {quelle && (
+        <div className="settings-help">
+          {t('importWikiSource')} <a href={quelle} target="_blank" rel="noreferrer">{quelle}</a> · {lizenz}
+        </div>
+      )}
       <textarea id="abenteuer-text" className="settings-input settings-textarea" rows={5} value={text}
         onChange={(e) => setStand({ text: e.target.value, gesendet: 0 })} placeholder={t('importPlaceholder')} />
       {teile.length > 0 && <div className="settings-help">{t('importParts', { n: teile.length, gesendet })}</div>}

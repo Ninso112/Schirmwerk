@@ -77,6 +77,7 @@ import { listCampaigns, createCampaign, exportCampaign, importCampaign, deleteCa
 import { swallowError } from './logger.js';
 import { BILD_KANTE, bildRef, bildId } from '../shared/bilder.js';
 import { registriereAnfrage, beendeAnfrage, brecheAnfrageAb, brecheAlleAnfragenAb } from './laufendeAnfragen.js';
+import { listeWikiAbenteuer, ladeWikiAbenteuer } from './wikiAbenteuer.js';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -266,6 +267,7 @@ const NUR_LESENDE_KANAELE = new Set([
   'backups:list',
   'dialog:openFile',
   'adventure:open',
+  'wiki:adventures', 'wiki:adventure',
   'tool:confirmResponse',
   'chat:abort',
 ]);
@@ -401,6 +403,11 @@ function registerIpcHandlers() {
       : puffer.toString('utf8');
     return { name: path.basename(datei), text };
   });
+
+  // Fertige Abenteuer aus dem HTBAH-Wiki (wikiAbenteuer.js). Der Renderer
+  // schickt nur den Titel; die Adresse steht fest im Hauptprozess.
+  ipcMain.handle('wiki:adventures', () => listeWikiAbenteuer());
+  ipcMain.handle('wiki:adventure', (_e, titel) => ladeWikiAbenteuer(titel));
 
   // --- Charakter-Handler ---
   ipcMain.handle('characters:getAll', () => getAllCharacters());

@@ -12,6 +12,13 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Unbekannte, `update_npc` kann `bekannt` setzen, „Was bisher geschah“ lässt
   sie weg.
 
+### Neu
+- **Fertige Abenteuer aus dem HTBAH-Wiki** im Abenteuer-Import: „Aus dem
+  HTBAH-Wiki…“ listet die offiziellen, bestätigten und „wilden“ Abenteuer von
+  howtobeahero.de; das gewählte wird geladen und geht wie ein eigener Text an
+  die KI. Die Inhalte stehen unter CC BY-NC-SA 4.0 und werden live geladen statt
+  mitgeliefert; Quelle und Lizenz stehen im Importtext.
+
 ### Geändert
 - Die Spielerkarte zeigt nur noch Marker von Orten, die „den Spielern bekannt“
   sind; ein geheimes Versteck verriet sich sonst samt Namen. „An Spieler

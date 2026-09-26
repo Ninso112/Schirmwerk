@@ -209,9 +209,13 @@ Fristen) und lässt auf Wunsch die KI nach erzählerischen suchen. *Sitzung
 vorbereiten* macht aus offenen Fäden, Fristen, lange nicht gesehenen NSCs und
 Zielen eine Checkliste mit drei möglichen Einstiegen.
 
-**Abenteuer importieren** — unter *Kampagne*: Text einfügen oder PDF/Markdown
-wählen; die KI zerlegt es Teil für Teil in Szenen, NSCs, Orte, Hinweise und
-Plot-Hooks, jeden Eintrag nach deiner Bestätigung.
+**Abenteuer importieren** — unter *Kampagne*: Text einfügen, PDF/Markdown
+wählen oder ein fertiges Abenteuer aus dem [HTBAH-Wiki](https://howtobeahero.de)
+laden (offizielle, bestätigte und „wilde“ Abenteuer); die KI zerlegt es Teil für
+Teil in Szenen, NSCs, Orte, Hinweise und Plot-Hooks, jeden Eintrag nach deiner
+Bestätigung. Die Wiki-Abenteuer stehen unter CC BY-NC-SA 4.0 und werden bei
+Bedarf live geladen, nicht mit Schirmwerk ausgeliefert; Quelle und Lizenz gehen
+mit in den Import.
 
 **Moral und Patzer** — fällt die Hälfte der Gegner oder ihr Anführer,
 schlägt der Kampf-Tracker eine Moral-Probe vor. Ein kritischer Misserfolg bringt eine

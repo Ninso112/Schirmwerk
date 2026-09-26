@@ -239,6 +239,8 @@ nicht nach zehn Auto-Backups verschwinden.
 |-------------------|----------|-------------------|----------------|
 | `dialog:openFile` | R → M    | `{ title?, filters? }` | `string \| null` (Pfad) |
 | `adventure:open` | R → M    | — | `{ name, text } \| null` — Dateidialog (PDF, Markdown, Text) und ausgelesener Text für den Abenteuer-Import |
+| `wiki:adventures` | R → M    | — | `Array<{ titel, art }>` — fertige Abenteuer aus dem HTBAH-Wiki (`art`: offiziell, bestaetigt, wild) |
+| `wiki:adventure` | R → M    | `titel` | `{ titel, text, quelle, lizenz }` — ein Abenteuer als Text; die Adresse (howtobeahero.de) steht im Hauptprozess fest |
 
 ## Globale Events (M → R)
 

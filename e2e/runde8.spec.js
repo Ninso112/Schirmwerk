@@ -62,6 +62,25 @@ test('Abenteuer-Import schickt Teile in den Vorbereitungs-Verlauf', async ({ pag
   expect(text).toContain('Der Totengräber');
 });
 
+test('Abenteuer aus dem HTBAH-Wiki auswählen und mit Quelle an die KI schicken', async ({ page }) => {
+  await starte(page, {
+    'wiki:adventures': [{ titel: 'Das Konzert', art: 'offiziell' }, { titel: 'Nordlichter', art: 'bestaetigt' }],
+    'wiki:adventure': { titel: 'Nordlichter', text: 'Knecht Ruprecht ruft die Elfen.', quelle: 'https://howtobeahero.de/index.php?title=Nordlichter', lizenz: 'CC BY-NC-SA 4.0' },
+  });
+  await page.locator('.app-header-actions').getByRole('button', { name: 'Ravenna' }).click();
+  await page.getByRole('button', { name: 'Aus dem HTBAH-Wiki…' }).click();
+  await page.getByLabel('Fertiges Abenteuer aus dem HTBAH-Wiki wählen').selectOption('Nordlichter');
+  await expect(page.getByLabel('Name des Abenteuers')).toHaveValue('Nordlichter');
+  await expect(page.getByRole('link', { name: 'https://howtobeahero.de/index.php?title=Nordlichter' })).toBeVisible();
+  expect(await aufrufe(page, 'wiki:adventure')).toEqual(['Nordlichter']);
+
+  await page.getByRole('button', { name: 'Teil 1 von 1 an die KI' }).click();
+  await expect.poll(() => letzterPrompt(page)).toMatchObject({ thread: 'vorbereitung' });
+  const { text } = await letzterPrompt(page);
+  expect(text).toContain('Knecht Ruprecht');
+  expect(text).toContain('CC BY-NC-SA 4.0');
+});
+
 test('Vorbereitung zeigt Widersprüche und bereitet mit der KI vor', async ({ page }) => {
   await starte(page, {
     'story:getAll': [{ id: 5, title: 'Der Hafen bei Nacht', status: 'Geplant', linked_npc_ids: [2] }],
