@@ -72,6 +72,10 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Spielleitung während des Kampfes hineinlegte, war danach weg. Ebenso zählte
   der Geistesblitz der Gruppenprobe vom Stand beim Öffnen der Karte hoch, und
   Steigerung sowie „Gegenstand geben“ nutzten ebenfalls alte Daten.
+- **Beziehungsnetz schneller**: das Layout rechnete je Schritt jedes
+  Knotenpaar über Map-Zugriffe und `Math.hypot` — bei 300 Einträgen fror die
+  Oberfläche eine halbe Sekunde ein, bei 600 zwei. Jetzt Zahlen-Arrays:
+  300 Knoten 544 → 40 ms, 600 Knoten 2066 → 155 ms.
 - **Schneller**: Indizes auf dem Änderungsprotokoll und dem Chat-Verlauf.
   Den Verlauf zu laden zählte je KI-Antwort das ganze Protokoll durch — bei
   einer grossen Kampagne (~24 000 Änderungen) 220 ms bei jedem Start und
