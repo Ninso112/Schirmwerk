@@ -228,4 +228,11 @@ describe('config.json schreiben', () => {
     expect(dateien.some((d) => d.endsWith('.tmp'))).toBe(false);
     expect(JSON.parse(await fs.readFile(path.join(tmpRoot, 'config.json'), 'utf8')).ui.theme).toBe('dark');
   });
+
+  it('verkraftet zwei gleichzeitige Schreibvorgänge', async () => {
+    await loadSettings();
+    await Promise.all([saveSettings({ ui: { theme: 'light' } }), setLastCampaign('Parallel')]);
+    const gespeichert = JSON.parse(await fs.readFile(path.join(tmpRoot, 'config.json'), 'utf8'));
+    expect(gespeichert).toMatchObject({ lastCampaign: 'Parallel', ui: { theme: 'light' } });
+  });
 });

@@ -28,6 +28,9 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Systemprompt markiert der Gruppe unbekannte NSCs jetzt ebenfalls, sonst
   konnte „Was bisher geschah“ sie nicht weglassen. Aus einer anderen Kampagne
   übernommene NSCs starten unbekannt.
+- Einstellungen: zwei gleichzeitige Speichervorgänge (etwa Kampagnenwechsel
+  während „Speichern“) teilten sich die Zwischendatei; einer scheiterte mit
+  ENOENT. Sie laufen jetzt nacheinander.
 - `create_session_log` und `create_character` speicherten Nummer bzw. LP der KI
   als Text, wenn sie so ankamen.
 - **„Abend abschließen“ konnte die Sitzung nie speichern**: der Entwurf trug

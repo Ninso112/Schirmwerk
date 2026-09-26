@@ -169,7 +169,17 @@ async function encryptApiKey(apiKeyPlaintext) {
   return { encrypted: payload, encryption: enc };
 }
 
-async function schreibeConfig() {
+// Schreibvorgänge nacheinander: zwei gleichzeitige (Kampagnenwechsel
+// während "Speichern") teilten sich sonst die .tmp-Datei — der eine schrieb
+// in die des anderen, dessen rename scheiterte dann mit ENOENT.
+let schreibKette = Promise.resolve();
+
+function schreibeConfig() {
+  schreibKette = schreibKette.then(schreibeConfigJetzt, schreibeConfigJetzt);
+  return schreibKette;
+}
+
+async function schreibeConfigJetzt() {
   const configPath = getConfigPath();
   await fs.mkdir(path.dirname(configPath), { recursive: true });
   // Erst daneben schreiben, dann umbenennen (atomar): ein Absturz mitten im
