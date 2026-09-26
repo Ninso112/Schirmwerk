@@ -123,17 +123,28 @@ export function npcToTemplate(npc, overrides = {}) {
  * auseinanderzuhalten. Ein einzelnes Exemplar behält seinen Namen.
  *
  * @param {Array<{template: object, anzahl: number}>} auswahl
+ * @param {Iterable<string>} [vergeben] Namen, die es schon gibt
  * @returns {object[]} Gegner-Datensätze für npcs:create
  */
-export function buildEncounter(auswahl) {
+export function buildEncounter(auswahl, vergeben = []) {
+  // Namen, die es in der Kampagne schon gibt. Die KI findet NSCs über den
+  // Namen — ein zweites "Ork 1" hätte update_npc den falschen treffen lassen.
+  const belegt = new Set([...vergeben].map((n) => String(n ?? '').trim().toLowerCase()));
   const gegner = [];
   for (const eintrag of auswahl || []) {
     const vorlage = eintrag?.template;
     if (!vorlage) continue;
     const anzahl = Math.max(0, Math.min(50, Math.round(Number(eintrag.anzahl) || 0)));
-    for (let i = 1; i <= anzahl; i++) {
+    let nummer = anzahl > 1 ? 1 : 2;
+    for (let i = 0; i < anzahl; i++) {
       const basis = templateToNpc(vorlage);
-      gegner.push(anzahl > 1 ? { ...basis, name: `${basis.name} ${i}` } : basis);
+      let name = basis.name;
+      if (anzahl > 1 || belegt.has(name.toLowerCase())) {
+        while (belegt.has(`${basis.name} ${nummer}`.toLowerCase())) nummer++;
+        name = `${basis.name} ${nummer++}`;
+      }
+      belegt.add(name.toLowerCase());
+      gegner.push({ ...basis, name });
     }
   }
   return gegner;

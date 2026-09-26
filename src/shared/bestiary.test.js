@@ -229,6 +229,13 @@ describe('buildEncounter', () => {
     expect(buildEncounter([{ template: handlanger }])).toEqual([]);
   });
 
+  it('nummeriert an vorhandenen Namen vorbei weiter', async () => {
+    const { buildEncounter } = await import('./bestiary.js');
+    const vorhanden = ['Ork 1', 'Ork 2', 'ork 3', 'Ork-Häuptling'];
+    expect(buildEncounter([{ template: handlanger, anzahl: 2 }], vorhanden).map((g) => g.name)).toEqual(['Ork 4', 'Ork 5']);
+    expect(buildEncounter([{ template: anfuehrer, anzahl: 1 }], vorhanden)[0].name).toBe('Ork-Häuptling 2');
+  });
+
   it('deckelt eine unsinnige Anzahl', async () => {
     // Ein vertippter Wert darf nicht tausend Datensätze anlegen.
     const { buildEncounter } = await import('./bestiary.js');

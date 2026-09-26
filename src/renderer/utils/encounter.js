@@ -11,8 +11,12 @@ import { buildEncounter } from '../../shared/bestiary.js';
 export async function setzeEncounterEin(auswahl) {
   const ipc = window?.electron?.ipc;
   const ids = [];
+  // Vorhandene Namen, damit ein zweites "Ork 1" nicht entsteht.
+  const liste = await ipc.invoke('npcs:getAll').catch(() => []);
+  const vergeben = (Array.isArray(liste) ? liste : []).map((n) => n.name);
   for (const eintrag of auswahl) {
-    for (const gegner of buildEncounter([eintrag])) {
+    for (const gegner of buildEncounter([eintrag], vergeben)) {
+      vergeben.push(gegner.name);
       const id = await ipc.invoke('npcs:create', gegner);
       ids.push(id);
       // Das Porträt der Vorlage mitnehmen.

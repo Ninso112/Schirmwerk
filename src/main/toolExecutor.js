@@ -229,7 +229,7 @@ export function executeTool(toolName, toolArgs = {}) {
         // Obergrenze niedriger als im Baukasten: ein vertipptes LLM soll
         // nicht fünfzig Datensätze in die Kampagne schreiben.
         const anzahl = Math.max(1, Math.min(20, Math.round(Number(toolArgs.count) || 1)));
-        const gegner = buildEncounter([{ template: treffer, anzahl }]);
+        const gegner = buildEncounter([{ template: treffer, anzahl }], getAllNpcs().map((n) => n.name));
         for (const g of gegner) {
           const id = createNpc(g);
           // Das Porträt der Vorlage übernehmen, sonst steht der frisch
