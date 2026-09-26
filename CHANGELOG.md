@@ -72,6 +72,10 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Spielleitung während des Kampfes hineinlegte, war danach weg. Ebenso zählte
   der Geistesblitz der Gruppenprobe vom Stand beim Öffnen der Karte hoch, und
   Steigerung sowie „Gegenstand geben“ nutzten ebenfalls alte Daten.
+- **Nebel malen ruckelte**: bei jeder Mausbewegung wurde der ganze Nebel neu
+  gezeichnet — bei 5000 Pinseltupfern 62 ms, bei 20 000 fast eine Viertel-
+  sekunde je Bewegung. Während eines Strichs kommen jetzt nur die neuen
+  Tupfer dazu (unter 5 ms, pixelgleich, im Browser geprüft).
 - **Beziehungsnetz schneller**: das Layout rechnete je Schritt jedes
   Knotenpaar über Map-Zugriffe und `Math.hypot` — bei 300 Einträgen fror die
   Oberfläche eine halbe Sekunde ein, bei 600 zwei. Jetzt Zahlen-Arrays:

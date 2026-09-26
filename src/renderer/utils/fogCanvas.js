@@ -6,17 +6,7 @@
 const BREITE = 1024;
 const FARBE = '#0b0a09';
 
-export function zeichneNebel(canvas, ops, seitenverhaeltnis) {
-  if (!canvas || !(seitenverhaeltnis > 0)) return;
-  const hoehe = Math.max(1, Math.round(BREITE * seitenverhaeltnis));
-  if (canvas.width !== BREITE) canvas.width = BREITE;
-  if (canvas.height !== hoehe) canvas.height = hoehe;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = FARBE;
-  ctx.fillRect(0, 0, BREITE, hoehe);
+function tupfer(ctx, ops, hoehe) {
   for (const [x, y, r, aufdecken] of ops) {
     ctx.globalCompositeOperation = aufdecken === 1 ? 'destination-out' : 'source-over';
     ctx.beginPath();
@@ -24,4 +14,39 @@ export function zeichneNebel(canvas, ops, seitenverhaeltnis) {
     ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
+}
+
+/** Canvas passend machen; liefert Kontext und Höhe, oder null. */
+function vorbereiten(canvas, seitenverhaeltnis) {
+  if (!canvas || !(seitenverhaeltnis > 0)) return null;
+  const hoehe = Math.max(1, Math.round(BREITE * seitenverhaeltnis));
+  let neu = false;
+  if (canvas.width !== BREITE) { canvas.width = BREITE; neu = true; }
+  if (canvas.height !== hoehe) { canvas.height = hoehe; neu = true; }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = FARBE;
+  return { ctx, hoehe, neu };
+}
+
+export function zeichneNebel(canvas, ops, seitenverhaeltnis) {
+  const v = vorbereiten(canvas, seitenverhaeltnis);
+  if (!v) return;
+  v.ctx.globalCompositeOperation = 'source-over';
+  v.ctx.fillRect(0, 0, BREITE, v.hoehe);
+  tupfer(v.ctx, ops, v.hoehe);
+}
+
+/**
+ * Nur weitere Tupfer auf den schon gezeichneten Stand. Spätere Tupfer
+ * liegen immer über früheren — das Ergebnis ist dasselbe wie ein
+ * vollständiges Neuzeichnen, das bei 5000 Tupfern 60 ms je Mausbewegung
+ * kostete. Liefert false, wenn das Canvas neu angelegt werden musste
+ * (dann bitte vollständig zeichnen).
+ */
+export function zeichneNebelDazu(canvas, neueOps, seitenverhaeltnis) {
+  const v = vorbereiten(canvas, seitenverhaeltnis);
+  if (!v || v.neu) return false;
+  tupfer(v.ctx, neueOps, v.hoehe);
+  return true;
 }

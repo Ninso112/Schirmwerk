@@ -6,7 +6,7 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { promptDialog } from './ConfirmDialog.jsx';
 import { useT } from '../hooks/useT.js';
 import { ALLES } from '../../shared/fog.js';
-import { zeichneNebel } from '../utils/fogCanvas.js';
+import { zeichneNebel, zeichneNebelDazu } from '../utils/fogCanvas.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
@@ -42,8 +42,18 @@ export default function MapView({
   const nebelAn = nebel.enabled;
   const malen = nebelAn && pinsel !== null;
 
+  // Während eines Strichs nur die neuen Tupfer zeichnen; vollständig nur,
+  // wenn sich der gespeicherte Stand oder die Grösse geändert hat.
+  const gezeichnet = useRef({ basis: null, strich: 0, seitenverhaeltnis: 0 });
   useEffect(() => {
-    if (nebelAn) zeichneNebel(nebelCanvasRef.current, strich ? [...nebel.ops, ...strich] : nebel.ops, seitenverhaeltnis);
+    if (!nebelAn) { gezeichnet.current = { basis: null, strich: 0, seitenverhaeltnis: 0 }; return; }
+    const canvas = nebelCanvasRef.current;
+    const g = gezeichnet.current;
+    const n = strich?.length ?? 0;
+    const weiter = g.basis === nebel.ops && g.seitenverhaeltnis === seitenverhaeltnis && n >= g.strich
+      && zeichneNebelDazu(canvas, strich ? strich.slice(g.strich) : [], seitenverhaeltnis);
+    if (!weiter) zeichneNebel(canvas, strich ? [...nebel.ops, ...strich] : nebel.ops, seitenverhaeltnis);
+    gezeichnet.current = { basis: nebel.ops, strich: n, seitenverhaeltnis };
   }, [nebelAn, nebel.ops, strich, seitenverhaeltnis]);
 
   /** Mausposition als Anteil von Bildbreite und -höhe, siehe handleMapClick. */
