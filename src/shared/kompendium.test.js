@@ -89,3 +89,19 @@ describe('Kompendium – den Spielern bekannt', () => {
     for (const g of ['GEHEIM-SCHURKE', 'GEHEIM-VERSTECK', 'GEHEIM-KULT']) expect(sl).toContain(g);
   });
 });
+
+describe('Kompendium – Spielerfassung verrät Unbekanntes nicht über Umwege', () => {
+  it('weder als Fraktion eines bekannten NSC noch als Beziehungsziel', () => {
+    const daten = {
+      characters: [{ id: 1, name: 'Alrik', relationships: [{ typ: 'npc', id: 2, text: 'wird beschattet' }, { typ: 'npc', id: 3, text: 'Freund' }] }],
+      npcs: [{ id: 2, name: 'GEHEIM-SCHURKE', bekannt: 0 }, { id: 3, name: 'Wirt', faction: 'GEHEIM-KULT', bekannt: 1 }],
+      factions: [{ id: 1, name: 'GEHEIM-KULT', bekannt: 0 }],
+    };
+    const spieler = kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t, fuerSpieler: true }));
+    expect(spieler).toContain('Wirt');
+    expect(spieler).not.toContain('GEHEIM');
+    const sl = kompendiumAlsMarkdown('K', 'S', baueKompendium(daten, { t }));
+    expect(sl).toContain('GEHEIM-SCHURKE');
+    expect(sl).toContain('GEHEIM-KULT');
+  });
+});

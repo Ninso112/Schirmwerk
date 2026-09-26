@@ -61,6 +61,11 @@ Alle nennenswerten Änderungen an Schirmwerk.
   zurückgenommene KI-Änderungen liessen sich noch einmal „zurücknehmen“.
 - Strg+Z übersprang schon zurückgenommene KI-Änderungen nicht und schien
   dann wirkungslos.
+- Spielerfassung des Kompendiums: ein bekannter NSC nannte seine unbekannte
+  Fraktion („Wirt · Kult“), und Beziehungen der Charaktere nannten unbekannte
+  NSCs, Orte und Fraktionen beim Namen.
+- Kampf-Tracker: eine Verstärkung aus dem Encounter-Baukasten verschwand, wenn
+  ein laufender Kampf wiederhergestellt wurde (beides lief parallel).
 - Wiki-Abenteuer: scheitert nur die Bilderliste, kommt der Text trotzdem.
 - **Charakter- und NSC-Bogen überschrieben Änderungen von aussen**: der
   Auto-Save schrieb immer den ganzen Bogen. Senkte die KI im Chat die LP,

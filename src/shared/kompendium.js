@@ -55,6 +55,15 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
   // NSCs, Orte und Fraktionen: in der Spielerfassung nur, was die Gruppe
   // schon kennt (Schalter "Den Spielern bekannt").
   const bekannt = (e) => !sp || Boolean(e.bekannt);
+  // Beziehungsziele: in der Spielerfassung nur Bekanntes — sonst nannte
+  // "Alrik — wird beschattet von …" den unbekannten Schurken beim Namen.
+  const ziele = sp
+    ? { ...d, npcs: (d.npcs || []).filter(bekannt), factions: (d.factions || []).filter(bekannt), locations: (d.locations || []).filter(bekannt) }
+    : d;
+  // Fraktion eines NSC: nicht nennen, wenn es sie als unbekannte Fraktion gibt
+  // (der bekannte Wirt, heimlich im Kult).
+  const unbekannteFraktionen = new Set((d.factions || []).filter((f) => !bekannt(f)).map((f) => text(f.name).toLowerCase()));
+  const fraktionVon = (n) => (unbekannteFraktionen.has(text(n.faction).toLowerCase()) ? '' : text(n.faction));
 
   const szenen = (d.scenes || [])
     .filter((s) => !sp || s.status === SCENE_STATUS.ACTIVE || s.status === SCENE_STATUS.DONE)
@@ -84,7 +93,7 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
       [t('kompBackground'), c.background],
       [t('kompSkills'), skillsText(c.skills)],
       [t('kompInventory'), liste(c.inventory).join(', ')],
-      [t('charRelations'), beziehungenText(c.relationships, d)],
+      [t('charRelations'), beziehungenText(c.relationships, ziele)],
       [t('kompNotes'), c.notes, true],
     ]),
   })));
@@ -101,7 +110,7 @@ export function baueKompendium(daten, { fuerSpieler = false, t }) {
 
   kapitelMit(t('netzNpcs'), (d.npcs || []).filter(bekannt).map((n) => ({
     titel: text(n.name),
-    untertitel: [text(n.role), text(n.faction)].filter(Boolean).join(' · '),
+    untertitel: [text(n.role), fraktionVon(n)].filter(Boolean).join(' · '),
     felder: felder(sp, [
       [t('kompDescription'), n.description],
       [t('kompDisposition'), n.disposition, true],

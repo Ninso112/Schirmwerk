@@ -123,17 +123,31 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
 
   useEffect(() => {
     if (!open || !ipc?.invoke) return;
+    // Erst den laufenden Kampf wiederherstellen, dann die Gegner aus dem
+    // Encounter anhängen. Vorher liefen beide parallel: kam die
+    // Wiederherstellung zuletzt an, verschwanden die Verstärkungen wieder.
     Promise.all([
       ipc.invoke('characters:getAll').catch(() => []),
       ipc.invoke('npcs:getAll').catch(() => []),
-    ]).then(([chars, npcList]) => {
+      ipc.invoke('combat:load').catch(() => null),
+    ]).then(([chars, npcList, state]) => {
       setCharacters(chars || []);
       setNpcs(npcList || []);
 
+      if (state && state.phase === 'combat' && Array.isArray(state.participants) && state.participants.length > 0) {
+        setPhase('combat');
+        setParticipants(state.participants);
+        setCurrentTurnIndex(state.currentTurnIndex ?? 0);
+        setRound(state.round ?? 1);
+        // Log-Filter mitziehen, sonst zeigt der wiederhergestellte Kampf
+        // den Log von Runde 1 statt der tatsächlich laufenden Runde.
+        setLogRoundFilter(state.round ?? 1);
+        setCombatLog(normalisiereLog(state.combatLog));
+      }
+
       // Aus dem Bestiarium gebauter Encounter: die Gegner stehen schon in
       // der Datenbank und sollen gleich als Teilnehmer dastehen, statt
-      // einzeln aus der Liste geklickt zu werden. Bewusst hier und nicht
-      // in einem eigenen Effekt — sonst liefe der gegen das Laden.
+      // einzeln aus der Liste geklickt zu werden.
       if (Array.isArray(preselectNpcIds) && preselectNpcIds.length > 0) {
         const gesucht = new Set(preselectNpcIds.map(String));
         const neue = (npcList || [])
@@ -151,20 +165,6 @@ export default function CombatTracker({ open, onClose, preselectNpcIds }) {
         }
       }
     });
-
-    // Laufenden Kampf wiederherstellen
-    ipc.invoke('combat:load').then((state) => {
-      if (state && state.phase === 'combat' && Array.isArray(state.participants) && state.participants.length > 0) {
-        setPhase('combat');
-        setParticipants(state.participants);
-        setCurrentTurnIndex(state.currentTurnIndex ?? 0);
-        setRound(state.round ?? 1);
-        // Log-Filter mitziehen, sonst zeigt der wiederhergestellte Kampf
-        // den Log von Runde 1 statt der tatsächlich laufenden Runde.
-        setLogRoundFilter(state.round ?? 1);
-        setCombatLog(normalisiereLog(state.combatLog));
-      }
-    }).catch(() => {});
   }, [open, ipc, preselectNpcIds]);
 
   const addParticipant = useCallback((entity, isPlayer) => {
