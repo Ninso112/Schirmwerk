@@ -130,3 +130,22 @@ test('steigert geprobte Skills nach Hausregel und deckelt bei 100', async ({ pag
   await expect.poll(() => aufrufe(page, 'characters:update'))
     .toEqual([{ id: 1, data: { skills: { Wissen: { Recherche: 100 } } } }]);
 });
+
+test('Dashboard bleibt beim Nachladen stehen, halb getipptes Wetter bleibt', async ({ page }) => {
+  await starte(page, {}, () => {
+    window.__schirmwerkMeta.worldCalendar = JSON.stringify({ enabled: true, minuten: 480, wetter: '' });
+    // Wie echtes IPC: die Antwort braucht einen Umlauf, sonst fasst React
+    // "Lade…" und "fertig" zusammen und der Fehler zeigte sich nie.
+    const echt = window.electron.ipc.invoke;
+    window.electron.ipc.invoke = (k, a) => (k === 'sessions:getAll'
+      ? new Promise((r) => setTimeout(() => r(echt(k, a)), 150))
+      : echt(k, a));
+  });
+  const wetter = page.getByPlaceholder('z.B. Nieselregen, kalter Wind');
+  await wetter.fill('Nieselr');
+  // Eine KI-Änderung: alle Tabs laden nach.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('schirmwerk:undo')));
+  await page.waitForTimeout(300);
+  await expect(page.locator('.dashboard-loading')).toHaveCount(0);
+  await expect(wetter).toHaveValue('Nieselr');
+});

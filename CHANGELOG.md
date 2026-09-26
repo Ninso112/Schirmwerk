@@ -62,6 +62,8 @@ Alle nennenswerten Änderungen an Schirmwerk.
 - KI-Rückfrage: liefen Spielabend- und Vorbereitungs-Chat zugleich,
   überschrieb die zweite Rückfrage die erste; die blieb unbeantwortet und
   wurde nach zwei Minuten abgelehnt. Jetzt eine Warteschlange.
+- Dashboard: nach jeder KI-Änderung oder Strg+Z verschwand es kurz hinter
+  „Lade…“ und baute sich neu auf — halb getipptes Wetter war danach weg.
 - Druck-Export eines Charakters: das Alter fehlte (Zahlen wurden beim
   Maskieren verschluckt); die LP gingen unmaskiert ins HTML.
 - **Sicherheit: Spielerfenster ohne Navigationsschutz.** Ein Link in einem

@@ -20,7 +20,10 @@ export default function DashboardTab() {
 
   const loadData = useCallback(async () => {
     if (!ipc?.invoke) return;
-    setLoading(true);
+    // Kein setLoading(true) beim Nachladen: sonst verschwand das ganze
+    // Dashboard nach jeder KI-Änderung kurz hinter "Lade…" — und mit ihm
+    // halb getippte Eingaben wie das Wetter. Der Ladehinweis gilt nur für
+    // das erste Laden (Anfangswert).
     try {
       const u = await ladeUeberblick(ipc);
       setLastSession(u.letzteSitzung);
