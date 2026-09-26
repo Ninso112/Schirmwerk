@@ -153,6 +153,8 @@ export function installElectronStub() {
 
   // Eine Chat-Anfrage, die nie antwortet — der Fall, fuer den es den
   // Abbrechen-Knopf gibt.
+  // Für Tests, die eine Änderung von aussen (KI, Undo) nachstellen.
+  window.__schirmwerkDaten = daten;
   window.__schirmwerkAbbrueche = [];
   // Ein winziges gueltiges PNG als Portraet — nur Alrik hat eines.
   const TESTBILD = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

@@ -13,6 +13,13 @@ Alle nennenswerten Änderungen an Schirmwerk.
   sie weg.
 
 ### Behoben (Fehlersuche)
+- **Charakter- und NSC-Bogen überschrieben Änderungen von aussen**: der
+  Auto-Save schrieb immer den ganzen Bogen. Senkte die KI im Chat die LP,
+  während der Bogen offen war, stellte die nächste Eingabe (etwa in den
+  Notizen) die alten LP wieder her; ebenso wurde ein Undo zurückgedreht.
+  Die Bögen schreiben jetzt nur die geänderten Felder und übernehmen neue
+  Werte von aussen, ohne laufende Eingaben zu verwerfen.
+- Die Zeiten in der Änderungsliste gingen 1–2 Stunden nach (UTC als Ortszeit gelesen).
 - **Undo setzte zu viel zurück**: „Rückgängig“ einer Änderung stellte die
   ganze Zeile von damals wieder her. „KI-Änderungen zurücknehmen“ warf so
   auch spätere Handarbeit am selben Eintrag weg. Undo und Redo fassen jetzt

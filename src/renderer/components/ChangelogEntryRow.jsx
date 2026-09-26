@@ -61,7 +61,11 @@ const ChangelogEntryRow = memo(function ChangelogEntryRow({ entry, status, onUnd
 
 function formatTimestamp(ts) {
   try {
-    const d = new Date(ts);
+    // SQLite schreibt datetime('now') in UTC und ohne Zone; ohne das "Z"
+    // las der Browser es als Ortszeit — die Liste ging 1–2 Stunden nach.
+    const text = String(ts ?? '');
+    const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text.replace(' ', 'T')}Z`);
+    if (Number.isNaN(d.getTime())) return text;
     return new Intl.DateTimeFormat('de-DE', {
       day: '2-digit', month: '2-digit', year: '2-digit',
       hour: '2-digit', minute: '2-digit',

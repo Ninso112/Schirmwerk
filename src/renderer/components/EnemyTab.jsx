@@ -1,6 +1,7 @@
 import React, { memo, useState, useCallback, useEffect, useRef } from 'react';
 import BeziehungenFeld from './BeziehungenFeld.jsx';
 import BekanntSchalter from './BekanntSchalter.jsx';
+import { nurGeaendert, fuehreZusammen } from '../utils/nurGeaendert.js';
 import { leseBeziehungen } from '../../shared/beziehungsnetz.js';
 import { useT } from '../hooks/useT.js';
 import { useSprungziel } from '../hooks/useSprungziel.js';
@@ -78,17 +79,19 @@ function parseAttacks(raw) {
   return Array.isArray(raw) ? raw : [];
 }
 
+function baueForm(initial) {
+  const base = { ...EMPTY_NPC, ...initial };
+  return {
+    ...base,
+    skills: parseSkills(base.skills),
+    attacks: parseAttacks(base.attacks),
+    relationships: leseBeziehungen(base.relationships),
+  };
+}
+
 function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   const t = useT();
-  const [form, setForm] = useState(() => {
-    const base = { ...EMPTY_NPC, ...initial };
-    return {
-      ...base,
-      skills: parseSkills(base.skills),
-      attacks: parseAttacks(base.attacks),
-      relationships: leseBeziehungen(base.relationships),
-    };
-  });
+  const [form, setForm] = useState(() => baueForm(initial));
   // Mögliche Gegenüber für Beziehungen.
   const [beziehungsZiele, setBeziehungsZiele] = useState({ characters: [], npcs: [], factions: [], locations: [] });
   useEffect(() => {
@@ -99,17 +102,6 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
       .then(([characters, npcs, factions, locations]) => setBeziehungsZiele({ characters, npcs, factions, locations }));
   }, []);
 
-  // Formular neu aufbauen, wenn ein anderer NPC geöffnet wird
-  useEffect(() => {
-    if (!initial) return;
-    const base = { ...EMPTY_NPC, ...initial };
-    setForm({
-      ...base,
-      skills: parseSkills(base.skills),
-      attacks: parseAttacks(base.attacks),
-      relationships: leseBeziehungen(base.relationships),
-    });
-  }, [initial?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [newSkillName, setNewSkillName] = useState('');
   const [newAttackName, setNewAttackName] = useState('');
@@ -124,16 +116,29 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
   // verhindert, dass nach "Speichern" ein zweites Mal geschrieben wird.
   // Ausgangsstand ist der geöffnete NSC (der Bogen wird je NSC neu
   // aufgebaut, siehe key unten).
-  const gespeichert = useRef(JSON.stringify(form));
+  // Nur geänderte Felder schreiben (siehe utils/nurGeaendert.js); die ID
+  // immer mit, damit der Datensatz feststeht.
+  const gespeichert = useRef(form);
   useAutoSave(form, async (f) => {
-    const json = JSON.stringify(f);
     if (isNew || !f?.id || !String(f.name ?? '').trim()) return;
-    if (json === gespeichert.current) return;
+    const patch = nurGeaendert(f, gespeichert.current);
+    if (Object.keys(patch).length === 0) return;
     try {
-      await onSave(f);
-      gespeichert.current = json;
+      await onSave({ ...patch, id: f.id });
+      gespeichert.current = f;
     } catch (err) { zeigeFehler(err); }
   }, { enabled: !isNew });
+
+  // Von aussen geändert (KI im Chat, Undo, Kampf): übernehmen, ohne
+  // laufende Eingaben zu verwerfen.
+  const aussen = isNew ? null : baueForm(initial);
+  const aussenJson = aussen && JSON.stringify(aussen);
+  useEffect(() => {
+    if (!aussen || aussenJson === JSON.stringify(gespeichert.current)) return;
+    const alt = gespeichert.current;
+    gespeichert.current = aussen;
+    setForm((f) => fuehreZusammen(f, alt, aussen));
+  }, [aussenJson]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = useCallback((key, value) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -206,14 +211,19 @@ function NpcSheet({ initial, onBack, onSave, onDelete, isNew }) {
     setSaving(true);
     setSaveError(null);
     try {
-      await onSave(form);
-      gespeichert.current = JSON.stringify(form);
+      if (isNew) {
+        await onSave(form);
+      } else {
+        const patch = nurGeaendert(form, gespeichert.current);
+        if (Object.keys(patch).length > 0) await onSave({ ...patch, id: form.id });
+      }
+      gespeichert.current = form;
     } catch (e) {
       setSaveError(e.message || t('errSave'));
     } finally {
       setSaving(false);
     }
-  }, [form, onSave, t]);
+  }, [form, onSave, t, isNew]);
 
   const handleDelete = useCallback(async () => {
     const ok = await confirmDialog({
@@ -697,16 +707,10 @@ export default function EnemyTab({ sprungziel = null, onSprungzielErledigt } = {
   const handleSave = useCallback(
     async (formData) => {
       // skills und attacks als JSON-Strings ablegen
-      const payload = {
-        ...formData,
-        skills:
-          typeof formData.skills === 'object'
-            ? JSON.stringify(formData.skills)
-            : formData.skills,
-        attacks: Array.isArray(formData.attacks)
-          ? JSON.stringify(formData.attacks)
-          : formData.attacks,
-      };
+      // Beim Update kommen nur die geänderten Felder (NpcSheet).
+      const payload = { ...formData };
+      if (payload.skills && typeof payload.skills === 'object') payload.skills = JSON.stringify(payload.skills);
+      if (Array.isArray(payload.attacks)) payload.attacks = JSON.stringify(payload.attacks);
 
       // createNpc/updateNpc laden über useNpcs bereits neu — ein reload()
       // hier liess die Liste bei jedem Speichern zweimal durchlaufen.
@@ -748,7 +752,8 @@ export default function EnemyTab({ sprungziel = null, onSprungzielErledigt } = {
         {error && <div className="npc-error-banner">{t('errPrefix', { msg: error })}</div>}
         <NpcSheet
           key={isNew ? '__new__' : selectedNpc?.id}
-          initial={isNew ? EMPTY_NPC : selectedNpc}
+          // Der aktuelle Stand aus der Liste, damit KI- und Undo-Änderungen ankommen.
+          initial={isNew ? EMPTY_NPC : (npcs.find((n) => n.id === selectedNpc?.id) ?? selectedNpc)}
           onBack={goBack}
           onSave={handleSave}
           onDelete={handleDelete}

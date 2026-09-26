@@ -8,6 +8,7 @@ import { leseZiele } from '../../shared/ziele.js';
 import { showToast, zeigeFehler } from '../hooks/useToast.js';
 import { useCharacters } from '../hooks/useDatabase';
 import { useAutoSave } from '../hooks/useAutoSave.js';
+import { nurGeaendert, fuehreZusammen } from '../utils/nurGeaendert.js';
 import { confirmDialog } from './ConfirmDialog.jsx';
 import PortraitPicker from './PortraitPicker.jsx';
 import PinKnopf from './PinKnopf.jsx';
@@ -514,17 +515,28 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete, onFar
   // vorher verwarf ein Tab-Wechsel alles Ungespeicherte. Der Abgleich mit
   // dem zuletzt gespeicherten Stand verhindert doppeltes Schreiben (und
   // doppelte Changelog-Einträge) nach "Speichern".
-  const gespeichert = useRef(JSON.stringify(alsDaten(form)));
+  // Nur die geänderten Felder schreiben (siehe utils/nurGeaendert.js).
+  const gespeichert = useRef(form);
   useAutoSave(form, async (f) => {
     if (isNew || !f?.id || !f.name.trim()) return;
-    const daten = alsDaten(f);
-    const json = JSON.stringify(daten);
-    if (json === gespeichert.current) return;
+    const patch = nurGeaendert(alsDaten(f), alsDaten(gespeichert.current));
+    if (Object.keys(patch).length === 0) return;
     try {
-      await onUpdate(f.id, daten);
-      gespeichert.current = json;
+      await onUpdate(f.id, patch);
+      gespeichert.current = f;
     } catch (err) { zeigeFehler(err); }
   }, { enabled: !isNew });
+
+  // Von aussen geändert (KI im Chat, Undo): übernehmen, ohne laufende
+  // Eingaben zu verwerfen. Vorher zeigte der Bogen weiter den alten Stand.
+  const aussen = isNew ? null : parseCharacter(character);
+  const aussenJson = aussen && JSON.stringify(alsDaten(aussen));
+  useEffect(() => {
+    if (!aussen || aussenJson === JSON.stringify(alsDaten(gespeichert.current))) return;
+    const alt = gespeichert.current;
+    gespeichert.current = aussen;
+    setForm((f) => fuehreZusammen(f, alt, aussen));
+  }, [aussenJson]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
@@ -537,9 +549,10 @@ function CharacterSheet({ character, onBack, onCreate, onUpdate, onDelete, onFar
       if (isNew) {
         await onCreate(data);
       } else {
-        await onUpdate(form.id, data);
+        const patch = nurGeaendert(data, alsDaten(gespeichert.current));
+        if (Object.keys(patch).length > 0) await onUpdate(form.id, patch);
       }
-      gespeichert.current = JSON.stringify(data);
+      gespeichert.current = form;
       onBack();
     } catch (err) {
       // Bogen offen lassen: sonst wären die Eingaben weg.
@@ -787,7 +800,8 @@ export default function CharacterTab({ sprungziel = null, onSprungzielErledigt }
   if (view === 'sheet' && selected !== null) {
     return (
       <CharacterSheet
-        character={selected}
+        // Der aktuelle Stand aus der Liste, damit KI- und Undo-Änderungen ankommen.
+        character={(selected.id && characters.find((c) => c.id === selected.id)) || selected}
         onBack={handleBack}
         onCreate={createCharacter}
         onUpdate={updateCharacter}
