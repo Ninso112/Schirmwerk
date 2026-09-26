@@ -54,6 +54,13 @@ Alle nennenswerten Änderungen an Schirmwerk.
   Initiative, Parade, Schaden) statt der Pasch-Regel.
 
 ### Behoben (Fehlersuche)
+- **Sicherheit: Spielerfenster ohne Navigationsschutz.** Ein Link in einem
+  Handout-Text (Wiki-Abenteuer, `show_to_players`) leitete das
+  Spielerfenster beim Anklicken auf die fremde Seite um — und die bekam über
+  das Preload-Skript Zugriff auf alle IPC-Kanäle, bis zum Löschen einer
+  Kampagne. Beide Fenster teilen jetzt denselben Schutz; externe Links gehen
+  in den Browser. Zugleich enger: erlaubt ist nur die eigene Oberfläche, nicht
+  jede lokale Datei (`src/main/navigation.js`).
 - **Bilder der falschen Kampagne**: Karten- und Handoutbilder heissen je
   Kampagne „bild:1“, „bild:2“ …; der Bild-Cache merkte sie nur nach dieser
   Nummer. Nach einem Kampagnenwechsel zeigten Karte, Handouts und das

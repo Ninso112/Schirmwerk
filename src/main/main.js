@@ -78,6 +78,8 @@ import { swallowError } from './logger.js';
 import { BILD_KANTE, bildRef, bildId } from '../shared/bilder.js';
 import { registriereAnfrage, beendeAnfrage, brecheAnfrageAb, brecheAlleAnfragenAb } from './laufendeAnfragen.js';
 import { listeWikiAbenteuer, ladeWikiAbenteuer, ladeWikiBild } from './wikiAbenteuer.js';
+import { istEigeneSeite } from './navigation.js';
+import { pathToFileURL } from 'node:url';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -954,23 +956,7 @@ function createMainWindow() {
   });
 
 
-  // Navigation absichern. Ohne das navigiert ein Klick auf einen Link in
-  // einer Notiz oder in einer KI-Antwort das App-Fenster selbst auf die
-  // fremde Seite — die laufende Sitzung wäre weg. Externe Links gehören
-  // in den System-Browser, nicht in das Electron-Fenster.
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (url.startsWith(devOrigin) || url.startsWith('file://')) return;
-    event.preventDefault();
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
-  });
-
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    // Der Druck-Export öffnet bewusst ein leeres Fenster und schreibt das
-    // HTML selbst hinein — das muss erlaubt bleiben.
-    if (!url || url === 'about:blank') return { action: 'allow' };
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
+  sichereNavigation(mainWindow);
 
   if (isDev) {
     mainWindow.loadURL(devOrigin);
@@ -994,6 +980,29 @@ function createMainWindow() {
   mainWindow.on('closed', () => {
     closePlayerWindow();
     mainWindow = null;
+  });
+}
+
+/**
+ * Navigation absichern. Ohne das navigiert ein Klick auf einen Link in
+ * einer Notiz, einem Handout oder einer KI-Antwort das Fenster selbst auf
+ * die fremde Seite — und die bekäme über das Preload-Skript Zugriff auf
+ * alle IPC-Kanäle. Externe Links gehören in den System-Browser. Gilt für
+ * beide Fenster; das Spielerfenster hatte den Schutz vorher nicht.
+ */
+function sichereNavigation(fenster) {
+  const erlaubt = { devOrigin: isDev ? devOrigin : null, rendererUrl: pathToFileURL(rendererDatei()).href };
+  fenster.webContents.on('will-navigate', (event, url) => {
+    if (istEigeneSeite(url, erlaubt)) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+  });
+  fenster.webContents.setWindowOpenHandler(({ url }) => {
+    // Der Druck-Export öffnet bewusst ein leeres Fenster und schreibt das
+    // HTML selbst hinein — das muss erlaubt bleiben.
+    if (!url || url === 'about:blank') return { action: 'allow' };
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
   });
 }
 
@@ -1039,6 +1048,7 @@ function createPlayerWindow() {
   // Kein Anwendungsmenü im Spieler-Fenster: die Gruppe soll dort keine
   // Kampagne wechseln oder Einstellungen öffnen können.
   playerWindow.setMenuBarVisibility(false);
+  sichereNavigation(playerWindow);
 
   if (isDev) {
     playerWindow.loadURL(`${devOrigin}/#spieler`);
