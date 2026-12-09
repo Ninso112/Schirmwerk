@@ -1,0 +1,15 @@
+[package]
+name = "schirmwerk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Digitaler Spielleiterschirm für How to be a Hero"
+
+[dependencies]
+schirmwerk-core = { path = "../schirmwerk-core" }
+eframe = { workspace = true }
+egui = { workspace = true }
+image = { workspace = true }
+rfd = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

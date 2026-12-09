@@ -29,3 +29,6 @@ Regelwerk.pdf
 
 # Lokale Notizen (offene Punkte, TODOs, etc.)
 NOTES.md
+
+# Rust-Rewrite (Workspace unter rust/)
+rust/target/
