@@ -518,7 +518,7 @@ impl SchirmwerkApp {
             if self.frame_count >= 12 && !self.screenshot_requested {
                 self.screenshot_requested = true;
                 ctx.request_screenshot(move |image| {
-                    let [w, h] = image.size.map(|n| n as u32);
+                    let [w, h] = image.resolution().map(|n| n as u32);
                     let saved = image::save_buffer(
                         &path,
                         image.as_raw(),

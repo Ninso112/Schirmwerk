@@ -264,9 +264,9 @@ impl SettingsStore {
         let cipher = Aes256Gcm::new_from_slice(&secret).expect("32-Byte-Schlüssel");
         let mut nonce_bytes = [0u8; 12];
         rand::rng().fill(&mut nonce_bytes);
-        let nonce = Nonce::from_slice(&nonce_bytes);
+        let nonce = Nonce::from(nonce_bytes);
         let ciphertext = cipher
-            .encrypt(nonce, plaintext.as_bytes())
+            .encrypt(&nonce, plaintext.as_bytes())
             .expect("AES-GCM-Verschlüsselung");
         let mut combined = Vec::with_capacity(12 + ciphertext.len());
         combined.extend_from_slice(&nonce_bytes);
@@ -287,8 +287,8 @@ impl SettingsStore {
         }
         let secret = self.ensure_local_secret().ok()?;
         let cipher = Aes256Gcm::new_from_slice(&secret).ok()?;
-        let nonce = Nonce::from_slice(&bytes[..12]);
-        let plain = cipher.decrypt(nonce, &bytes[12..]).ok()?;
+        let nonce = Nonce::try_from(&bytes[..12]).ok()?;
+        let plain = cipher.decrypt(&nonce, &bytes[12..]).ok()?;
         String::from_utf8(plain).ok()
     }
 
