@@ -1,7 +1,7 @@
 # Schirmwerk
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/Rust-eframe%20%2F%20egui-orange.svg)](rust/Cargo.toml)
+[![Rust](https://img.shields.io/badge/Rust-eframe%20%2F%20egui-orange.svg)](Cargo.toml)
 [![How to be a Hero](https://img.shields.io/badge/System-How%20to%20be%20a%20Hero-6c5ce7.svg)](https://howtobeahero.de)
 
 **Digitaler Spielleiterschirm für *How to be a Hero* (HTBAH).**  
@@ -50,18 +50,18 @@ Kampagnen, Charaktere, NSCs, Karten, Würfelproben und Kampf liegen in einer lok
 
 ---
 
-## Installation & Start (Rust / eframe)
+## Installation & Start
 
 ### Voraussetzungen
 - **Rust Toolchain** (Edition 2024, aktuelles `stable`)
-- Linux-Systembibliotheken für `eframe` / `rfd` / GTK & Wayland/X11-Header
+- Linux-Systembibliotheken für `eframe` / `rfd` (Wayland/X11-Desktop)
 - Optional: `pdftotext` (aus `poppler-utils`), falls `Regelwerk.pdf` oder PDF-Abenteuer ausgelesen werden sollen
 
 ### Kompilieren & Starten
 
 ```bash
 git clone https://github.com/Ninso112/Schirmwerk.git
-cd Schirmwerk/rust
+cd Schirmwerk
 cargo run --release -p schirmwerk
 ```
 
@@ -78,23 +78,8 @@ cargo run -p schirmwerk -- --screenshot /tmp/schirmwerk.png
 Tests ausführen:
 
 ```bash
-cd rust
 cargo test --workspace
 ```
-
-<details>
-<summary>Electron/React-Referenzversion (Repository-Stamm)</summary>
-
-Die ursprüngliche Electron-/React-Implementierung liegt weiterhin als Referenz im Projektstamm (Voraussetzung: Node.js ≥ 18):
-
-```bash
-npm install
-npm run dev      # Vite + Electron zusammen starten
-npm test         # Vitest-Testsuite
-npm run lint     # ESLint
-```
-
-</details>
 
 ---
 
@@ -126,12 +111,11 @@ local_secret.bin               Lokaler AES-256-GCM-Schlüssel (Dateirechte 0600)
 ## Projektstruktur
 
 ```text
-rust/
-  schirmwerk-core/   UI-freie Kernlogik: Regeln, W100/Formeln, SQLite + FTS5,
-                     Undo/Changelog, Bestiarium, Kompendium, KI-Client & 43 Tools
-  schirmwerk/        Desktop-Oberfläche mit eframe/egui (Hauptfenster + Spielersicht)
-src/                 Ursprüngliche Electron/React-Codebasis (Referenzspezifikation)
-docs/                Architektur- und Werkzeug-Dokumentation
+Cargo.toml
+schirmwerk-core/   UI-freie Kernlogik: Regeln, W100/Formeln, SQLite + FTS5,
+                   Undo/Changelog, Bestiarium, Kompendium, KI-Client & 43 Tools
+schirmwerk/        Desktop-Oberfläche mit eframe/egui (Hauptfenster + Spielersicht)
+docs/              Architektur- und Werkzeug-Dokumentation
 ```
 
 ---

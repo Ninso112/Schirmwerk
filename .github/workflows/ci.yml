@@ -8,29 +8,23 @@ on:
 
 jobs:
   test:
-    name: Lint, Build & Test
+    name: Build & Test
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies
-        run: npm install --include=dev
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
 
-      - name: Lint
-        run: npm run lint
+      - name: Check
+        run: cargo check --workspace --all-targets
 
       - name: Test
-        run: npm test
+        run: cargo test --workspace
 
-      - name: Build
-        run: npm run build
-
-      - name: E2E Smoke-Tests
-        run: npm run test:e2e
+      - name: Build Binary
+        run: cargo build -p schirmwerk

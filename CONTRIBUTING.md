@@ -6,55 +6,49 @@ Richtlinien für Issues, Pull Requests und Coding-Style.
 ## Setup
 
 ```bash
-# Voraussetzungen: Node 20/22/24, npm
 git clone https://github.com/Ninso112/Schirmwerk.git
 cd Schirmwerk
-npm install --include=dev
-npm run dev        # Vite Dev-Server
-npm start          # Electron mit der App
+cargo run -p schirmwerk
 ```
 
-Vor dem ersten Commit:
+Optional im Projektstamm für erweiterte Regel-Suchen im KI-Assistenten:
 
 ```bash
-cp "Regelwerk.pdf" ./Regelwerk.pdf   # optional, für KI-Prompts
+cp "Regelwerk.pdf" ./Regelwerk.pdf
 ```
 
-## Tests
+## Tests & Prüfung
 
 ```bash
-npm test              # alle Tests einmal
-npm run test:watch    # Tests bei Änderungen
-npm run test:coverage # mit Coverage-Report
+cargo check --workspace --all-targets
+cargo test --workspace
+cargo build -p schirmwerk
 ```
 
-Bitte lege für neue Funktionen passende Tests an. Die wichtigsten Pfade
-sind aktuell:
+Neue Spiellogik und Datenbankfunktionen gehören in `schirmwerk-core` (UI-frei)
+samt Unit- bzw. SQLite-Tests.
 
-- `src/shared/dice.js` (Würfel-Mechanik, HTBAH-Auswertung)
-- `src/main/filemanager.js` (Path-Sanitization, Backups)
-- `src/main/database/` (SQL-Whitelist, globale Suche)
+## Coding-Style & Architektur
 
-## Coding-Style
-
-- **ESLint** mit `eslint.config.js` (flat config) – `npm run lint`
-- **Prettier** für Formatierung (siehe `.prettierrc`)
-- **Sprache**: Code-Identifier auf Englisch, Kommentare und Texte auf Deutsch
-- **Magic Strings** (Status, Dispositionen, Skill-Kategorien) in
-  `src/shared/constants.js` definieren, nicht im Code verteilen
-- **Würfel-Logik** nur in `src/shared/dice.js`, nicht duplizieren
-- **DB-Zugriffe** über die Helfer in `src/main/database/`, nicht direkt SQL
+- **Workspace-Trennung**: Regeln, Datenbank, Prompts und KI-Tools liegen
+  UI-frei in `schirmwerk-core`; die `eframe`/`egui`-Oberfläche liegt in `schirmwerk`
+- **Sprache**: UI-Texte über `t("key")` aus `schirmwerk-core/locales/{de,en}.toml`,
+  Kommentare und Fachlogik auf Deutsch (erklären das *Warum*, nicht das *Was*)
+- **Zentrale Konstanten**: Status, Dispositionen und Kategorien in
+  `schirmwerk-core/src/constants.rs`
+- **Würfel-Logik**: zentral in `schirmwerk-core/src/dice.rs`
+- **Datenbankzugriffe**: gekapselt in `schirmwerk-core/src/db/` mit Parametern (`params!`)
 
 ## Sicherheit
 
 Schirmwerk speichert sensible Daten (API-Keys, Kampagnen-Inhalte). Beiträge
 sollten folgende Punkte beachten:
 
-- Keine `eval()`, `Function()` oder dynamische SQL-String-Konstruktion
-- Alle User-Eingaben in SQL über Parameter (`?`-Platzhalter)
-- Markdown-Rendering immer über `SafeMarkdown` (mit `rehype-sanitize`)
-- Pfade aus User-Input immer über `sanitizeName` + `ensureWithin`
-- Keine sensiblen Daten in `console.log`/`console.error`
+- Alle SQL-Queries nur über gebundene Parameter (`?1`, `?2`, …) und Whitelists
+- Pfade aus User-Input über `pfad_sicherheit::sanitize_name` + `ensure_within`
+- Ollama-Endpoints nur gegen Loopback oder private IPv4-Netze (`validate_ollama_endpoint`)
+- API-Keys werden mit AES-256-GCM verschlüsselt und vor Logs/Fehlermeldungen geschwärzt
+- Schreibende KI-Werkzeuge müssen in `WRITE_TOOLS` gelistet bleiben
 
 ## Commit-Richtlinien
 
@@ -66,6 +60,6 @@ sollten folgende Punkte beachten:
 ## Pull Requests
 
 1. Branch vom `main` abzweigen
-2. Tests grün, Lint grün
+2. `cargo test --workspace` und `cargo build -p schirmwerk` ohne Warnungen
 3. Beschreibung: was, warum, wie getestet
 4. Screenshots bei UI-Änderungen

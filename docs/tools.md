@@ -1,12 +1,12 @@
 # KI-Tool-Referenz
 
-Schirmwerk exponiert eine Reihe von Tools an die KI (alle Anbieter).
-Die Tools sind in `src/shared/tools.js` als OpenAI-kompatibles
-`tools`-Array definiert. Jeder Tool-Aufruf wird im Main-Prozess in
-`src/main/toolExecutor.js` ausgeführt.
+Schirmwerk stellt dem KI-Assistenten 43 Werkzeuge zur Verfügung (alle Anbieter).
+Die Schemata sind in `schirmwerk-core/src/tools.rs` als OpenAI-kompatibles
+Function-Calling-Array definiert; die Ausführung erfolgt in
+`schirmwerk-core/src/tool_executor.rs`.
 
 Schreib-Tools (`WRITE_TOOLS`) erfordern eine explizite Bestätigung des
-Users, bevor sie ausgeführt werden. Lese-Tools laufen automatisch.
+Spielleiters, bevor sie ausgeführt werden. Lese-Tools laufen automatisch.
 
 ## Lese-Tools
 
