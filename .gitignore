@@ -1,11 +1,5 @@
-# Dependencies & Build Artefakte
-node_modules
-dist
-build
-release
-.nyc_output
-test-results
-playwright-report
+# Rust / Cargo Build-Artefakte
+target/
 
 # App-Daten
 data
@@ -15,20 +9,13 @@ data/*
 # Umgebungsvariablen
 .env
 
-# Projekt-spezifische Dateien
+# Projekt-spezifische lokale Dateien
 todo.md
 HTBAH Game Master Suite.md
 Regelwerk.pdf
 
-# OpenCloude
+# Lokale Agent- & Notiz-Konfiguration
 .openclaude-profile.json
 .openclaude/
-
-# Lokale Agent-Konfiguration
 .commandcode/
-
-# Lokale Notizen (offene Punkte, TODOs, etc.)
 NOTES.md
-
-# Rust-Rewrite (Workspace unter rust/)
-rust/target/
