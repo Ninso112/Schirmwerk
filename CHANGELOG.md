@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an Schirmwerk.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Neu
 - **Volltextsuche (FTS5) für JSON-Felder:** Die globale Suche indexiert nun auch
   Charakter-Fähigkeiten (`skills`), Inventar (`inventory`), NSC-Fähigkeiten und
