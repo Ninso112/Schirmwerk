@@ -332,12 +332,28 @@ CREATE INDEX IF NOT EXISTS idx_templates_environment ON enemy_templates(environm
 "#;
 
 pub const FTS_SPALTEN: &[(&str, &[&str])] = &[
-    ("characters", &["name", "profession", "background", "notes"]),
-    ("npcs", &["name", "role", "description", "motivation", "faction", "specials", "notes"]),
+    (
+        "characters",
+        &["name", "profession", "background", "notes", "skills", "inventory"],
+    ),
+    (
+        "npcs",
+        &[
+            "name",
+            "role",
+            "description",
+            "motivation",
+            "faction",
+            "specials",
+            "notes",
+            "skills",
+            "attacks",
+        ],
+    ),
     ("story_scenes", &["title", "description", "dm_notes"]),
     ("locations", &["name", "description", "atmosphere", "secrets"]),
-    ("notes", &["title", "content", "folder"]),
-    ("items", &["name", "description", "effect", "notes"]),
+    ("notes", &["title", "content", "folder", "tags"]),
+    ("items", &["name", "description", "effect", "notes", "tags"]),
     ("quests", &["title", "description", "reward"]),
 ];
 
@@ -419,9 +435,29 @@ pub fn is_valid_column_ident(col: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
+fn fts_spalten_lesen(conn: &Connection, table_name: &str) -> Vec<String> {
+    let Ok(mut stmt) = conn.prepare(&format!("PRAGMA table_info({table_name})")) else {
+        return Vec::new();
+    };
+    let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(1)) else {
+        return Vec::new();
+    };
+    rows.flatten().collect()
+}
+
 pub fn setup_fts(conn: &Connection) -> DbResult<()> {
     for &(table, cols) in FTS_SPALTEN {
         let name = format!("{table}_fts");
+        let existing_cols = fts_spalten_lesen(conn, &name);
+        let expected_cols: Vec<String> = cols.iter().map(|c| (*c).to_string()).collect();
+
+        if !existing_cols.is_empty() && existing_cols != expected_cols {
+            for suffix in ["ai", "ad", "au"] {
+                conn.execute(&format!("DROP TRIGGER IF EXISTS {table}_{suffix}"), [])?;
+            }
+            conn.execute(&format!("DROP TABLE IF EXISTS {name}"), [])?;
+        }
+
         let col_list = cols.join(", ");
         conn.execute(
             &format!(

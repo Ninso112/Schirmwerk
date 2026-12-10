@@ -96,6 +96,85 @@ mod tests {
     }
 
     #[test]
+    fn volltextsuche_findet_skills_inventar_angriffe_und_migriert_altes_fts() {
+        let mut db = KampagneDb::open_in_memory("test").unwrap();
+        let best = BestiaryDb::open_in_memory().unwrap();
+        db.create_character(&obj(&[
+            ("name", json!("Klara")),
+            (
+                "skills",
+                json!({"Handeln": {"Schleichen": 65}, "Wissen": {"Alchemie": 40}}),
+            ),
+            ("inventory", json!(["Enterhaken", "Laterne"])),
+        ]))
+        .unwrap();
+        db.create_npc(&obj(&[
+            ("name", json!("Nachtklinge")),
+            ("skills", json!({"Gassenwissen": 72})),
+            (
+                "attacks",
+                json!([{"name": "Giftdolch", "damage": "1W10+3"}]),
+            ),
+        ]))
+        .unwrap();
+        db.create_note(&obj(&[
+            ("title", json!("Hafennotiz")),
+            ("tags", json!(["Schmuggelring"])),
+        ]))
+        .unwrap();
+        best.create_template(&BestiaryTemplate {
+            name: "Stachelrochen".into(),
+            attacks: vec![crate::bestiary::Angriff {
+                name: "Stachelschwanz".into(),
+                damage: "2W10".into(),
+                note: String::new(),
+            }],
+            ..Default::default()
+        })
+        .unwrap();
+
+        let treffer_skill = global_search(Some(db.conn()), None, "Schleichen");
+        assert_eq!(treffer_skill.len(), 1);
+        assert_eq!(treffer_skill[0].title, "Klara");
+        assert!(treffer_skill[0].snippet.contains("Schleichen (65)"));
+        assert!(!treffer_skill[0].snippet.contains('{'));
+
+        let treffer_inv = global_search(Some(db.conn()), None, "Enterhaken");
+        assert_eq!(treffer_inv.len(), 1);
+        assert_eq!(treffer_inv[0].title, "Klara");
+        assert!(treffer_inv[0].snippet.contains("Enterhaken"));
+        assert!(!treffer_inv[0].snippet.contains('['));
+
+        let treffer_angriff = global_search(Some(db.conn()), None, "Giftdolch");
+        assert_eq!(treffer_angriff.len(), 1);
+        assert_eq!(treffer_angriff[0].title, "Nachtklinge");
+        assert!(treffer_angriff[0].snippet.contains("Giftdolch (1W10+3)"));
+
+        let treffer_tag = global_search(Some(db.conn()), None, "Schmuggelring");
+        assert_eq!(treffer_tag.len(), 1);
+        assert_eq!(treffer_tag[0].title, "Hafennotiz");
+
+        let treffer_best = global_search(None, Some(&best), "Stachelschwanz");
+        assert_eq!(treffer_best.len(), 1);
+        assert_eq!(treffer_best[0].title, "Stachelrochen");
+
+        // Bestehende ältere FTS5-Tabelle (ohne skills/inventory) wird idempotent migriert:
+        db.conn()
+            .execute_batch(
+                "DROP TRIGGER IF EXISTS characters_ai;
+                 DROP TRIGGER IF EXISTS characters_ad;
+                 DROP TRIGGER IF EXISTS characters_au;
+                 DROP TABLE IF EXISTS characters_fts;
+                 CREATE VIRTUAL TABLE characters_fts USING fts5(name, profession, background, notes, content='characters', content_rowid='id');",
+            )
+            .unwrap();
+        schema::setup_fts(db.conn()).unwrap();
+        let nach_migration = global_search(Some(db.conn()), None, "Enterhaken");
+        assert_eq!(nach_migration.len(), 1);
+        assert_eq!(nach_migration[0].title, "Klara");
+    }
+
+    #[test]
     fn plot_hook_aufloesen_und_undo() {
         let mut db = KampagneDb::open_in_memory("test").unwrap();
         let id = db.create_plot_hook("Der verschwundene Brief").unwrap();

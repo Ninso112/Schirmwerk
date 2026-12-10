@@ -3,12 +3,23 @@
 use std::collections::HashMap;
 
 use rusqlite::{Connection, ToSql};
+use serde_json::Value;
 
 use super::bestiary_db::BestiaryDb;
 use super::models::SearchResult;
 use super::schema::FTS_SPALTEN;
 
-const BESTIARIUM_SPALTEN: &[&str] = &["name", "description", "specials", "species", "tags"];
+const BESTIARIUM_SPALTEN: &[&str] = &[
+    "name",
+    "description",
+    "specials",
+    "species",
+    "tags",
+    "skills",
+    "attacks",
+];
+
+const JSON_SPALTEN: &[&str] = &["skills", "inventory", "attacks", "tags"];
 
 const LIKE_TABELLEN: &[(&str, &[&str])] = &[
     ("plot_hooks", &["description"]),
@@ -82,7 +93,7 @@ fn durchsuche_bestiarium(conn: &Connection, q: &str, results: &mut Vec<SearchRes
     };
     while let Ok(Some(row)) = rows.next() {
         let Ok(id) = row.get::<_, i64>(0) else { continue };
-        let vals = lese_spalten(&row, BESTIARIUM_SPALTEN, 1);
+        let vals = lese_spalten(row, BESTIARIUM_SPALTEN, 1);
         let title = first_non_empty(&vals, &["name"]).chars().take(80).collect();
         results.push(SearchResult {
             entity_type: "enemy_templates".to_string(),
@@ -138,7 +149,7 @@ fn durchsuche_kampagne(conn: &Connection, q: &str, results: &mut Vec<SearchResul
         };
         while let Ok(Some(row)) = rows.next() {
             let Ok(id) = row.get::<_, i64>(0) else { continue };
-            let vals = lese_spalten(&row, cols, 1);
+            let vals = lese_spalten(row, cols, 1);
             let title = first_non_empty(&vals, &["name", "title", "description"])
                 .chars()
                 .take(80)
@@ -172,7 +183,7 @@ fn durchsuche_kampagne(conn: &Connection, q: &str, results: &mut Vec<SearchResul
         };
         while let Ok(Some(row)) = rows.next() {
             let Ok(id) = row.get::<_, i64>(0) else { continue };
-            let vals = lese_spalten(&row, cols, 1);
+            let vals = lese_spalten(row, cols, 1);
             let title = first_non_empty(&vals, &["name", "title", "description"])
                 .chars()
                 .take(80)
@@ -192,23 +203,97 @@ fn durchsuche_kampagne(conn: &Connection, q: &str, results: &mut Vec<SearchResul
 fn lese_spalten(row: &rusqlite::Row<'_>, cols: &[&str], offset: usize) -> HashMap<String, String> {
     let mut map = HashMap::new();
     for (i, &col) in cols.iter().enumerate() {
-        let val = row
+        let raw = row
             .get::<_, Option<String>>(offset + i)
             .ok()
             .flatten()
             .unwrap_or_default();
+        let val = if JSON_SPALTEN.contains(&col) {
+            lesbarer_json_text(col, &raw)
+        } else {
+            raw
+        };
         map.insert(col.to_string(), val);
     }
     map
 }
 
-fn first_non_empty(vals: &HashMap<String, String>, keys: &[&str]) -> String {
-    for &k in keys {
-        if let Some(v) = vals.get(k) {
-            if !v.is_empty() {
-                return v.clone();
+fn lesbarer_json_text(col: &str, raw: &str) -> String {
+    let trimmed = raw.trim();
+    if !trimmed.starts_with('{') && !trimmed.starts_with('[') {
+        return raw.to_string();
+    }
+    let Ok(val) = serde_json::from_str::<Value>(trimmed) else {
+        return raw.to_string();
+    };
+    let mut teile = Vec::new();
+    match (col, &val) {
+        ("skills", Value::Object(map)) => {
+            for (k, v) in map {
+                match v {
+                    Value::Object(inner) => {
+                        for (skill, wert) in inner {
+                            if let Some(n) = wert.as_i64() {
+                                teile.push(format!("{skill} ({n})"));
+                            } else {
+                                teile.push(skill.clone());
+                            }
+                        }
+                    }
+                    Value::Number(n) => teile.push(format!("{k} ({n})")),
+                    Value::String(s) if !s.trim().is_empty() => teile.push(format!("{k} ({s})")),
+                    _ => teile.push(k.clone()),
+                }
             }
         }
+        ("attacks", Value::Array(arr)) => {
+            for eintrag in arr {
+                if let Some(obj) = eintrag.as_object() {
+                    let name = obj
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim();
+                    let schaden = obj
+                        .get("damage")
+                        .or_else(|| obj.get("formula"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim();
+                    if !name.is_empty() && !schaden.is_empty() {
+                        teile.push(format!("{name} ({schaden})"));
+                    } else if !name.is_empty() {
+                        teile.push(name.to_string());
+                    } else if !schaden.is_empty() {
+                        teile.push(schaden.to_string());
+                    }
+                } else if let Some(s) = eintrag.as_str()
+                    && !s.trim().is_empty()
+                {
+                    teile.push(s.trim().to_string());
+                }
+            }
+        }
+        (_, Value::Array(arr)) => {
+            for eintrag in arr {
+                if let Some(s) = eintrag.as_str()
+                    && !s.trim().is_empty()
+                {
+                    teile.push(s.trim().to_string());
+                }
+            }
+        }
+        _ => return raw.to_string(),
+    }
+    teile.join(", ")
+}
+
+fn first_non_empty(vals: &HashMap<String, String>, keys: &[&str]) -> String {
+    for &k in keys {
+        if let Some(v) = vals.get(k)
+            && !v.is_empty() {
+                return v.clone();
+            }
     }
     String::new()
 }
