@@ -51,10 +51,13 @@ pub enum PaletteAction {
     Toast(String, bool),
 }
 
+type PaletteCallback = Box<dyn FnOnce(&KampagneDb, &RegelwerkText) -> Option<PaletteAction>>;
+type FixedPaletteEntry = (&'static str, &'static str, fn() -> PaletteAction);
+
 struct PaletteItem {
     title: String,
     keywords: String,
-    action: Box<dyn FnOnce(&KampagneDb, &RegelwerkText) -> Option<PaletteAction>>,
+    action: PaletteCallback,
 }
 
 pub fn show_command_palette(
@@ -229,41 +232,40 @@ fn build_palette_items(
     for tab in AppTab::ALL {
         let label = t(tab.i18n_key());
         all.push(PaletteItem {
-            title: format!("Tab: {label}"),
+            title: t_params("paletteGoTo", &[("name", &label)]),
             keywords: format!("tab {label}"),
             action: Box::new(move |_, _| Some(PaletteAction::SwitchTab(tab))),
         });
     }
 
-    let fixed: [(&str, &str, fn() -> PaletteAction); 9] = [
-        ("Globale Suche öffnen", "suche search ctrl+f", || PaletteAction::OpenSearch),
-        ("Kampf-Tracker öffnen", "kampf combat tracker", || PaletteAction::OpenCombat),
-        ("Abend abschließen", "abend sitzung ende steigerung backup", || {
+    let fixed: [FixedPaletteEntry; 10] = [
+        ("paletteSearch", "suche search ctrl+f", || PaletteAction::OpenSearch),
+        ("paletteCombat", "kampf combat tracker", || PaletteAction::OpenCombat),
+        ("paletteCloseEvening", "abend sitzung ende steigerung backup evening", || {
             PaletteAction::OpenAbendAbschluss
         }),
-        ("Schnellnotiz anlegen", "notiz quick note ctrl+n", || PaletteAction::OpenQuickNote),
-        ("X-Karte umschalten", "x-karte sicherheit pause", || PaletteAction::ToggleXCard),
-        ("Pinnwand umschalten", "pinnwand pinboard spickzettel", || PaletteAction::TogglePinnwand),
-        ("KI-Chat ein-/ausblenden", "chat ki assistent", || PaletteAction::ToggleChat),
-        ("Spielerfenster ein-/ausblenden", "spielerfenster player view", || {
+        ("paletteQuickNote", "notiz quick note ctrl+n", || PaletteAction::OpenQuickNote),
+        ("paletteToggleXCard", "x-karte x-card sicherheit pause", || PaletteAction::ToggleXCard),
+        ("palettePinboard", "pinnwand pinboard spickzettel", || PaletteAction::TogglePinnwand),
+        ("paletteChat", "chat ki ai assistent", || PaletteAction::ToggleChat),
+        ("palettePlayerView", "spielerfenster player view", || {
             PaletteAction::TogglePlayerWindow
         }),
-        ("Kampagnen & Werkzeuge öffnen", "kampagne backup import kompendium", || {
+        ("paletteCampaign", "kampagne campaign backup import kompendium", || {
             PaletteAction::OpenCampaign
         }),
+        ("paletteSettings", "settings einstellungen api modell theme", || {
+            PaletteAction::OpenSettings
+        }),
     ];
-    for (title, kw, mk) in fixed {
+    for (title_key, kw, mk) in fixed {
+        let title = t(title_key);
         all.push(PaletteItem {
-            title: title.to_string(),
-            keywords: kw.to_string(),
+            keywords: format!("{kw} {title}"),
+            title,
             action: Box::new(move |_, _| Some(mk())),
         });
     }
-    all.push(PaletteItem {
-        title: "Einstellungen öffnen".into(),
-        keywords: "settings einstellungen api modell theme".into(),
-        action: Box::new(|_, _| Some(PaletteAction::OpenSettings)),
-    });
 
     if let Some(db) = db {
         // Zufallstabellen würfeln
@@ -382,7 +384,7 @@ fn build_palette_items(
             })
             .collect()
     };
-    filtered.sort_by(|a, b| b.0.cmp(&a.0));
+    filtered.sort_by_key(|a| std::cmp::Reverse(a.0));
     let mut out: Vec<PaletteItem> = filtered.into_iter().take(10).map(|(_, it)| it).collect();
 
     // Ab 2 Zeichen: FTS5-Treffer + Pin-Toggle + Regelwerk-Suche anhängen
@@ -488,8 +490,7 @@ pub fn show_quick_note_dialog(
                 if ui
                     .add_enabled(can_save, egui::Button::new(t("save")))
                     .clicked()
-                {
-                    if let Some(db_ref) = db {
+                    && let Some(db_ref) = db {
                         let fallback_title: String = state.content.trim().chars().take(40).collect();
                         let title = if state.title.trim().is_empty() {
                             fallback_title
@@ -517,7 +518,6 @@ pub fn show_quick_note_dialog(
                             Err(e) => notify(e.to_string(), false),
                         }
                     }
-                }
                 if ui.button(t("cancel")).clicked() {
                     state.open = false;
                 }

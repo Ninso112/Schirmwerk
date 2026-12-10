@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::mpsc;
 
 use eframe::egui;
-use schirmwerk_core::i18n::t;
+use schirmwerk_core::i18n::{t, t_params};
 use schirmwerk_core::ki_client::{list_models_sync, validate_ollama_endpoint};
 use schirmwerk_core::prompt_template::{CUSTOM_PROMPT_TEMPLATE, PROMPT_VARIABLES};
 use schirmwerk_core::providers::{finde_provider, PROVIDERS};
@@ -78,10 +78,10 @@ pub fn show_settings_dialog(
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut state.tab, SettingsTab::Api, "API & Modell");
-                ui.selectable_value(&mut state.tab, SettingsTab::Prompt, "System-Prompt");
-                ui.selectable_value(&mut state.tab, SettingsTab::Appearance, "Darstellung");
-                ui.selectable_value(&mut state.tab, SettingsTab::Hotkeys, "Tastenkürzel");
+                ui.selectable_value(&mut state.tab, SettingsTab::Api, t("settingsTabApi"));
+                ui.selectable_value(&mut state.tab, SettingsTab::Prompt, t("settingsTabPrompt"));
+                ui.selectable_value(&mut state.tab, SettingsTab::Appearance, t("settingsTabUI"));
+                ui.selectable_value(&mut state.tab, SettingsTab::Hotkeys, t("hotkeyTitle"));
             });
             ui.separator();
 
@@ -121,7 +121,7 @@ pub fn show_settings_dialog(
 }
 
 fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &ThemeColors) {
-    ui.label(egui::RichText::new("KI-Anbieter").strong());
+    ui.label(egui::RichText::new(t("apiBackend")).strong());
     ui.horizontal(|ui| {
         for p in PROVIDERS {
             if ui
@@ -133,7 +133,7 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
             }
         }
         if ui
-            .selectable_label(state.draft.api.api_backend == "ollama", "Ollama (lokal)")
+            .selectable_label(state.draft.api.api_backend == "ollama", t("backendOllama"))
             .clicked()
         {
             state.draft.api.api_backend = "ollama".to_string();
@@ -143,7 +143,7 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
     ui.add_space(6.0);
     if state.draft.api.api_backend == "ollama" {
         ui.horizontal(|ui| {
-            ui.label("Ollama-Adresse:");
+            ui.label(format!("{}:", t("ollamaEndpointLabel")));
             ui.add(
                 egui::TextEdit::singleline(&mut state.draft.api.ollama_endpoint)
                     .desired_width(300.0),
@@ -158,7 +158,7 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
             .entry(p.id.to_string())
             .or_default();
         ui.horizontal(|ui| {
-            ui.label(format!("{} API-Key:", p.label));
+            ui.label(format!("{}:", t_params("apiKeyFor", &[("provider", p.label)])));
             ui.add(
                 egui::TextEdit::singleline(entry)
                     .password(true)
@@ -167,7 +167,10 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
             );
         });
         ui.label(
-            egui::RichText::new(format!("Basis-URL: {} · Key-Seite: {}", p.base_url, p.key_url))
+            egui::RichText::new(t_params(
+                "settingsProviderInfo",
+                &[("base", p.base_url), ("url", p.key_url)],
+            ))
                 .small()
                 .color(colors.text_muted),
         );
@@ -177,9 +180,12 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
     if let Some(rx) = state.models_rx.take() {
         match rx.try_recv() {
             Ok(Ok(models)) => {
-                let count = models.len();
+                let count = models.len().to_string();
                 state.available_models = models;
-                state.connection_status = Some(Ok(format!("Verbindung OK — {count} Modelle geladen.")));
+                state.connection_status = Some(Ok(t_params(
+                    "settingsModelsLoadedOk",
+                    &[("count", &count)],
+                )));
             }
             Ok(Err(err)) => {
                 state.connection_status = Some(Err(err));
@@ -188,14 +194,14 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
                 state.models_rx = Some(rx);
             }
             Err(mpsc::TryRecvError::Disconnected) => {
-                state.connection_status = Some(Err("Abfrage abgebrochen.".into()));
+                state.connection_status = Some(Err(t("settingsRequestCancelled")));
             }
         }
     }
 
     ui.add_space(8.0);
     egui::Grid::new("api_params_grid").num_columns(2).show(ui, |ui| {
-        ui.label("Modell:");
+        ui.label(format!("{}:", t("settingsModelLabel")));
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut state.draft.api.model).desired_width(240.0));
             let loading = state.models_rx.is_some();
@@ -203,9 +209,9 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
                 .add_enabled(
                     !loading,
                     egui::Button::new(if loading {
-                        "Lädt…"
+                        t("loading")
                     } else {
-                        "Modelle laden / Testen"
+                        t("settingsModelsTestButton")
                     }),
                 )
                 .clicked()
@@ -230,11 +236,11 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
         });
         ui.end_row();
 
-        ui.label("Temperatur:");
+        ui.label(format!("{}:", t("settingsTemperature")));
         ui.add(egui::Slider::new(&mut state.draft.api.temperature, 0.0..=1.0).step_by(0.05));
         ui.end_row();
 
-        ui.label("Max. Tokens:");
+        ui.label(format!("{}:", t("settingsMaxTokens")));
         ui.add(egui::DragValue::new(&mut state.draft.api.max_tokens).range(256..=200_000));
         ui.end_row();
     });
@@ -250,10 +256,10 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
     if !state.available_models.is_empty() {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label("Modell wählen:");
+            ui.label(format!("{}:", t("settingsModelPick")));
             ui.add(
                 egui::TextEdit::singleline(&mut state.model_filter)
-                    .hint_text("Filter…")
+                    .hint_text(t("settingsFilterPlaceholder"))
                     .desired_width(160.0),
             );
         });
@@ -276,11 +282,8 @@ fn show_api_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &The
 }
 
 fn show_prompt_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &ThemeColors) {
-    ui.checkbox(
-        &mut state.draft.use_custom_prompt,
-        "Eigenen System-Prompt verwenden",
-    );
-    if ui.small_button("Auf Standardvorlage zurücksetzen").clicked() {
+    ui.checkbox(&mut state.draft.use_custom_prompt, t("useCustomPrompt"));
+    if ui.small_button(t("settingsPromptReset")).clicked() {
         state.draft.system_prompt = CUSTOM_PROMPT_TEMPLATE.to_string();
     }
     ui.add_space(4.0);
@@ -291,7 +294,11 @@ fn show_prompt_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &
             .desired_rows(12),
     );
     ui.add_space(6.0);
-    ui.label(egui::RichText::new("Verfügbare Platzhalter:").small().strong());
+    ui.label(
+        egui::RichText::new(format!("{}:", t("promptVariables")))
+            .small()
+            .strong(),
+    );
     for var in PROMPT_VARIABLES {
         ui.label(
             egui::RichText::new(format!("{} — {}", var.name, var.description))
@@ -302,15 +309,15 @@ fn show_prompt_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &
 }
 
 fn show_appearance_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, colors: &ThemeColors) {
-    ui.label(egui::RichText::new("Helligkeit").strong());
+    ui.label(egui::RichText::new(t("settingsBrightness")).strong());
     ui.horizontal(|ui| {
-        ui.selectable_value(&mut state.draft.ui.theme, "dark".into(), "Dunkel");
-        ui.selectable_value(&mut state.draft.ui.theme, "light".into(), "Hell");
-        ui.selectable_value(&mut state.draft.ui.theme, "system".into(), "System");
+        ui.selectable_value(&mut state.draft.ui.theme, "dark".into(), t("themeDark"));
+        ui.selectable_value(&mut state.draft.ui.theme, "light".into(), t("themeLight"));
+        ui.selectable_value(&mut state.draft.ui.theme, "system".into(), t("themeSystem"));
     });
 
     ui.add_space(8.0);
-    ui.label(egui::RichText::new("Farbpalette").strong());
+    ui.label(egui::RichText::new(t("settingsPaletteLabel")).strong());
     egui::Grid::new("palette_grid").num_columns(4).spacing([8.0, 8.0]).show(ui, |ui| {
         let preview_dark = state.draft.ui.theme != "light";
         for (idx, pal) in PaletteId::ALL.iter().enumerate() {
@@ -336,48 +343,49 @@ fn show_appearance_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState, color
 
     ui.add_space(8.0);
     egui::Grid::new("ui_options_grid").num_columns(2).show(ui, |ui| {
-        ui.label("Schriftgröße:");
+        ui.label(format!("{}:", t("fontSize")));
         ui.add(egui::Slider::new(&mut state.draft.ui.font_size, 11.0..=18.0).step_by(1.0));
         ui.end_row();
 
-        ui.label("Sprache:");
+        ui.label(format!("{}:", t("language")));
         ui.horizontal(|ui| {
             ui.selectable_value(&mut state.draft.locale, "de".into(), "Deutsch");
             ui.selectable_value(&mut state.draft.locale, "en".into(), "English");
         });
         ui.end_row();
 
-        ui.label("Auto-Backup (Minuten, 0 = aus):");
+        ui.label(format!("{}:", t("backupInterval")));
         ui.add(egui::DragValue::new(&mut state.draft.ui.backup_interval_minutes).range(0..=1440));
         ui.end_row();
 
-        ui.label("Spielerfenster-Skalierung (%):");
+        ui.label(format!("{}:", t("settingsPlayerScaleLabel")));
         ui.add(egui::Slider::new(&mut state.draft.ui.player_scale, 100..=250).step_by(10.0));
         ui.end_row();
     });
 
     ui.checkbox(
         &mut state.draft.ui.player_portraits,
-        "Porträts im Spielerfenster anzeigen",
+        t("settingsPlayerPortraits"),
     );
     ui.checkbox(
         &mut state.draft.ui.player_contrast,
-        "Hoher Kontrast im Spielerfenster",
+        t("settingsPlayerContrast"),
     );
 }
 
 fn show_hotkeys_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState) {
     let labels = [
-        ("search", "Volltextsuche (Strg + …)"),
-        ("combat", "Kampf-Tracker (Strg + …)"),
-        ("undo", "Rückgängig (Strg + …)"),
-        ("palette", "Befehlspalette (Strg + …)"),
-        ("xCard", "X-Karte (Strg + …)"),
-        ("quickNote", "Schnellnotiz (Strg + …)"),
+        ("search", "hotkeyLabel_search"),
+        ("combat", "hotkeyLabel_combat"),
+        ("undo", "hotkeyLabel_undo"),
+        ("palette", "hotkeyLabel_palette"),
+        ("xCard", "hotkeyLabel_xCard"),
+        ("quickNote", "hotkeyLabel_quickNote"),
     ];
     egui::Grid::new("hotkeys_grid").num_columns(2).show(ui, |ui| {
-        for (key, desc) in labels {
-            ui.label(desc);
+        for (key, label_key) in labels {
+            let label = t(label_key);
+            ui.label(t_params("hotkeyCtrlPrefix", &[("label", &label)]));
             let val = state
                 .draft
                 .ui
@@ -389,7 +397,7 @@ fn show_hotkeys_tab(ui: &mut egui::Ui, state: &mut SettingsDialogState) {
         }
     });
     ui.add_space(6.0);
-    if ui.button("Standard-Tastenkürzel wiederherstellen").clicked() {
+    if ui.button(t("hotkeyReset")).clicked() {
         state.draft.ui.hotkeys = default_hotkeys();
     }
 }

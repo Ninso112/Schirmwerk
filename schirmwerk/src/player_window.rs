@@ -9,7 +9,7 @@ use schirmwerk_core::combat::CombatState;
 use schirmwerk_core::constants::{Begabung, SCENE_STATUS_ACTIVE};
 use schirmwerk_core::db::KampagneDb;
 use schirmwerk_core::fog::{ist_aufgedeckt, lese_nebel};
-use schirmwerk_core::i18n::t_params;
+use schirmwerk_core::i18n::{t, t_params};
 use schirmwerk_core::kalender::{beschreibe_zeit, lese_kalender, KALENDER_META_KEY};
 use schirmwerk_core::regelwerk::{geistesblitz_max, geistesblitz_rest};
 use schirmwerk_core::settings::AppSettings;
@@ -41,19 +41,19 @@ pub fn lese_player_handout(raw: Option<&str>) -> Option<PlayerHandout> {
     Some(h)
 }
 
-fn hp_stufe(aktuell: i64, max: i64, colors: &ThemeColors) -> (&'static str, f32, egui::Color32) {
+pub(crate) fn hp_stufe(aktuell: i64, max: i64, colors: &ThemeColors) -> (String, f32, egui::Color32) {
     if max <= 0 {
-        return ("Unbekannt", 0.0, colors.text_muted);
+        return (t("playerHpUnknown"), 0.0, colors.text_muted);
     }
     let pct = (aktuell as f32 / max as f32).clamp(0.0, 1.0);
     if pct <= 0.0 {
-        ("Kampfunfähig", 0.0, colors.danger)
+        (t("playerHpDown"), 0.0, colors.danger)
     } else if pct <= 0.33 {
-        ("Schwer verletzt", pct, colors.danger)
+        (t("playerHpCritical"), pct, colors.danger)
     } else if pct <= 0.66 {
-        ("Verwundet", pct, colors.warning)
+        (t("playerHpWounded"), pct, colors.warning)
     } else {
-        ("Wohlauf", pct, colors.success)
+        (t("playerHpHealthy"), pct, colors.success)
     }
 }
 
@@ -70,7 +70,7 @@ pub fn show_player_viewport(
 
     let vp_id = egui::ViewportId::from_hash_of("schirmwerk_spielerfenster");
     let builder = egui::ViewportBuilder::default()
-        .with_title("Schirmwerk — Spielerfenster")
+        .with_title(format!("{} — {}", t("headerAppName"), t("playerTitle")))
         .with_inner_size([1024.0, 720.0]);
 
     let mut close_requested = false;
@@ -98,8 +98,8 @@ pub fn show_player_viewport(
             )
             .show(vp_ctx, |ui| {
                 let Some(db) = db else {
-                    ui.heading("Schirmwerk");
-                    ui.label("Keine Kampagne geöffnet.");
+                    ui.heading(t("headerAppName"));
+                    ui.label(t("playerNoCampaign"));
                     return;
                 };
 
@@ -116,13 +116,13 @@ pub fn show_player_viewport(
                             ui.centered_and_justified(|ui| {
                                 ui.vertical_centered(|ui| {
                                     ui.label(
-                                        egui::RichText::new("X-KARTE — PAUSE")
+                                        egui::RichText::new(t("playerXCardHeading"))
                                             .size(34.0)
                                             .strong()
                                             .color(egui::Color32::WHITE),
                                     );
                                     ui.label(
-                                        egui::RichText::new("Wir halten kurz inne und besprechen oder überspringen die Stelle.")
+                                        egui::RichText::new(t("playerXCard"))
                                             .size(16.0)
                                             .color(egui::Color32::WHITE),
                                     );
@@ -144,7 +144,8 @@ pub fn show_player_viewport(
                         let mood_suffix = if mood.is_empty() {
                             String::new()
                         } else {
-                            format!(" · Stimmung: {mood}")
+                            let mood_label = t(&format!("mood_{mood}"));
+                            format!(" · {}", t_params("playerMoodPrefix", &[("mood", &mood_label)]))
                         };
                         ui.label(
                             egui::RichText::new(format!("— {}{mood_suffix}", sc.title))
@@ -174,8 +175,8 @@ pub fn show_player_viewport(
                         .inner_margin(egui::Margin::same(16))
                         .show(ui, |ui| {
                             ui.heading(egui::RichText::new(&handout.title).color(colors.accent));
-                            if !handout.image_path.is_empty() {
-                                if let Some((tex, size)) =
+                            if !handout.image_path.is_empty()
+                                && let Some((tex, size)) =
                                     images.get_image(&vp_ctx_ro, db, &handout.image_path)
                                 {
                                     let aspect = size[0] as f32 / size[1].max(1) as f32;
@@ -186,7 +187,6 @@ pub fn show_player_viewport(
                                             .fit_to_exact_size(egui::vec2(w, w / aspect)),
                                     );
                                 }
-                            }
                             if !handout.text.trim().is_empty() {
                                 ui.add_space(6.0);
                                 ui.label(&handout.text);
@@ -214,8 +214,8 @@ pub fn show_player_viewport(
                 egui::ScrollArea::vertical()
                     .id_salt("player_view_scroll")
                     .show(ui, |ui| {
-                        if let Some(karte) = active_map {
-                            if let Some((tex, size)) =
+                        if let Some(karte) = active_map
+                            && let Some((tex, size)) =
                                 images.get_image(&vp_ctx_ro, db, &karte.image_path)
                             {
                                 let aspect_wh = size[0] as f64 / size[1].max(1) as f64;
@@ -240,8 +240,8 @@ pub fn show_player_viewport(
                                 );
 
                                 let nebel = lese_nebel(Some(&karte.fog));
-                                if nebel.enabled {
-                                    if let Some(fog_tex) =
+                                if nebel.enabled
+                                    && let Some(fog_tex) =
                                         images.get_fog_texture(&vp_ctx_ro, &karte.fog, aspect_hw, 255)
                                     {
                                         painter.image(
@@ -254,7 +254,6 @@ pub fn show_player_viewport(
                                             egui::Color32::WHITE,
                                         );
                                     }
-                                }
 
                                 // Nur bekannte Orte, und wenn Nebel an: nur aufgedeckte
                                 let locations = db.get_all_locations().unwrap_or_default();
@@ -284,12 +283,15 @@ pub fn show_player_viewport(
                                 }
                                 ui.add_space(10.0);
                             }
-                        }
 
                         // Aktiver Kampf (grobe LP-Stufe statt Zahl!)
                         if let Some(ref c) = combat {
+                            let round_str = c.round.to_string();
                             ui.label(
-                                egui::RichText::new(format!("Kampf — Runde {}", c.round))
+                                egui::RichText::new(t_params(
+                                    "playerCombatRound",
+                                    &[("n", &round_str)],
+                                ))
                                     .strong()
                                     .color(colors.accent),
                             );
@@ -327,7 +329,11 @@ pub fn show_player_viewport(
                             .filter(|c| c.revealed)
                             .collect();
                         if !revealed_clues.is_empty() {
-                            ui.label(egui::RichText::new("Entdeckte Hinweise").strong().color(colors.accent));
+                            ui.label(
+                                egui::RichText::new(t("playerRevealedClues"))
+                                    .strong()
+                                    .color(colors.accent),
+                            );
                             for cl in &revealed_clues {
                                 ui.label(format!("• {} — {}", cl.title, cl.text));
                             }
@@ -341,7 +347,11 @@ pub fn show_player_viewport(
                             .filter(|c| c.is_player_character)
                             .collect();
                         if !gbp_chars.is_empty() {
-                            ui.label(egui::RichText::new("Gruppe").strong().color(colors.accent));
+                            ui.label(
+                                egui::RichText::new(t("playerPartyTitle"))
+                                    .strong()
+                                    .color(colors.accent),
+                            );
                             ui.horizontal_wrapped(|ui| {
                                 for c in &gbp_chars {
                                     let max = geistesblitz_max(&c.begabungen);
@@ -362,9 +372,12 @@ pub fn show_player_viewport(
                                         .show(ui, |ui| {
                                             ui.label(egui::RichText::new(&c.name).strong());
                                             if sum_max > 0 {
+                                                let r_str = sum_rest.to_string();
+                                                let m_str = sum_max.to_string();
                                                 ui.label(
-                                                    egui::RichText::new(format!(
-                                                        "Geistesblitze: {sum_rest}/{sum_max}"
+                                                    egui::RichText::new(t_params(
+                                                        "playerGbpCount",
+                                                        &[("rest", &r_str), ("max", &m_str)],
                                                     ))
                                                     .small()
                                                     .color(colors.text_muted),
@@ -380,5 +393,58 @@ pub fn show_player_viewport(
 
     if close_requested {
         *open = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::{palette_colors, PaletteId};
+
+    #[test]
+    fn lese_player_handout_parst_und_verwirft_leeres() {
+        assert!(lese_player_handout(None).is_none());
+        assert!(lese_player_handout(Some("")).is_none());
+        assert!(lese_player_handout(Some("   ")).is_none());
+        assert!(lese_player_handout(Some("kein json")).is_none());
+        assert!(lese_player_handout(Some(r#"{"title":" ","text":"","imagePath":""}"#)).is_none());
+
+        let h = lese_player_handout(Some(
+            r#"{"title":"Brief","text":"Treffpunkt Mitternacht","imagePath":"bild:1"}"#,
+        ))
+        .unwrap();
+        assert_eq!(h.title, "Brief");
+        assert_eq!(h.text, "Treffpunkt Mitternacht");
+        assert_eq!(h.image_path, "bild:1");
+    }
+
+    #[test]
+    fn hp_stufe_deckt_alle_bereiche_ohne_zahlen_ab() {
+        let colors = palette_colors(PaletteId::Standard, true);
+
+        let (label_unb, pct_unb, col_unb) = hp_stufe(10, 0, &colors);
+        assert_eq!(pct_unb, 0.0);
+        assert_eq!(col_unb, colors.text_muted);
+        assert!(!label_unb.is_empty());
+
+        let (label_ko, pct_ko, col_ko) = hp_stufe(-5, 100, &colors);
+        assert_eq!(pct_ko, 0.0);
+        assert_eq!(col_ko, colors.danger);
+        assert!(!label_ko.contains("100"));
+
+        let (label_krit, pct_krit, col_krit) = hp_stufe(25, 100, &colors);
+        assert!((pct_krit - 0.25).abs() < f32::EPSILON);
+        assert_eq!(col_krit, colors.danger);
+        assert!(!label_krit.contains("25"));
+
+        let (label_verw, pct_verw, col_verw) = hp_stufe(50, 100, &colors);
+        assert!((pct_verw - 0.5).abs() < f32::EPSILON);
+        assert_eq!(col_verw, colors.warning);
+        assert!(!label_verw.contains("50"));
+
+        let (label_ok, pct_ok, col_ok) = hp_stufe(120, 100, &colors);
+        assert_eq!(pct_ok, 1.0);
+        assert_eq!(col_ok, colors.success);
+        assert!(!label_ok.contains("120"));
     }
 }

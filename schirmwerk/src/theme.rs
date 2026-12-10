@@ -1,4 +1,4 @@
-//! Farbschemata und Helligkeit aus `src/renderer/styles/themes.css` für egui.
+//! Farbschemata und Helligkeit für egui (8 Paletten in Hell und Dunkel).
 
 use eframe::egui::{self, Color32, CornerRadius, FontId, Stroke, TextStyle, Visuals};
 
@@ -405,4 +405,27 @@ pub fn apply_theme(ctx: &egui::Context, palette: PaletteId, dark: bool, font_siz
     ctx.set_style_of(egui_theme, style);
 
     c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alle_paletten_rundreise_und_hell_dunkel_kontrast() {
+        assert_eq!(PaletteId::from_str("unbekannt"), PaletteId::Standard);
+
+        for pal in PaletteId::ALL {
+            assert_eq!(PaletteId::from_str(pal.as_str()), pal);
+            assert!(!pal.label().is_empty());
+
+            for dark in [true, false] {
+                let c = palette_colors(pal, dark);
+                assert_eq!(c.dark, dark);
+                assert_ne!(c.bg, c.text);
+                assert_ne!(c.bg_elevated, c.text);
+                assert_ne!(c.bg, c.accent);
+            }
+        }
+    }
 }

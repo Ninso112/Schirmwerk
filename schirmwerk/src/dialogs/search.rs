@@ -121,3 +121,25 @@ pub fn show_search_dialog(
     state.open = open;
     sprung
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tab_for_entity_type_ordnet_alle_entitaeten_zu() {
+        assert_eq!(tab_for_entity_type("characters"), AppTab::Characters);
+        assert_eq!(tab_for_entity_type("npcs"), AppTab::Enemies);
+        assert_eq!(tab_for_entity_type("enemy_templates"), AppTab::Enemies);
+        assert_eq!(tab_for_entity_type("story_scenes"), AppTab::Story);
+        assert_eq!(tab_for_entity_type("plot_hooks"), AppTab::Story);
+        assert_eq!(tab_for_entity_type("quests"), AppTab::Story);
+        assert_eq!(tab_for_entity_type("factions"), AppTab::Story);
+        assert_eq!(tab_for_entity_type("clues"), AppTab::Story);
+        assert_eq!(tab_for_entity_type("locations"), AppTab::Map);
+        assert_eq!(tab_for_entity_type("items"), AppTab::Items);
+        assert_eq!(tab_for_entity_type("sessions"), AppTab::Log);
+        assert_eq!(tab_for_entity_type("notes"), AppTab::Log);
+        assert_eq!(tab_for_entity_type("sonstiges"), AppTab::Dashboard);
+    }
+}

@@ -399,50 +399,43 @@ impl SchirmwerkApp {
             .into_iter()
             .enumerate()
             {
-                if ctx.input(|i| i.key_pressed(key)) {
-                    if let Some(&tab) = AppTab::ALL.get(idx) {
+                if ctx.input(|i| i.key_pressed(key))
+                    && let Some(&tab) = AppTab::ALL.get(idx) {
                         self.active_tab = tab;
                     }
-                }
             }
         }
 
-        if let Some(k) = hotkeys.get("palette").and_then(|s| key_from_code(s)) {
-            if ctx.input(|i| i.key_pressed(k)) {
+        if let Some(k) = hotkeys.get("palette").and_then(|s| key_from_code(s))
+            && ctx.input(|i| i.key_pressed(k)) {
                 self.palette.open = !self.palette.open;
                 if self.palette.open {
                     self.palette.focus_requested = true;
                     self.palette.rules_results = None;
                 }
             }
-        }
-        if let Some(k) = hotkeys.get("search").and_then(|s| key_from_code(s)) {
-            if ctx.input(|i| i.key_pressed(k)) {
+        if let Some(k) = hotkeys.get("search").and_then(|s| key_from_code(s))
+            && ctx.input(|i| i.key_pressed(k)) {
                 self.search_dialog.open = true;
             }
-        }
-        if let Some(k) = hotkeys.get("combat").and_then(|s| key_from_code(s)) {
-            if ctx.input(|i| i.key_pressed(k)) {
-                if let Some(ref db) = self.db {
+        if let Some(k) = hotkeys.get("combat").and_then(|s| key_from_code(s))
+            && ctx.input(|i| i.key_pressed(k))
+                && let Some(ref db) = self.db {
                     self.combat_dialog.open_with_preselect(db, &[]);
                 }
-            }
-        }
-        if let Some(k) = hotkeys.get("quickNote").and_then(|s| key_from_code(s)) {
-            if ctx.input(|i| i.key_pressed(k)) {
+        if let Some(k) = hotkeys.get("quickNote").and_then(|s| key_from_code(s))
+            && ctx.input(|i| i.key_pressed(k)) {
                 self.quick_note.open = true;
                 self.quick_note.focus_requested = true;
             }
-        }
         if !wants_text {
-            if let Some(k) = hotkeys.get("xCard").and_then(|s| key_from_code(s)) {
-                if ctx.input(|i| i.key_pressed(k)) {
+            if let Some(k) = hotkeys.get("xCard").and_then(|s| key_from_code(s))
+                && ctx.input(|i| i.key_pressed(k)) {
                     self.toggle_x_card();
                 }
-            }
-            if let Some(k) = hotkeys.get("undo").and_then(|s| key_from_code(s)) {
-                if ctx.input(|i| i.key_pressed(k)) {
-                    if let Some(ref db) = self.db {
+            if let Some(k) = hotkeys.get("undo").and_then(|s| key_from_code(s))
+                && ctx.input(|i| i.key_pressed(k))
+                    && let Some(ref db) = self.db {
                         if shift {
                             let target = db
                                 .list_changelog(50)
@@ -473,8 +466,6 @@ impl SchirmwerkApp {
                             }
                         }
                     }
-                }
-            }
         }
     }
 
@@ -485,11 +476,10 @@ impl SchirmwerkApp {
         }
         if self.last_auto_backup.elapsed() >= Duration::from_secs(u64::from(mins) * 60) {
             self.last_auto_backup = Instant::now();
-            if let Some(ref db) = self.db {
-                if let Ok(Some(_)) = self.fm.create_backup(&self.active_campaign, Some(db.conn())) {
+            if let Some(ref db) = self.db
+                && let Ok(Some(_)) = self.fm.create_backup(&self.active_campaign, Some(db.conn())) {
                     self.fm.prune_backups(&self.active_campaign, 10);
                 }
-            }
         }
     }
 
@@ -596,22 +586,19 @@ impl SchirmwerkApp {
                             .button(t("eveningTitle"))
                             .on_hover_text("Abend abschließen")
                             .clicked()
-                        {
-                            if let Some(ref db) = self.db {
+                            && let Some(ref db) = self.db {
                                 self.abend_dialog.open_for(db);
                             }
-                        }
                         let handout_aktiv = self
                             .db
                             .as_ref()
                             .and_then(|d| d.get_meta("playerHandout").ok().flatten())
                             .and_then(|s| lese_player_handout(Some(&s)))
                             .is_some();
-                        if handout_aktiv && ui.button(t("handoutClear")).clicked() {
-                            if let Some(ref db) = self.db {
+                        if handout_aktiv && ui.button(t("handoutClear")).clicked()
+                            && let Some(ref db) = self.db {
                                 let _ = db.set_meta("playerHandout", "");
                             }
-                        }
                         let player_lbl = if self.player_open {
                             t("headerPlayerClose")
                         } else {
@@ -636,8 +623,8 @@ impl SchirmwerkApp {
                             }
                         }
 
-                        if let Some(ref db) = self.db {
-                            if let Ok(raw) = db.get_meta(KALENDER_META_KEY) {
+                        if let Some(ref db) = self.db
+                            && let Ok(raw) = db.get_meta(KALENDER_META_KEY) {
                                 let kal = lese_kalender(raw.as_deref());
                                 if kal.enabled {
                                     let text = beschreibe_zeit(&kal, &|k, p| t_params(k, p));
@@ -646,7 +633,6 @@ impl SchirmwerkApp {
                                     }
                                 }
                             }
-                        }
                     });
                 });
             });
@@ -902,11 +888,10 @@ impl SchirmwerkApp {
                             colors,
                             &mut notify,
                         );
-                        if dash_actions.open_evening_close {
-                            if let Some(ref db) = self.db {
+                        if dash_actions.open_evening_close
+                            && let Some(ref db) = self.db {
                                 self.abend_dialog.open_for(db);
                             }
-                        }
                         if let Some(prompt) = dash_actions.ask_ai {
                             self.chat_collapsed = false;
                             self.chat_panel.queue_prompt(Some(ChatThread::Spiel), prompt);
@@ -920,11 +905,10 @@ impl SchirmwerkApp {
                 if let Some((msg, kind)) = pending_toast {
                     self.notify(msg, kind);
                 }
-                if let Some(ids) = spawned_encounter {
-                    if let Some(ref db) = self.db {
+                if let Some(ids) = spawned_encounter
+                    && let Some(ref db) = self.db {
                         self.combat_dialog.open_with_preselect(db, &ids);
                     }
-                }
             });
     }
 
@@ -1131,5 +1115,33 @@ fn key_from_code(code: &str) -> Option<egui::Key> {
         "KeyY" => Some(egui::Key::Y),
         "KeyZ" => Some(egui::Key::Z),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use schirmwerk_core::settings::default_hotkeys;
+
+    #[test]
+    fn standard_hotkeys_und_tabs_sind_gueltig() {
+        let hotkeys = default_hotkeys();
+        for (name, code) in &hotkeys {
+            if name == "tabPrefix" {
+                continue;
+            }
+            assert!(
+                key_from_code(code).is_some(),
+                "Standard-Hotkey '{name}' ({code}) hat keine egui::Key-Zuordnung"
+            );
+        }
+        assert_eq!(key_from_code(" KeyP "), Some(egui::Key::P));
+        assert_eq!(key_from_code("Unbekannt"), None);
+
+        for tab in AppTab::ALL {
+            let key = tab.i18n_key();
+            let translated = t(key);
+            assert_ne!(translated, key, "Übersetzung fehlt für Tab-Schlüssel {key}");
+        }
     }
 }
