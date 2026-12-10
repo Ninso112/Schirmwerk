@@ -91,9 +91,9 @@ impl CombatDialogState {
     pub fn open_with_preselect(&mut self, db: &KampagneDb, preselect_npc_ids: &[i64]) {
         self.open = true;
         if !self.loaded {
-            if let Ok(Some(val)) = db.get_combat_state() {
-                if let Ok(cs) = serde_json::from_value::<CombatState>(val) {
-                    if cs.phase == "combat" && !cs.participants.is_empty() {
+            if let Ok(Some(val)) = db.get_combat_state()
+                && let Ok(cs) = serde_json::from_value::<CombatState>(val)
+                    && cs.phase == "combat" && !cs.participants.is_empty() {
                         self.phase = CombatPhase::Combat;
                         self.participants = cs.participants;
                         self.current_turn_index = cs.current_turn_index;
@@ -101,8 +101,6 @@ impl CombatDialogState {
                         self.log_round_filter = cs.round;
                         self.combat_log = cs.combat_log;
                     }
-                }
-            }
             self.loaded = true;
         }
         if !preselect_npc_ids.is_empty() {
@@ -303,7 +301,9 @@ fn show_setup_phase(
             )
             .clicked()
         {
-            state.participants.sort_by(|a, b| b.initiative.cmp(&a.initiative));
+            state
+                .participants
+                .sort_by_key(|a| std::cmp::Reverse(a.initiative));
             state.current_turn_index = 0;
             state.round = 1;
             state.log_round_filter = 1;
@@ -374,8 +374,8 @@ fn show_combat_phase(
             state.current_turn_index = next_idx;
             state.persist_if_active(db);
         }
-        if ui.button("Zug aufschieben").clicked() {
-            if let Some((neu, idx)) = schiebe_zug_auf(&state.participants, state.current_turn_index) {
+        if ui.button("Zug aufschieben").clicked()
+            && let Some((neu, idx)) = schiebe_zug_auf(&state.participants, state.current_turn_index) {
                 let wer = state.participants[state.current_turn_index].name.clone();
                 state.participants = neu;
                 state.current_turn_index = idx;
@@ -385,7 +385,6 @@ fn show_combat_phase(
                 });
                 state.persist_if_active(db);
             }
-        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button(t("combatEnd")).clicked() {
                 for p in &state.participants {
@@ -413,13 +412,12 @@ fn show_combat_phase(
                 state.round = 1;
                 state.current_turn_index = 0;
                 state.phase = CombatPhase::Beute;
-                return;
             }
         });
     });
 
     // Moral-Vorschlag
-    if let Some(ref moral) = state.moral.clone() {
+    if let Some(moral) = state.moral {
         egui::Frame::new()
             .fill(colors.bg_subtle)
             .stroke(egui::Stroke::new(1.0, colors.warning))
@@ -431,8 +429,8 @@ fn show_combat_phase(
                         colors.warning,
                         format!("Moral-Probe fällig (Wert {}):", moral.wert),
                     );
-                    if ui.button("Moral würfeln").clicked() {
-                        if let Ok(wurf) = roll_die(100) {
+                    if ui.button("Moral würfeln").clicked()
+                        && let Ok(wurf) = roll_die(100) {
                             let res = moral_probe(moral.wert, wurf as i64);
                             let txt = if res.haelt {
                                 format!("Moral hält: {} / {}", res.wurf, moral.wert)
@@ -446,7 +444,6 @@ fn show_combat_phase(
                             notify(txt, !res.haelt);
                             state.moral = None;
                         }
-                    }
                     if ui.small_button("Ignorieren").clicked() {
                         state.moral = None;
                     }
@@ -785,12 +782,11 @@ fn roll_all_initiative(
         } else {
             None
         };
-        if let Some(ref g) = grp {
-            if let Some(&val) = cache.get(g) {
+        if let Some(ref g) = grp
+            && let Some(&val) = cache.get(g) {
                 p.initiative = val;
                 continue;
             }
-        }
         let bonus = compute_initiative_bonus(p, chars, npcs);
         let total = roll_die(10).unwrap_or(5) as i64 + bonus;
         p.initiative = total;

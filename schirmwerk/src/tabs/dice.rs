@@ -110,8 +110,8 @@ pub fn show_dice_tab(
                     ui.label(egui::RichText::new(t("diceInstantTitle")).strong());
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        if ui.button("  W100  ").clicked() {
-                            if let Ok(val) = roll_die(100) {
+                        if ui.button("  W100  ").clicked()
+                            && let Ok(val) = roll_die(100) {
                                 let clamped = state.skill_value.clamp(1, 100);
                                 let eval = evaluate_w100_detailed(val as i64, clamped, state.begabung);
                                 state.last_patzer = if eval.kind == ProbeKind::CriticalFailure {
@@ -138,9 +138,8 @@ pub fn show_dice_tab(
                                 state.last_roll = Some((100, val));
                                 state.last_eval = Some(eval);
                             }
-                        }
-                        if ui.button("  W10  ").clicked() {
-                            if let Ok(val) = roll_die(10) {
+                        if ui.button("  W10  ").clicked()
+                            && let Ok(val) = roll_die(10) {
                                 state.last_roll = Some((10, val));
                                 state.last_eval = None;
                                 state.last_patzer = None;
@@ -154,7 +153,6 @@ pub fn show_dice_tab(
                                     false,
                                 );
                             }
-                        }
                     });
                 });
 

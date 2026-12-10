@@ -210,8 +210,8 @@ pub fn show_items_tab(
                             }
                         }
                     }
-                    if let (Some(_), Some(b)) = (form.id, bestiary.as_deref()) {
-                        if ui.button("In Bibliothek").clicked() {
+                    if let (Some(_), Some(b)) = (form.id, bestiary.as_deref())
+                        && ui.button("In Bibliothek").clicked() {
                             let inp = ItemVorlageInput {
                                 name: Some(form.name.clone()),
                                 category: Some(form.category.clone()),
@@ -226,13 +226,11 @@ pub fn show_items_tab(
                                 Err(e) => notify(e.to_string(), false),
                             }
                         }
-                    }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_item(id);
                             keep = false;
                         }
-                    }
                 });
 
                 egui::Grid::new("item_grid").num_columns(2).show(ui, |ui| {

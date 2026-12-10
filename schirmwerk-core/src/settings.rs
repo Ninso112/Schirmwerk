@@ -241,13 +241,12 @@ impl SettingsStore {
     fn ensure_local_secret(&self) -> Result<[u8; 32], SettingsError> {
         fs::create_dir_all(&self.user_data_dir)?;
         let path = self.local_secret_path();
-        if let Ok(bytes) = fs::read(&path) {
-            if bytes.len() == 32 {
+        if let Ok(bytes) = fs::read(&path)
+            && bytes.len() == 32 {
                 let mut arr = [0u8; 32];
                 arr.copy_from_slice(&bytes);
                 return Ok(arr);
             }
-        }
         let mut secret = [0u8; 32];
         rand::rng().fill(&mut secret);
         fs::write(&path, secret)?;
@@ -309,20 +308,17 @@ impl SettingsStore {
     }
 
     pub fn resolve_provider_key(&self, settings: &AppSettings, provider_id: &str) -> Option<String> {
-        if let Some(entry) = settings.api.api_keys.get(provider_id) {
-            if let Some(k) = self.decrypt_api_key(entry) {
-                if !k.trim().is_empty() {
+        if let Some(entry) = settings.api.api_keys.get(provider_id)
+            && let Some(k) = self.decrypt_api_key(entry)
+                && !k.trim().is_empty() {
                     return Some(k);
                 }
-            }
-        }
         if let Some(info) = finde_provider(provider_id) {
             for env_name in info.env_keys {
-                if let Ok(val) = std::env::var(env_name) {
-                    if !val.trim().is_empty() {
+                if let Ok(val) = std::env::var(env_name)
+                    && !val.trim().is_empty() {
                         return Some(val);
                     }
-                }
             }
         }
         None
@@ -339,11 +335,10 @@ pub fn redact_secrets(text: &str, known_keys: &[&str]) -> String {
     }
     for info in PROVIDERS {
         for env_name in info.env_keys {
-            if let Ok(val) = std::env::var(env_name) {
-                if val.len() >= 6 {
+            if let Ok(val) = std::env::var(env_name)
+                && val.len() >= 6 {
                     out = out.replace(&val, "[REDACTED]");
                 }
-            }
         }
     }
     out

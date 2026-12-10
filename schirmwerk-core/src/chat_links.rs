@@ -71,33 +71,28 @@ fn finde_naechsten_geschuetzten_bereich(s: &str, start: usize) -> Option<(usize,
             return Some((i, ende));
         }
         // 2. Inline code `...` (ohne Zeilenumbruch)
-        if bytes[i] == b'`' {
-            if let Some(rel) = s[i + 1..].find(['`', '\n']) {
-                if s.as_bytes()[i + 1 + rel] == b'`' {
+        if bytes[i] == b'`'
+            && let Some(rel) = s[i + 1..].find(['`', '\n'])
+                && s.as_bytes()[i + 1 + rel] == b'`' {
                     return Some((i, i + 1 + rel + 1));
                 }
-            }
-        }
         // 3. Markdown link or image: [text](url) or ![alt](url)
         if (bytes[i] == b'!' && s[i..].starts_with("![")) || bytes[i] == b'[' {
             let bracket_start = if bytes[i] == b'!' { i + 1 } else { i };
             if let Some(close_br) = finde_auf_gleicher_zeile(&s[bracket_start + 1..], b']') {
                 let after_br = bracket_start + 1 + close_br + 1;
-                if after_br < s.len() && s.as_bytes()[after_br] == b'(' {
-                    if let Some(close_par) = finde_auf_gleicher_zeile(&s[after_br + 1..], b')') {
+                if after_br < s.len() && s.as_bytes()[after_br] == b'('
+                    && let Some(close_par) = finde_auf_gleicher_zeile(&s[after_br + 1..], b')') {
                         return Some((i, after_br + 1 + close_par + 1));
                     }
-                }
             }
         }
         // 4. Autolink <...>
-        if bytes[i] == b'<' {
-            if let Some(rel) = finde_auf_gleicher_zeile(&s[i + 1..], b'>') {
-                if rel > 0 {
+        if bytes[i] == b'<'
+            && let Some(rel) = finde_auf_gleicher_zeile(&s[i + 1..], b'>')
+                && rel > 0 {
                     return Some((i, i + 1 + rel + 1));
                 }
-            }
-        }
         // 5. Bare http:// or https:// URL
         if (s[i..].starts_with("http://") || s[i..].starts_with("https://"))
             && (i == 0 || !s[..i].chars().next_back().is_some_and(ist_wortzeichen))
@@ -215,8 +210,8 @@ fn ersetze_segment<'a>(
         }
 
         if let Some(name) = treffer {
-            if !verlinkt.contains(name) {
-                if let Some(e) = nach_name.get(name) {
+            if !verlinkt.contains(name)
+                && let Some(e) = nach_name.get(name) {
                     verlinkt.insert(name);
                     out.push('[');
                     out.push_str(&escape_link_text(name));
@@ -226,7 +221,6 @@ fn ersetze_segment<'a>(
                     idx += name.len();
                     continue;
                 }
-            }
             out.push_str(name);
             idx += name.len();
         } else {

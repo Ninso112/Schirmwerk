@@ -135,7 +135,7 @@ pub fn show_dashboard_tab(
                     let mut cell = 0usize;
                     let mut step_row = |ui: &mut egui::Ui| {
                         cell += 1;
-                        if cell % cols == 0 {
+                        if cell.is_multiple_of(cols) {
                             ui.end_row();
                         }
                     };

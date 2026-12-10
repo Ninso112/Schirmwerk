@@ -124,14 +124,13 @@ pub fn liste_wiki_abenteuer() -> Result<Vec<WikiAbenteuerEintrag>, String> {
                 .and_then(|v| v.as_array())
             {
                 for m in members {
-                    if let Some(title) = m.get("title").and_then(|v| v.as_str()) {
-                        if gesehen.insert(title.to_string()) {
+                    if let Some(title) = m.get("title").and_then(|v| v.as_str())
+                        && gesehen.insert(title.to_string()) {
                             liste.push(WikiAbenteuerEintrag {
                                 titel: title.to_string(),
                                 art: (*art).to_string(),
                             });
                         }
-                    }
                 }
             }
         }
@@ -196,7 +195,7 @@ async fn wiki_bilder_async(titel: &str) -> Vec<WikiBild> {
             seite,
         });
     }
-    bilder.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    bilder.sort_by_key(|a| a.name.to_lowercase());
     bilder
 }
 
@@ -437,8 +436,8 @@ fn decode_entities(input: &str) -> String {
     while let Some(amp) = rest.find('&') {
         out.push_str(&rest[..amp]);
         let after = &rest[amp + 1..];
-        if let Some(semi) = after.find(';') {
-            if semi <= 12 {
+        if let Some(semi) = after.find(';')
+            && semi <= 12 {
                 let ent = &after[..semi];
                 let decoded = if let Some(num) = ent.strip_prefix('#') {
                     let cp = if let Some(hex) = num.strip_prefix('x').or_else(|| num.strip_prefix('X')) {
@@ -464,7 +463,6 @@ fn decode_entities(input: &str) -> String {
                     continue;
                 }
             }
-        }
         out.push('&');
         rest = after;
     }

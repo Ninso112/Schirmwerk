@@ -59,11 +59,10 @@ pub fn compute_initiative_bonus(
         let Some(ch) = characters.iter().find(|c| c.id == participant.id) else {
             return 0;
         };
-        if let Some(&b) = ch.begabungen.get(Begabung::Handeln.as_str()) {
-            if b > 0 {
+        if let Some(&b) = ch.begabungen.get(Begabung::Handeln.as_str())
+            && b > 0 {
                 return b;
             }
-        }
         let handeln_vals: Vec<i64> = ch
             .skills
             .get(Begabung::Handeln.as_str())
@@ -78,11 +77,10 @@ pub fn compute_initiative_bonus(
         let Some(npc) = npcs.iter().find(|n| n.id == participant.id) else {
             return 0;
         };
-        if let Some(val) = npc.skills.get("Handeln").and_then(Value::as_f64) {
-            if val.is_finite() {
+        if let Some(val) = npc.skills.get("Handeln").and_then(Value::as_f64)
+            && val.is_finite() {
                 return val.round() as i64;
             }
-        }
         let mut best: Option<f64> = None;
         for v in npc.skills.values() {
             if let Some(num) = v.as_f64().filter(|n| n.is_finite()) {

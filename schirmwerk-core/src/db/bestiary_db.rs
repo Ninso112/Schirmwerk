@@ -77,12 +77,11 @@ impl BestiaryDb {
         let mut werte: Vec<rusqlite::types::Value> = Vec::new();
 
         let add_eq = |val: &Option<String>, col: &str, bed: &mut Vec<String>, w: &mut Vec<rusqlite::types::Value>| {
-            if let Some(v) = val {
-                if !v.is_empty() && v != "Alle" {
+            if let Some(v) = val
+                && !v.is_empty() && v != "Alle" {
                     bed.push(format!("{col} = ?"));
                     w.push(rusqlite::types::Value::Text(v.clone()));
                 }
-            }
         };
 
         add_eq(&filter.setting, "setting", &mut bedingungen, &mut werte);
@@ -329,11 +328,10 @@ impl BestiaryDb {
         let mut out = Vec::new();
         for row in rows {
             let item = row?;
-            if let Some(f) = filter {
-                if !ausgeschlossene_tags(&item.tags, f).is_empty() {
+            if let Some(f) = filter
+                && !ausgeschlossene_tags(&item.tags, f).is_empty() {
                     continue;
                 }
-            }
             out.push(item);
         }
         Ok(out)
@@ -361,13 +359,12 @@ impl BestiaryDb {
     }
 
     pub fn update_item_vorlage(&self, id: i64, input: &ItemVorlageInput) -> DbResult<usize> {
-        if let Some(ref name) = input.name {
-            if name.trim().is_empty() {
+        if let Some(ref name) = input.name
+            && name.trim().is_empty() {
                 return Err(DbError::Validierung(
                     "Die Vorlage braucht einen Namen.".into(),
                 ));
             }
-        }
         let (cols, mut vals) = item_vorlage_felder(input, false);
         if cols.is_empty() {
             return Ok(0);

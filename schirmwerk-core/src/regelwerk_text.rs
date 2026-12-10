@@ -52,8 +52,8 @@ impl RegelwerkText {
                 pfade.push(parent.join("Regelwerk.pdf"));
             }
         }
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(dir) = exe.parent() {
+        if let Ok(exe) = std::env::current_exe()
+            && let Some(dir) = exe.parent() {
                 pfade.push(dir.join("Regelwerk.pdf"));
                 if let Some(parent) = dir.parent() {
                     pfade.push(parent.join("Regelwerk.pdf"));
@@ -62,7 +62,6 @@ impl RegelwerkText {
                     }
                 }
             }
-        }
         pfade
     }
 
@@ -70,13 +69,11 @@ impl RegelwerkText {
     /// wenn weder Datei noch `pdftotext` vorhanden sind.
     pub fn lade_standard() -> Self {
         for pfad in Self::standard_pfade() {
-            if pfad.is_file() {
-                if let Ok(loaded) = Self::lade_aus_pfad(&pfad) {
-                    if loaded.ist_verfuegbar() {
+            if pfad.is_file()
+                && let Ok(loaded) = Self::lade_aus_pfad(&pfad)
+                    && loaded.ist_verfuegbar() {
                         return loaded;
                     }
-                }
-            }
         }
         Self::leer()
     }

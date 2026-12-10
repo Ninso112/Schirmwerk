@@ -272,12 +272,11 @@ fn show_sessions_view(
                             Err(e) => notify(e.to_string(), false),
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_session(id);
                             keep = false;
                         }
-                    }
                 });
 
                 egui::Grid::new("sess_grid").num_columns(2).show(ui, |ui| {
@@ -374,12 +373,11 @@ fn show_notes_view(
                             }
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_note(id);
                             keep = false;
                         }
-                    }
                 });
                 egui::Grid::new("note_grid").num_columns(2).show(ui, |ui| {
                     ui.label("Titel *:");

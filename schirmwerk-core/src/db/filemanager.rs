@@ -215,11 +215,10 @@ impl CampaignManager {
             if !name.ends_with(".db") {
                 continue;
             }
-            if let Some(target) = campaign_name {
-                if !passt_backup_name(&name, target) {
+            if let Some(target) = campaign_name
+                && !passt_backup_name(&name, target) {
                     continue;
                 }
-            }
             let full_path = backup_dir.join(&name);
             let mtime_ms = fs::metadata(&full_path)
                 .and_then(|m| m.modified())

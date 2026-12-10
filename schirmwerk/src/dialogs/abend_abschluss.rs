@@ -404,16 +404,14 @@ pub fn show_abend_abschluss_dialog(
                                 {
                                     state.rueckblick_text = sum;
                                 }
-                                if ui.button(t("recapMarkdown")).clicked() {
-                                    if export_rueckblick(db_ref, state, &chars, false, notify) {
+                                if ui.button(t("recapMarkdown")).clicked()
+                                    && export_rueckblick(db_ref, state, &chars, false, notify) {
                                         state.erledigt_rueckblick = true;
                                     }
-                                }
-                                if ui.button(t("recapPrint")).clicked() {
-                                    if export_rueckblick(db_ref, state, &chars, true, notify) {
+                                if ui.button(t("recapPrint")).clicked()
+                                    && export_rueckblick(db_ref, state, &chars, true, notify) {
                                         state.erledigt_rueckblick = true;
                                     }
-                                }
                             });
                         },
                     );
@@ -671,8 +669,8 @@ fn show_steigerung_modal(
         state.steigerung_open = false;
     }
 
-    if apply {
-        if let Some(db_ref) = db {
+    if apply
+        && let Some(db_ref) = db {
             let frisch = db_ref.get_all_characters().unwrap_or_default();
             let mut count = 0usize;
             for k in &state.steigerung_kandidaten {
@@ -706,5 +704,4 @@ fn show_steigerung_modal(
                 true,
             );
         }
-    }
 }

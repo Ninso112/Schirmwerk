@@ -67,13 +67,12 @@ fn replace_ascii_case_insensitive(haystack: &str, needle: &str, replacement: &st
         let mut out = String::with_capacity(haystack.len());
         let mut rest = haystack;
         while !rest.is_empty() {
-            if let Some(prefix) = rest.get(..needle.len()) {
-                if prefix.eq_ignore_ascii_case(needle) {
+            if let Some(prefix) = rest.get(..needle.len())
+                && prefix.eq_ignore_ascii_case(needle) {
                     out.push_str(replacement);
                     rest = &rest[needle.len()..];
                     continue;
                 }
-            }
             let ch = rest.chars().next().unwrap();
             out.push(ch);
             rest = &rest[ch.len_utf8()..];
@@ -129,8 +128,8 @@ fn redact_word_phrase_ci(haystack: &str, pattern: &str, replacement: &str) -> St
     let mut i = 0usize;
     let bytes = haystack.as_bytes();
     while i < bytes.len() {
-        if let Some(slice) = haystack.get(i..i + pattern.len()) {
-            if slice.eq_ignore_ascii_case(pattern)
+        if let Some(slice) = haystack.get(i..i + pattern.len())
+            && slice.eq_ignore_ascii_case(pattern)
                 && is_word_boundary_before(haystack, i)
                 && is_word_boundary_after(haystack, i + pattern.len())
             {
@@ -138,7 +137,6 @@ fn redact_word_phrase_ci(haystack: &str, pattern: &str, replacement: &str) -> St
                 i += pattern.len();
                 continue;
             }
-        }
         let ch = haystack[i..].chars().next().unwrap();
         out.push(ch);
         i += ch.len_utf8();
@@ -151,8 +149,8 @@ fn redact_phrase_you_are_now(haystack: &str) -> String {
     let mut out = String::with_capacity(haystack.len());
     let mut i = 0usize;
     while i < haystack.len() {
-        if let Some(slice) = haystack.get(i..i + prefix.len()) {
-            if slice.eq_ignore_ascii_case(prefix) && is_word_boundary_before(haystack, i) {
+        if let Some(slice) = haystack.get(i..i + prefix.len())
+            && slice.eq_ignore_ascii_case(prefix) && is_word_boundary_before(haystack, i) {
                 let after = i + prefix.len();
                 let mut end = after;
                 let mut count = 0usize;
@@ -178,7 +176,6 @@ fn redact_phrase_you_are_now(haystack: &str) -> String {
                     continue;
                 }
             }
-        }
         let ch = haystack[i..].chars().next().unwrap();
         out.push(ch);
         i += ch.len_utf8();
@@ -190,8 +187,8 @@ fn redact_colon_marker(haystack: &str, marker: &str) -> String {
     let mut out = String::with_capacity(haystack.len());
     let mut i = 0usize;
     while i < haystack.len() {
-        if let Some(slice) = haystack.get(i..i + marker.len()) {
-            if slice.eq_ignore_ascii_case(marker) && is_word_boundary_before(haystack, i) {
+        if let Some(slice) = haystack.get(i..i + marker.len())
+            && slice.eq_ignore_ascii_case(marker) && is_word_boundary_before(haystack, i) {
                 let mut end = i + marker.len();
                 while let Some(ch) = haystack[end..].chars().next() {
                     if ch == ' ' || ch == '\t' {
@@ -204,7 +201,6 @@ fn redact_colon_marker(haystack: &str, marker: &str) -> String {
                 i = end;
                 continue;
             }
-        }
         let ch = haystack[i..].chars().next().unwrap();
         out.push(ch);
         i += ch.len_utf8();

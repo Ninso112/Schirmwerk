@@ -531,8 +531,8 @@ fn show_character_sheet(
                                 );
                             }
                             ui.vertical(|ui| {
-                                if ui.small_button("Porträt wählen…").clicked() {
-                                    if let Some(path) = rfd::FileDialog::new()
+                                if ui.small_button("Porträt wählen…").clicked()
+                                    && let Some(path) = rfd::FileDialog::new()
                                         .add_filter("Bild", &["png", "jpg", "jpeg", "webp"])
                                         .pick_file()
                                     {
@@ -545,7 +545,6 @@ fn show_character_sheet(
                                             Err(e) => notify(e, false),
                                         }
                                     }
-                                }
                                 if ui.small_button("Porträt entfernen").clicked() {
                                     let _ = db.delete_portrait("character", cid);
                                     state.portrait_textures.remove(&format!("character:{cid}"));
@@ -706,8 +705,8 @@ fn show_character_sheet(
                                 cols[idx].horizontal(|ui| {
                                     ui.label(sk_name);
                                     ui.add(egui::DragValue::new(sk_val).range(0..=100));
-                                    if ui.small_button("🎲").on_hover_text("Probe würfeln").clicked() {
-                                        if let Ok(roll) = roll_die(100) {
+                                    if ui.small_button("🎲").on_hover_text("Probe würfeln").clicked()
+                                        && let Ok(roll) = roll_die(100) {
                                             let ev = evaluate_w100_detailed(roll as i64, *sk_val, false);
                                             let _ = db.append_dice_log(
                                                 &form.name,
@@ -724,7 +723,6 @@ fn show_character_sheet(
                                                 ev.kind.log_text()
                                             ));
                                         }
-                                    }
                                     if ui.small_button("×").clicked() {
                                         to_remove = Some(sk_name.clone());
                                     }
@@ -1169,11 +1167,11 @@ fn show_steigerung_window(
                                         "{} ({val_txt}) — {} Proben, {} Erfolge",
                                         sk.skill, sk.proben, sk.erfolge
                                     ));
-                                    if let Some(wert) = sk.wert {
-                                        if wert < MAX_SKILL {
+                                    if let Some(wert) = sk.wert
+                                        && wert < MAX_SKILL {
                                             let vorschlag = if sk.kritisch > 0 { 2 } else { 1 };
-                                            if ui.small_button(format!("+{vorschlag}")).clicked() {
-                                                if let Some(ch) = chars.iter().find(|c| c.id == k.id) {
+                                            if ui.small_button(format!("+{vorschlag}")).clicked()
+                                                && let Some(ch) = chars.iter().find(|c| c.id == k.id) {
                                                     let neu = steigere_skill(&ch.skills, &sk.skill, vorschlag);
                                                     let mut patch = Map::new();
                                                     patch.insert("skills".into(), json!(neu));
@@ -1184,9 +1182,8 @@ fn show_steigerung_window(
                                                         );
                                                     }
                                                 }
-                                            }
-                                            if ui.small_button("+1W10").clicked() {
-                                                if let (Ok(w), Some(ch)) =
+                                            if ui.small_button("+1W10").clicked()
+                                                && let (Ok(w), Some(ch)) =
                                                     (roll_die(10), chars.iter().find(|c| c.id == k.id))
                                                 {
                                                     let neu = steigere_skill(&ch.skills, &sk.skill, w as i64);
@@ -1199,9 +1196,7 @@ fn show_steigerung_window(
                                                         );
                                                     }
                                                 }
-                                            }
                                         }
-                                    }
                                 });
                             }
                             ui.separator();

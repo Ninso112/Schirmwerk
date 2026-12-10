@@ -325,12 +325,11 @@ fn show_scenes_view(
                             }
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_scene(id);
                             keep = false;
                         }
-                    }
                 });
 
                 egui::Grid::new("scene_grid").num_columns(2).show(ui, |ui| {
@@ -542,12 +541,11 @@ fn show_quests_view(
                             }
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_quest(id);
                             keep = false;
                         }
-                    }
                 });
 
                 egui::Grid::new("quest_grid").num_columns(2).show(ui, |ui| {
@@ -659,12 +657,11 @@ fn show_factions_view(
                             }
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_faction(id);
                             keep = false;
                         }
-                    }
                 });
 
                 ui.checkbox(&mut form.bekannt, "Den Spielern bekannt");
@@ -773,12 +770,11 @@ fn show_clues_view(
                             Err(e) => notify(e.to_string(), false),
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_clue(id);
                             keep = false;
                         }
-                    }
                 });
 
                 ui.checkbox(&mut form.revealed, "Den Spielern enthüllt");

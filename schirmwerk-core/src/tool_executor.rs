@@ -697,11 +697,10 @@ fn execute_tool_inner(
                 data.insert("specials".into(), Value::String(g.specials));
                 data.insert("notes".into(), Value::String(g.notes));
                 let npc_id = db.create_npc(&data).map_err(map_db)?;
-                if let (Some(bdb), Some(tid)) = (bestiary, treffer.id) {
-                    if let Ok(Some(portrait)) = bdb.get_template_portrait(tid) {
+                if let (Some(bdb), Some(tid)) = (bestiary, treffer.id)
+                    && let Ok(Some(portrait)) = bdb.get_template_portrait(tid) {
                         let _ = db.set_portrait("npc", npc_id, &portrait);
                     }
-                }
                 spawned_names.push(g.name);
             }
             Ok(format!(
@@ -1660,14 +1659,13 @@ fn execute_tool_inner(
             let Some(loc) = find_loc_by_name(db, loc_name) else {
                 return Ok(format!("Ort \"{loc_name}\" nicht gefunden."));
             };
-            if let Some(old_loc_id) = npc.location_id.filter(|&old| old != loc.id) {
-                if let Some(old_loc) = db
+            if let Some(old_loc_id) = npc.location_id.filter(|&old| old != loc.id)
+                && let Some(old_loc) = db
                     .get_all_locations()
                     .map_err(map_db)?
                     .into_iter()
                     .find(|l| l.id == old_loc_id)
-                {
-                    if old_loc.linked_npc_ids.contains(&npc.id) {
+                    && old_loc.linked_npc_ids.contains(&npc.id) {
                         let filtered: Vec<i64> = old_loc
                             .linked_npc_ids
                             .into_iter()
@@ -1677,8 +1675,6 @@ fn execute_tool_inner(
                         p.insert("linked_npc_ids".into(), json!(filtered));
                         db.update_location(old_loc.id, &p).map_err(map_db)?;
                     }
-                }
-            }
             let mut npc_patch = Map::new();
             npc_patch.insert("location_id".into(), json!(loc.id));
             db.update_npc(npc.id, &npc_patch).map_err(map_db)?;

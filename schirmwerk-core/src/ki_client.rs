@@ -150,11 +150,10 @@ fn get_api_base(api_backend: &str, ollama_endpoint: &str) -> Result<String, Stri
 fn resolve_env_key(api_backend: &str) -> String {
     let provider = finde_provider(api_backend).unwrap_or(&PROVIDERS[0]);
     for name in provider.env_keys {
-        if let Ok(val) = std::env::var(name) {
-            if !val.trim().is_empty() {
+        if let Ok(val) = std::env::var(name)
+            && !val.trim().is_empty() {
                 return val.trim().to_string();
             }
-        }
     }
     String::new()
 }
@@ -173,11 +172,10 @@ fn provider_headers(api_backend: &str, api_key: &str) -> HeaderMap {
     if api_backend == "ollama" {
         return headers;
     }
-    if !api_key.is_empty() {
-        if let Ok(val) = HeaderValue::from_str(&format!("Bearer {api_key}")) {
+    if !api_key.is_empty()
+        && let Ok(val) = HeaderValue::from_str(&format!("Bearer {api_key}")) {
             headers.insert(AUTHORIZATION, val);
         }
-    }
     if api_backend == "openrouter" {
         let referer =
             std::env::var("OPENROUTER_HTTP_REFERER").unwrap_or_else(|_| "http://localhost".into());
@@ -370,11 +368,10 @@ impl CallError {
 
 fn parse_retry_after(headers: &HeaderMap) -> Option<u64> {
     let val = headers.get("retry-after")?.to_str().ok()?.trim();
-    if let Ok(sec) = val.parse::<f64>() {
-        if sec.is_finite() && sec >= 0.0 {
+    if let Ok(sec) = val.parse::<f64>()
+        && sec.is_finite() && sec >= 0.0 {
             return Some((sec * 1000.0).round() as u64);
         }
-    }
     None
 }
 
@@ -506,7 +503,7 @@ pub fn list_models_sync(
                     .collect()
             })
             .unwrap_or_default();
-        ids.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+        ids.sort_by_key(|a| a.to_lowercase());
         Ok(ids)
     })
 }
@@ -907,16 +904,14 @@ fn process_sse_line(
             if let Some(args) = tc.pointer("/function/arguments").and_then(|v| v.as_str()) {
                 entry.arguments.push_str(args);
             }
-            if entry.id.is_empty() {
-                if let Some(id) = tc.get("id").and_then(|v| v.as_str()) {
+            if entry.id.is_empty()
+                && let Some(id) = tc.get("id").and_then(|v| v.as_str()) {
                     entry.id = id.to_string();
                 }
-            }
-            if entry.function_name.is_empty() {
-                if let Some(name) = tc.pointer("/function/name").and_then(|v| v.as_str()) {
+            if entry.function_name.is_empty()
+                && let Some(name) = tc.pointer("/function/name").and_then(|v| v.as_str()) {
                     entry.function_name = name.to_string();
                 }
-            }
         }
     }
 

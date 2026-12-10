@@ -18,12 +18,17 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
 
       - name: Check
         run: cargo check --workspace --all-targets
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test
         run: cargo test --workspace
@@ -44,6 +49,10 @@ jobs:
             os: windows-latest
             target: x86_64-pc-windows-msvc
             platform: windows-x86_64
+          - label: macOS arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            platform: macos-arm64
 
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +66,8 @@ jobs:
       - name: Release-Binary bauen
         run: cargo build --release -p schirmwerk
 
-      - name: Archiv erstellen (Linux)
-        if: runner.os == 'Linux'
+      - name: Archiv erstellen (Unix)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           pkg="schirmwerk-${GITHUB_REF_NAME}-${{ matrix.platform }}"

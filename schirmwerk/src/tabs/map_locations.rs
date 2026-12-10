@@ -241,8 +241,8 @@ fn show_map_canvas(
         }
 
         if let Some(mid) = state.selected_map_id {
-            if ui.button("Bild wählen…").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
+            if ui.button("Bild wählen…").clicked()
+                && let Some(path) = rfd::FileDialog::new()
                     .add_filter("Bild", &["png", "jpg", "jpeg", "webp"])
                     .pick_file()
                 {
@@ -257,7 +257,6 @@ fn show_map_canvas(
                         Err(e) => notify(e, false),
                     }
                 }
-            }
             if active_map_id != Some(mid) && ui.button("Für Spieler aktivieren").clicked() {
                 let _ = db.set_meta("activeMapId", &mid.to_string());
                 notify("Aktive Karte fürs Spielerfenster gewechselt.".into(), true);
@@ -403,11 +402,10 @@ fn show_map_canvas(
     );
 
     // Interaktion: Nebel malen / Marker setzen
-    if (resp.clicked() || resp.dragged()) && resp.dragged_by(egui::PointerButton::Primary)
-        || resp.clicked_by(egui::PointerButton::Primary)
-    {
-        if let Some(pos) = resp.interact_pointer_pos() {
-            if img_rect.contains(pos) {
+    if ((resp.clicked() || resp.dragged()) && resp.dragged_by(egui::PointerButton::Primary)
+        || resp.clicked_by(egui::PointerButton::Primary))
+        && let Some(pos) = resp.interact_pointer_pos()
+            && img_rect.contains(pos) {
                 let nx = ((pos.x - img_rect.left()) / img_rect.width()).clamp(0.0, 1.0) as f64;
                 let ny = ((pos.y - img_rect.top()) / img_rect.height()).clamp(0.0, 1.0) as f64;
 
@@ -423,8 +421,8 @@ fn show_map_canvas(
                         fog_changed = true;
                     }
                     MapTool::PlaceMarker => {
-                        if resp.clicked() {
-                            if let Some(lid) = state.marker_target_loc_id {
+                        if resp.clicked()
+                            && let Some(lid) = state.marker_target_loc_id {
                                 let mut m = Map::new();
                                 m.insert("map_id".into(), Value::from(mid));
                                 m.insert("marker_x".into(), Value::from(nx));
@@ -433,13 +431,10 @@ fn show_map_canvas(
                                     notify("Orts-Marker gesetzt.".into(), true);
                                 }
                             }
-                        }
                     }
                     MapTool::Navigate => {}
                 }
             }
-        }
-    }
 
     if fog_changed {
         let raw = schreibe_nebel(&FogState {
@@ -455,8 +450,8 @@ fn show_map_canvas(
                 egui::Color32::WHITE,
             );
         }
-    } else if fog.enabled {
-        if let Some(fog_tex) = images.get_fog_texture(ui.ctx(), &karte.fog, aspect_hw, 155) {
+    } else if fog.enabled
+        && let Some(fog_tex) = images.get_fog_texture(ui.ctx(), &karte.fog, aspect_hw, 155) {
             painter.image(
                 fog_tex.id(),
                 img_rect,
@@ -464,7 +459,6 @@ fn show_map_canvas(
                 egui::Color32::WHITE,
             );
         }
-    }
 
     // Alle Marker der Karte zeichnen (SL sieht alle, bekannte farblich hervorgehoben)
     for loc in &locations {
@@ -556,12 +550,11 @@ fn show_handouts_view(
                             notify("Im Spielerfenster angezeigt.".into(), true);
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_handout(id);
                             keep = false;
                         }
-                    }
                 });
 
                 ui.horizontal(|ui| {
@@ -569,8 +562,8 @@ fn show_handouts_view(
                     ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(220.0));
                 });
                 ui.horizontal(|ui| {
-                    if ui.button("Bild einbetten…").clicked() {
-                        if let Some(path) = rfd::FileDialog::new()
+                    if ui.button("Bild einbetten…").clicked()
+                        && let Some(path) = rfd::FileDialog::new()
                             .add_filter("Bild", &["png", "jpg", "jpeg", "webp"])
                             .pick_file()
                         {
@@ -582,18 +575,16 @@ fn show_handouts_view(
                                 Err(e) => notify(e, false),
                             }
                         }
-                    }
                     if !form.image_path.is_empty() && ui.small_button("Bild entfernen").clicked() {
                         form.image_path.clear();
                     }
                 });
-                if !form.image_path.is_empty() {
-                    if let Some((tex, size)) = images.get_image(ui.ctx(), db, &form.image_path) {
+                if !form.image_path.is_empty()
+                    && let Some((tex, size)) = images.get_image(ui.ctx(), db, &form.image_path) {
                         let aspect = size[0] as f32 / size[1].max(1) as f32;
                         let w = 220.0;
                         ui.add(egui::Image::new(&tex).fit_to_exact_size(egui::vec2(w, w / aspect)));
                     }
-                }
                 ui.label("Text:");
                 ui.add(egui::TextEdit::multiline(&mut form.text).desired_rows(6).desired_width(f32::INFINITY));
 
@@ -674,12 +665,11 @@ fn show_locations_view(
                             }
                         }
                     }
-                    if let Some(id) = form.id {
-                        if ui.button(t("delete")).clicked() {
+                    if let Some(id) = form.id
+                        && ui.button(t("delete")).clicked() {
                             let _ = db.delete_location(id);
                             keep = false;
                         }
-                    }
                 });
 
                 ui.checkbox(&mut form.bekannt, "Den Spielern bekannt");

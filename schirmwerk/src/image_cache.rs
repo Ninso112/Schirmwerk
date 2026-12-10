@@ -70,11 +70,10 @@ impl ImageCache {
             return None;
         }
         let key = format!("{alpha}:{aspect:.4}:{fog_raw}");
-        if key == self.fog_key {
-            if let Some(ref tex) = self.fog_tex {
+        if key == self.fog_key
+            && let Some(ref tex) = self.fog_tex {
                 return Some(tex.clone());
             }
-        }
 
         let w = FOG_SIZE;
         let h = ((FOG_SIZE as f64 * aspect.max(0.25)).round() as usize).clamp(128, FOG_SIZE * 2);

@@ -36,6 +36,8 @@ pub enum CampaignDialogTab {
     Import,
 }
 
+pub type WikiBildErgebnis = (String, String, Result<Vec<u8>, String>);
+
 #[derive(Default)]
 pub struct CampaignDialogState {
     pub open: bool,
@@ -72,7 +74,7 @@ pub struct CampaignDialogState {
     pub wiki_selected_titel: String,
     pub wiki_liste_rx: Option<mpsc::Receiver<Result<Vec<WikiAbenteuerEintrag>, String>>>,
     pub wiki_abenteuer_rx: Option<mpsc::Receiver<Result<WikiAbenteuerDaten, String>>>,
-    pub wiki_bild_rx: Option<mpsc::Receiver<(String, String, Result<Vec<u8>, String>)>>,
+    pub wiki_bild_rx: Option<mpsc::Receiver<WikiBildErgebnis>>,
     pub status_msg: Option<(String, bool)>,
 }
 
@@ -171,7 +173,7 @@ pub fn show_campaign_dialog(
                     show_import_tab(
                         ui,
                         state,
-                        db.as_deref_mut(),
+                        db,
                         active_campaign,
                         colors,
                         &mut action,
@@ -454,11 +456,10 @@ fn show_werkzeuge_tab(
                 if state.copy_loaded_key.as_ref() != Some(&wanted_key) {
                     state.copy_entries.clear();
                     state.copy_selected.clear();
-                    if let Ok(src_db) = KampagneDb::open(&fm.db_path(&state.copy_source), &state.copy_source) {
-                        if let Ok(list) = liste_aus_kampagne(src_db.conn(), &state.copy_typ) {
+                    if let Ok(src_db) = KampagneDb::open(&fm.db_path(&state.copy_source), &state.copy_source)
+                        && let Ok(list) = liste_aus_kampagne(src_db.conn(), &state.copy_typ) {
                             state.copy_entries = list;
                         }
-                    }
                     state.copy_loaded_key = Some(wanted_key);
                 }
 
@@ -720,8 +721,8 @@ fn show_import_tab(
                 .hint_text(t("importName"))
                 .desired_width(220.0),
         );
-        if ui.button(t("importOpenFile")).clicked() {
-            if let Some(path) = rfd::FileDialog::new()
+        if ui.button(t("importOpenFile")).clicked()
+            && let Some(path) = rfd::FileDialog::new()
                 .add_filter("Abenteuer", &["txt", "md", "markdown", "pdf"])
                 .pick_file()
             {
@@ -764,7 +765,6 @@ fn show_import_tab(
                     Err(e) => state.status_msg = Some((e, false)),
                 }
             }
-        }
         let wiki_busy = state.wiki_liste_rx.is_some() || state.wiki_abenteuer_rx.is_some();
         if ui
             .add_enabled(!wiki_busy, egui::Button::new(t("importWiki")))

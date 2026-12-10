@@ -5,6 +5,34 @@ Alle nennenswerten Änderungen an Schirmwerk.
 ## [Unreleased]
 
 ### Neu
+- **Volltextsuche (FTS5) für JSON-Felder:** Die globale Suche indexiert nun auch
+  Charakter-Fähigkeiten (`skills`), Inventar (`inventory`), NSC-Fähigkeiten und
+  -Angriffe (`attacks`), Notiz-/Gegenstands-Schlagworte (`tags`) sowie
+  Bestiariums-Skills/-Angriffe — inkl. idempotenter FTS5-Migration bestehender
+  Kampagnen-Datenbanken und lesbarer Treffer-Ausschnitte ohne rohes JSON.
+- **Unit-Tests für `schirmwerk`:** Erste Oberflächentests für Spielerfenster
+  (`lese_player_handout`, `hp_stufe`), Farbpaletten, Hotkey-Zuordnung, Tab-i18n
+  und Such-Sprungziele.
+- **Release-Workflow:** Baut neben Linux x86_64 und Windows x86_64 nun auch
+  macOS (Apple Silicon) und prüft Clippy vor dem Build.
+
+### Geändert
+- **Übersetzungen (de/en):** Spielerfenster, Einstellungsdialog und
+  Befehlspalette nutzen durchgehend `t(...)`/`t_params(...)`; alter
+  `Math.random()`-Hinweis in den Sprachdateien bereinigt.
+- **Code-Qualität & CI:** Alle Clippy-Warnungen im Workspace behoben und
+  `cargo clippy --workspace --all-targets -- -D warnings` in CI aufgenommen.
+
+## [0.1.0] - 2026-12-09
+
+### Neu
+- **Reiner Rust-Workspace (`schirmwerk-core` + `schirmwerk`):** Kompletter
+  Neuaufbau auf `eframe`/`egui` 0.38 und `rusqlite` 0.43 (SQLite + FTS5 +
+  Online-Backups, AES-256-GCM-Key-Verschlüsselung, 43 KI-Werkzeuge mit
+  Bestätigungs-Warteschlange, zweites Spielerfenster als eigener Viewport).
+  Die frühere Electron-App wurde entfernt.
+- **Release-Workflow:** Automatische Release-Builds für Linux x86_64 und
+  Windows x86_64 inkl. `SHA256SUMS.txt` beim Tag-Push (`v*`).
 - **Den Spielern bekannt** an NSCs, Orten und Fraktionen (Spalte `bekannt`):
   die Spielerfassung des Kompendiums zeigt nur Bekanntes. Neue Einträge sind
   unbekannt; was es beim Update schon gab, bleibt bekannt. „An Spieler zeigen“

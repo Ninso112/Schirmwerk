@@ -62,7 +62,7 @@ pub fn kopiere_aus_kampagne(
     }
 
     let mut stmt = quelle.prepare(&format!("SELECT * FROM {typ} WHERE id = ?1"))?;
-    let col_names: Vec<String> = stmt.column_names().into_iter().map(str::to_string).collect();
+    let col_names: Vec<String> = stmt.column_names().map(str::to_string).collect();
 
     let mut gesehen = HashSet::new();
     let mut kopiert = 0usize;
@@ -136,11 +136,10 @@ pub fn kopiere_aus_kampagne(
                         |r| r.get(0),
                     )
                     .optional()?;
-                if let Some(p) = portrait {
-                    if ist_bild_data_url(&p) {
+                if let Some(p) = portrait
+                    && ist_bild_data_url(&p) {
                         ziel.set_portrait("npc", neu_id, &p)?;
                     }
-                }
             }
             "clues" => {
                 let title = zeile.get("title").and_then(Value::as_str).unwrap_or("");

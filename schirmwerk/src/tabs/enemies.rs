@@ -295,8 +295,8 @@ pub fn show_enemies_tab(
                         }
                     }
                     if let Some(id) = form.id {
-                        if let Some(b) = bestiary.as_deref() {
-                            if ui.button(t("bestiarySaveShort")).clicked() {
+                        if let Some(b) = bestiary.as_deref()
+                            && ui.button(t("bestiarySaveShort")).clicked() {
                                 let skills_kat: SkillKategorien = form
                                     .skills
                                     .iter()
@@ -322,7 +322,6 @@ pub fn show_enemies_tab(
                                     Err(e) => notify(e.to_string(), false),
                                 }
                             }
-                        }
                         if ui.button(t("delete")).clicked() {
                             state.delete_confirm = Some(id);
                         }
@@ -619,12 +618,11 @@ fn show_bestiary_window(
                                     Err(e) => notify(e.to_string(), false),
                                 }
                             }
-                            if let Some(tid) = tpl.id {
-                                if ui.button(t("delete")).clicked() {
+                            if let Some(tid) = tpl.id
+                                && ui.button(t("delete")).clicked() {
                                     let _ = bestiary.delete_template(tid);
                                     keep_tpl = false;
                                 }
-                            }
                         });
 
                         if let Some(tid) = tpl.id {

@@ -163,8 +163,8 @@ pub fn show_pinnwand_panel(
                                     }
                                     Some(PinExtra::RandomTable { name, entries }) => {
                                         ui.horizontal(|ui| {
-                                            if ui.small_button(t("diceRollButton")).clicked() {
-                                                if let Some(wurf) = wuerfle_tabelle(
+                                            if ui.small_button(t("diceRollButton")).clicked()
+                                                && let Some(wurf) = wuerfle_tabelle(
                                                     entries.iter().map(|s| Some(s.as_str())),
                                                 ) {
                                                     let log = tabellen_log_eintrag(&name, &wurf);
@@ -181,7 +181,6 @@ pub fn show_pinnwand_panel(
                                                         .roll_results
                                                         .insert(pin.id, wurf.text);
                                                 }
-                                            }
                                             if let Some(res) = state.roll_results.get(&pin.id) {
                                                 ui.label(
                                                     egui::RichText::new(res)

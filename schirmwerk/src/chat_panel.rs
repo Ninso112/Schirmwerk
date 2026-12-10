@@ -335,11 +335,10 @@ fn next_seq(state: &mut ChatPanelState) -> u64 {
 }
 
 fn format_short_time(raw: &str) -> String {
-    if let Some(time_part) = raw.split(['T', ' ']).nth(1) {
-        if time_part.len() >= 5 {
+    if let Some(time_part) = raw.split(['T', ' ']).nth(1)
+        && time_part.len() >= 5 {
             return time_part[..5].to_string();
         }
-    }
     String::new()
 }
 
@@ -507,6 +506,7 @@ fn append_to_assistant_bubble(messages: &mut [UiChatMessage], request_id: &str, 
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn poll_active_chat(
     ctx: &egui::Context,
     state: &mut ChatPanelState,
@@ -634,8 +634,8 @@ fn poll_active_chat(
     if finished_completely {
         if let Some(msg) = state.messages.iter_mut().rev().find(|m| {
             m.request_id.as_deref() == Some(&act.request_id) && m.role == UiChatRole::Assistant
-        }) {
-            if let Some(db) = db.as_deref() {
+        })
+            && let Some(db) = db.as_deref() {
                 let _ = db.append_chat_message(
                     "assistant",
                     &msg.content,
@@ -650,7 +650,6 @@ fn poll_active_chat(
                 }
                 refresh_link_entries(state, db);
             }
-        }
         return;
     }
 
@@ -681,6 +680,7 @@ fn execute_tool_call_in_db(
     .unwrap_or_else(|e| format!("[ERROR:EXECUTION_ERROR] {e}"))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn show_chat_panel(
     ctx: &egui::Context,
     ui: &mut egui::Ui,
@@ -699,18 +699,16 @@ pub fn show_chat_panel(
     ensure_loaded(state, db.as_deref());
 
     // Externe Aufträge aus anderen Tabs (z.B. "Was bisher geschah")
-    if state.active.is_none() {
-        if let Some((target_thread, prompt)) = state.pending_external_prompt.take() {
-            if let Some(th) = target_thread {
-                if state.thread != th {
+    if state.active.is_none()
+        && let Some((target_thread, prompt)) = state.pending_external_prompt.take() {
+            if let Some(th) = target_thread
+                && state.thread != th {
                     state.thread = th;
                     state.loaded_key = None;
                     ensure_loaded(state, db.as_deref());
                 }
-            }
             start_send_message(ctx, state, db.as_deref(), rules, settings, store, &prompt);
         }
-    }
 
     poll_active_chat(
         ctx,
@@ -904,8 +902,8 @@ pub fn show_chat_panel(
                                             colors,
                                             &mut actions.jump,
                                         );
-                                        if msg.aenderungen > 0 {
-                                            if let Some(ref rid) = msg.request_id {
+                                        if msg.aenderungen > 0
+                                            && let Some(ref rid) = msg.request_id {
                                                 ui.add_space(4.0);
                                                 let btn_lbl = t_params(
                                                     "chatUndoButton",
@@ -923,7 +921,6 @@ pub fn show_chat_panel(
                                                     ));
                                                 }
                                             }
-                                        }
                                     }
                                     UiChatRole::User => {
                                         ui.label(egui::RichText::new(&msg.content).color(colors.text));
@@ -1051,7 +1048,7 @@ pub fn show_chat_panel(
     show_tool_confirm_modal(
         ctx,
         state,
-        db.as_deref_mut(),
+        db,
         bestiary,
         rules,
         settings,
@@ -1373,8 +1370,8 @@ fn render_inline_segments(
             if Some(pos) == next_link {
                 if let Some(close_br) = rest[1..].find(']') {
                     let after_br = 1 + close_br + 1;
-                    if rest.as_bytes().get(after_br) == Some(&b'(') {
-                        if let Some(close_par) = rest[after_br + 1..].find(')') {
+                    if rest.as_bytes().get(after_br) == Some(&b'(')
+                        && let Some(close_par) = rest[after_br + 1..].find(')') {
                             let label = rest[1..1 + close_br].replace('\\', "");
                             let href = &rest[after_br + 1..after_br + 1 + close_par];
                             if let Some(ziel) = lese_link_ziel(href) {
@@ -1397,7 +1394,6 @@ fn render_inline_segments(
                             rest = &rest[after_br + 1 + close_par + 1..];
                             continue;
                         }
-                    }
                 }
                 ui.label(egui::RichText::new("[").color(colors.text));
                 rest = &rest[1..];

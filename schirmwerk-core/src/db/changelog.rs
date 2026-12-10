@@ -318,11 +318,10 @@ pub fn undo_quelle(conn: &mut Connection, quelle: &str) -> DbResult<QuelleUndoRe
     let mut fehler = Vec::new();
     for id in &ids {
         let r = undo_changelog_entry(&tx, *id)?;
-        if !r.ok {
-            if let Some(msg) = r.message {
+        if !r.ok
+            && let Some(msg) = r.message {
                 fehler.push(msg);
             }
-        }
     }
     tx.execute(
         "UPDATE changelog SET source = source || ':zurueck' WHERE source = ?1",

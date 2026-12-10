@@ -186,8 +186,8 @@ impl KampagneDb {
             None
         };
         let changes = tx.execute(&sql, refs.as_slice())?;
-        if changes > 0 {
-            if let Some(et) = entity_type {
+        if changes > 0
+            && let Some(et) = entity_type {
                 let new_val = Value::Object(data.clone());
                 write_changelog_entry(
                     &tx,
@@ -199,7 +199,6 @@ impl KampagneDb {
                     &quelle,
                 )?;
             }
-        }
         tx.commit()?;
         Ok(changes)
     }
@@ -847,6 +846,7 @@ impl KampagneDb {
 
     // --- Würfel-Log ---
 
+    #[allow(clippy::too_many_arguments)]
     pub fn append_dice_log(
         &self,
         character_name: &str,
@@ -1310,18 +1310,17 @@ fn extract_bild_refs(text: &str, ids: &mut HashSet<i64>) {
 fn stringify_json_fields(data: &Map<String, Value>, json_fields: &[&str]) -> Map<String, Value> {
     let mut result = data.clone();
     for &field in json_fields {
-        if let Some(val) = result.get(field) {
-            if !val.is_null() && !val.is_string() {
+        if let Some(val) = result.get(field)
+            && !val.is_null() && !val.is_string() {
                 result.insert(field.to_string(), Value::String(val.to_string()));
             }
-        }
     }
     result
 }
 
 pub(crate) fn vorher_zustand(conn: &Connection, table: &str, id: i64) -> DbResult<Option<Value>> {
     let mut stmt = conn.prepare(&format!("SELECT * FROM {table} WHERE id = ?1"))?;
-    let col_names: Vec<String> = stmt.column_names().into_iter().map(str::to_string).collect();
+    let col_names: Vec<String> = stmt.column_names().map(str::to_string).collect();
     let mut rows = stmt.query([id])?;
     let Some(row) = rows.next()? else {
         return Ok(None);
