@@ -15,7 +15,7 @@ use schirmwerk_core::db::models::{
     Character, Clue, Faction, Location, Npc, PlotHook, Quest, StoryScene,
 };
 use schirmwerk_core::db::KampagneDb;
-use schirmwerk_core::i18n::{enum_key, t};
+use schirmwerk_core::i18n::{enum_key, t, t_params};
 use schirmwerk_core::kalender::{lese_kalender, zeit_teile, KALENDER_META_KEY};
 use schirmwerk_core::stimmung::STIMMUNGEN;
 
@@ -220,11 +220,11 @@ pub fn show_story_tab(
 
     ui.horizontal_wrapped(|ui| {
         ui.selectable_value(&mut state.sub, StorySubTab::Scenes, t("subScenes"));
-        ui.selectable_value(&mut state.sub, StorySubTab::Hooks, "Plot-Hooks");
-        ui.selectable_value(&mut state.sub, StorySubTab::Quests, "Quests");
-        ui.selectable_value(&mut state.sub, StorySubTab::Factions, "Fraktionen");
-        ui.selectable_value(&mut state.sub, StorySubTab::Clues, "Hinweise");
-        ui.selectable_value(&mut state.sub, StorySubTab::Net, "Beziehungsnetz");
+        ui.selectable_value(&mut state.sub, StorySubTab::Hooks, t("kompPlotHooks"));
+        ui.selectable_value(&mut state.sub, StorySubTab::Quests, t("kompQuests"));
+        ui.selectable_value(&mut state.sub, StorySubTab::Factions, t("storySubFactions"));
+        ui.selectable_value(&mut state.sub, StorySubTab::Clues, t("cluesTitle"));
+        ui.selectable_value(&mut state.sub, StorySubTab::Net, t("storySubNet"));
     });
     ui.separator();
 
@@ -250,8 +250,9 @@ fn show_scenes_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Szenen ({})", scenes.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            let cnt = scenes.len().to_string();
+            ui.label(egui::RichText::new(t_params("scenesCount", &[("n", &cnt)])).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_scene = Some(SceneForm::empty());
             }
         });
@@ -262,21 +263,25 @@ fn show_scenes_view(
                 for (idx, sc) in scenes.iter().enumerate() {
                     let is_sel = state.selected_scene.as_ref().and_then(|s| s.id) == Some(sc.id);
                     ui.horizontal(|ui| {
+                        if ui.add_enabled(idx > 0, egui::Button::new("^").small()).clicked() {
+                            move_swap = Some((idx, idx - 1));
+                        }
+                        if ui
+                            .add_enabled(idx + 1 < scenes.len(), egui::Button::new("v").small())
+                            .clicked()
+                        {
+                            move_swap = Some((idx, idx + 1));
+                        }
                         let lbl = format!(
                             "A{}.K{} — {} [{}]",
-                            sc.act, sc.chapter, sc.title, sc.status
+                            sc.act,
+                            sc.chapter,
+                            sc.title,
+                            t(enum_key(&sc.status))
                         );
                         if ui.selectable_label(is_sel, lbl).clicked() {
                             state.selected_scene = Some(SceneForm::from_model(sc));
                         }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if idx + 1 < scenes.len() && ui.small_button("↓").clicked() {
-                                move_swap = Some((idx, idx + 1));
-                            }
-                            if idx > 0 && ui.small_button("↑").clicked() {
-                                move_swap = Some((idx, idx - 1));
-                            }
-                        });
                     });
                 }
                 if let Some((a, b)) = move_swap {
@@ -290,7 +295,7 @@ fn show_scenes_view(
             .id_salt("scene_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_scene.take() else {
-                    ui.label(egui::RichText::new("Links eine Szene wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("scenePick")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -333,45 +338,51 @@ fn show_scenes_view(
                 });
 
                 egui::Grid::new("scene_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Titel *:");
+                    ui.label(format!("{}:", t("questTitle")));
                     ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Akt / Kapitel:");
+                    ui.label(format!("{}:", t("uiActChapterLabel")));
                     ui.horizontal(|ui| {
                         ui.add(egui::DragValue::new(&mut form.act).range(1..=99));
                         ui.label("/");
                         ui.add(egui::DragValue::new(&mut form.chapter).range(1..=99));
                     });
                     ui.end_row();
-                    ui.label("Status:");
+                    ui.label(format!("{}:", t("sceneStatus")));
                     egui::ComboBox::from_id_salt("scene_status_cb")
-                        .selected_text(&form.status)
+                        .selected_text(t(enum_key(&form.status)))
                         .show_ui(ui, |ui| {
                             for &st in SCENE_STATUSES {
                                 ui.selectable_value(&mut form.status, st.into(), t(enum_key(st)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Stimmung (Spielerfenster):");
+                    ui.label(format!("{}:", t("sceneMood")));
+                    let mood_sel = if form.mood.is_empty() {
+                        t("moodNone")
+                    } else {
+                        t(&format!("mood_{}", form.mood))
+                    };
                     egui::ComboBox::from_id_salt("scene_mood_cb")
-                        .selected_text(if form.mood.is_empty() { "Keine" } else { &form.mood })
+                        .selected_text(mood_sel)
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut form.mood, String::new(), "Keine");
+                            ui.selectable_value(&mut form.mood, String::new(), t("moodNone"));
                             for &st in STIMMUNGEN {
-                                ui.selectable_value(&mut form.mood, st.into(), st);
+                                ui.selectable_value(&mut form.mood, st.into(), t(&format!("mood_{st}")));
                             }
                         });
                     ui.end_row();
-                    ui.label("Ort:");
+                    ui.label(format!("{}:", t("sceneOrt")));
+                    let no_loc = t("sceneNoLocation");
                     let loc_lbl = form
                         .linked_location_id
                         .and_then(|lid| locations.iter().find(|l| l.id == lid))
-                        .map_or("— Kein Ort —", |l| l.name.as_str())
+                        .map_or(no_loc.as_str(), |l| l.name.as_str())
                         .to_string();
                     egui::ComboBox::from_id_salt("scene_loc_cb")
                         .selected_text(loc_lbl)
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut form.linked_location_id, None, "— Kein Ort —");
+                            ui.selectable_value(&mut form.linked_location_id, None, &no_loc);
                             for l in &locations {
                                 ui.selectable_value(&mut form.linked_location_id, Some(l.id), &l.name);
                             }
@@ -379,11 +390,11 @@ fn show_scenes_view(
                     ui.end_row();
                 });
 
-                ui.label("Beschreibung:");
+                ui.label(format!("{}:", t("description")));
                 ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(f32::INFINITY));
-                ui.label("Erinnerung beim Aktivieren:");
+                ui.label(format!("{}:", t("sceneReminder")));
                 ui.add(egui::TextEdit::singleline(&mut form.reminder).desired_width(f32::INFINITY));
-                ui.label("SL-Notizen:");
+                ui.label(format!("{}:", t("storyDM")));
                 ui.add(egui::TextEdit::multiline(&mut form.dm_notes).desired_rows(3).desired_width(f32::INFINITY));
 
                 if keep {
@@ -412,7 +423,7 @@ fn show_hooks_view(
                 Err(e) => notify(e.to_string(), false),
             }
         }
-        ui.checkbox(&mut state.hook_filter_open_only, "Nur offene");
+        ui.checkbox(&mut state.hook_filter_open_only, t("kompOpen"));
     });
     ui.separator();
 
@@ -431,19 +442,19 @@ fn show_hooks_view(
             let mut swap_op = None;
             for (idx, h) in hooks.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    let prefix = if h.resolved { "✔ " } else { "○ " };
+                    let prefix = if h.resolved { "[x] " } else { "[ ] " };
                     ui.label(format!("{prefix}{}", h.description));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button(t("delete")).clicked() {
                             let _ = db.delete_plot_hook(h.id);
                         }
-                        if !h.resolved && ui.small_button("Auflösen").clicked() {
+                        if !h.resolved && ui.small_button(t("uiResolveShort")).clicked() {
                             let _ = db.resolve_plot_hook(h.id);
                         }
-                        if idx + 1 < hooks.len() && ui.small_button("↓").clicked() {
+                        if idx + 1 < hooks.len() && ui.small_button("v").clicked() {
                             swap_op = Some((idx, idx + 1));
                         }
-                        if idx > 0 && ui.small_button("↑").clicked() {
+                        if idx > 0 && ui.small_button("^").clicked() {
                             swap_op = Some((idx, idx - 1));
                         }
                     });
@@ -474,8 +485,9 @@ fn show_quests_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Quests ({})", quests.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            let cnt = quests.len().to_string();
+            ui.label(egui::RichText::new(t_params("questsCount", &[("n", &cnt)])).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_quest = Some(QuestForm::empty());
             }
         });
@@ -490,7 +502,7 @@ fn show_quests_view(
                             let z = zeit_teile(m);
                             let ueber = kal.enabled && kal.minuten > m;
                             if ueber {
-                                format!(" ⚠ Tag {} ({})", z.tag, z.uhrzeit)
+                                format!(" ! Tag {} ({})", z.tag, z.uhrzeit)
                             } else {
                                 format!(" · Frist Tag {}", z.tag)
                             }
@@ -507,7 +519,7 @@ fn show_quests_view(
             .id_salt("quest_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_quest.take() else {
-                    ui.label(egui::RichText::new("Links eine Quest wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("questPick")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -549,34 +561,34 @@ fn show_quests_view(
                 });
 
                 egui::Grid::new("quest_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Titel *:");
+                    ui.label(format!("{}:", t("questTitle")));
                     ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Status:");
+                    ui.label(format!("{}:", t("questStatus")));
                     egui::ComboBox::from_id_salt("quest_status_cb")
-                        .selected_text(&form.status)
+                        .selected_text(t(enum_key(&form.status)))
                         .show_ui(ui, |ui| {
                             for &s in QUEST_STATUSES {
-                                ui.selectable_value(&mut form.status, s.into(), s);
+                                ui.selectable_value(&mut form.status, s.into(), t(enum_key(s)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Priorität:");
+                    ui.label(format!("{}:", t("questPriority")));
                     egui::ComboBox::from_id_salt("quest_prio_cb")
-                        .selected_text(&form.priority)
+                        .selected_text(t(enum_key(&form.priority)))
                         .show_ui(ui, |ui| {
                             for &p in QUEST_PRIORITIES {
-                                ui.selectable_value(&mut form.priority, p.into(), p);
+                                ui.selectable_value(&mut form.priority, p.into(), t(enum_key(p)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Belohnung:");
+                    ui.label(format!("{}:", t("questRewardLabel")));
                     ui.add(egui::TextEdit::singleline(&mut form.reward).desired_width(220.0));
                     ui.end_row();
                 });
 
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut form.has_deadline, "Frist (Spielwelt-Tag):");
+                    ui.checkbox(&mut form.has_deadline, t("deadlineLabel"));
                     if form.has_deadline {
                         if form.deadline_days < 1 {
                             form.deadline_days = 1;
@@ -584,7 +596,7 @@ fn show_quests_view(
                         ui.add(egui::DragValue::new(&mut form.deadline_days).range(1..=9999));
                     }
                 });
-                ui.label("Beschreibung:");
+                ui.label(format!("{}:", t("description")));
                 ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(4).desired_width(f32::INFINITY));
 
                 if keep {
@@ -605,8 +617,9 @@ fn show_factions_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Fraktionen ({})", factions.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            let cnt = factions.len().to_string();
+            ui.label(egui::RichText::new(t_params("factionsCount", &[("n", &cnt)])).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_faction = Some(FactionForm::empty());
             }
         });
@@ -615,7 +628,7 @@ fn show_factions_view(
             .show(&mut cols[0], |ui| {
                 for f in &factions {
                     let is_sel = state.selected_faction.as_ref().and_then(|s| s.id) == Some(f.id);
-                    let badge = if f.bekannt { "👁 " } else { "" };
+                    let badge = if f.bekannt { "• " } else { "" };
                     let lbl = format!("{badge}{} (Ansehen {:+})", f.name, f.reputation);
                     if ui.selectable_label(is_sel, lbl).clicked() {
                         state.selected_faction = Some(FactionForm::from_model(f));
@@ -627,7 +640,7 @@ fn show_factions_view(
             .id_salt("faction_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_faction.take() else {
-                    ui.label(egui::RichText::new("Links eine Fraktion wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("factionPick")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -664,21 +677,21 @@ fn show_factions_view(
                         }
                 });
 
-                ui.checkbox(&mut form.bekannt, "Den Spielern bekannt");
+                ui.checkbox(&mut form.bekannt, t("knownToPlayers"));
                 egui::Grid::new("faction_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Name *:");
+                    ui.label(format!("{}:", t("nameRequiredLabel")));
                     ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Gesinnung:");
+                    ui.label(format!("{}:", t("factionAlignment")));
                     egui::ComboBox::from_id_salt("fac_align_cb")
-                        .selected_text(&form.alignment)
+                        .selected_text(t(enum_key(&form.alignment)))
                         .show_ui(ui, |ui| {
                             for &a in FACTION_ALIGNMENTS {
-                                ui.selectable_value(&mut form.alignment, a.into(), a);
+                                ui.selectable_value(&mut form.alignment, a.into(), t(enum_key(a)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Ansehen (−3..+3):");
+                    ui.label(format!("{}:", t("uiReputationRange")));
                     ui.horizontal(|ui| {
                         if ui.small_button("−").clicked() {
                             form.reputation = klemme_ansehen(form.reputation - 1);
@@ -691,11 +704,11 @@ fn show_factions_view(
                     ui.end_row();
                 });
 
-                ui.label("Beschreibung:");
+                ui.label(format!("{}:", t("description")));
                 ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(2).desired_width(f32::INFINITY));
-                ui.label("Ziele:");
+                ui.label(format!("{}:", t("kompGoals")));
                 ui.add(egui::TextEdit::multiline(&mut form.goals).desired_rows(2).desired_width(f32::INFINITY));
-                ui.label("Geheimnisse:");
+                ui.label(format!("{}:", t("kompSecrets")));
                 ui.add(egui::TextEdit::multiline(&mut form.secrets).desired_rows(2).desired_width(f32::INFINITY));
 
                 if keep {
@@ -718,8 +731,9 @@ fn show_clues_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Hinweise ({})", clues.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            let cnt = clues.len().to_string();
+            ui.label(egui::RichText::new(t_params("cluesTab", &[("n", &cnt)])).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_clue = Some(ClueForm::empty());
             }
         });
@@ -728,7 +742,7 @@ fn show_clues_view(
             .show(&mut cols[0], |ui| {
                 for c in &clues {
                     let is_sel = state.selected_clue.as_ref().and_then(|s| s.id) == Some(c.id);
-                    let badge = if c.revealed { "👁 " } else { "🔒 " };
+                    let badge = if c.revealed { "[+] " } else { "[-] " };
                     if ui.selectable_label(is_sel, format!("{badge}{}", c.title)).clicked() {
                         state.selected_clue = Some(ClueForm::from_model(c));
                     }
@@ -739,7 +753,7 @@ fn show_clues_view(
             .id_salt("clue_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_clue.take() else {
-                    ui.label(egui::RichText::new("Links einen Hinweis wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("cluePick")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -777,43 +791,45 @@ fn show_clues_view(
                         }
                 });
 
-                ui.checkbox(&mut form.revealed, "Den Spielern enthüllt");
+                ui.checkbox(&mut form.revealed, t("clueRevealed"));
                 ui.horizontal(|ui| {
-                    ui.label("Titel *:");
+                    ui.label(format!("{}:", t("questTitle")));
                     ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(220.0));
                 });
                 ui.horizontal(|ui| {
+                    let no_sc = format!("— {} —", t("clueScene"));
                     let sc_lbl = form
                         .linked_scene_id
                         .and_then(|sid| scenes.iter().find(|s| s.id == sid))
-                        .map_or("— Keine Szene —", |s| s.title.as_str())
+                        .map_or(no_sc.as_str(), |s| s.title.as_str())
                         .to_string();
                     egui::ComboBox::from_id_salt("clue_scene_cb")
                         .selected_text(sc_lbl)
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut form.linked_scene_id, None, "— Keine Szene —");
+                            ui.selectable_value(&mut form.linked_scene_id, None, &no_sc);
                             for s in &scenes {
                                 ui.selectable_value(&mut form.linked_scene_id, Some(s.id), &s.title);
                             }
                         });
 
+                    let no_loc = t("sceneNoLocation");
                     let loc_lbl = form
                         .linked_location_id
                         .and_then(|lid| locations.iter().find(|l| l.id == lid))
-                        .map_or("— Kein Ort —", |l| l.name.as_str())
+                        .map_or(no_loc.as_str(), |l| l.name.as_str())
                         .to_string();
                     egui::ComboBox::from_id_salt("clue_loc_cb")
                         .selected_text(loc_lbl)
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut form.linked_location_id, None, "— Kein Ort —");
+                            ui.selectable_value(&mut form.linked_location_id, None, &no_loc);
                             for l in &locations {
                                 ui.selectable_value(&mut form.linked_location_id, Some(l.id), &l.name);
                             }
                         });
                 });
-                ui.label("Inhalt:");
+                ui.label(format!("{}:", t("kompContent")));
                 ui.add(egui::TextEdit::multiline(&mut form.text).desired_rows(3).desired_width(f32::INFINITY));
-                ui.label("SL-Notizen:");
+                ui.label(format!("{}:", t("storyDM")));
                 ui.add(egui::TextEdit::multiline(&mut form.notes).desired_rows(2).desired_width(f32::INFINITY));
 
                 if keep {
@@ -882,10 +898,7 @@ fn show_net_view(ui: &mut egui::Ui, db: &KampagneDb, colors: &ThemeColors) {
         scenes: &n_scenes,
     });
     if graph.knoten.is_empty() {
-        ui.label(
-            egui::RichText::new("Noch keine Verknüpfungen zwischen Charakteren, NSCs, Orten oder Fraktionen.")
-                .color(colors.text_muted),
-        );
+        ui.label(egui::RichText::new(t("netzEmpty")).color(colors.text_muted));
         return;
     }
 

@@ -11,7 +11,7 @@ use schirmwerk_core::constants::LOCATION_TYPES;
 use schirmwerk_core::db::models::{Handout, Location, MapEntry};
 use schirmwerk_core::db::{BestiaryDb, KampagneDb};
 use schirmwerk_core::fog::{lese_nebel, schreibe_nebel, FogOp, FogState, ALLES};
-use schirmwerk_core::i18n::{enum_key, t};
+use schirmwerk_core::i18n::{enum_key, t, t_params};
 use schirmwerk_core::kalender::{lese_kalender, KALENDER_META_KEY};
 
 use crate::image_cache::{import_image_as_data_url, ImageCache};
@@ -153,9 +153,9 @@ pub fn show_map_tab(
     };
 
     ui.horizontal(|ui| {
-        ui.selectable_value(&mut state.sub, MapSubTab::MapCanvas, "Karte & Nebel");
-        ui.selectable_value(&mut state.sub, MapSubTab::Locations, "Orte & Begegnungen");
-        ui.selectable_value(&mut state.sub, MapSubTab::Handouts, "Handouts");
+        ui.selectable_value(&mut state.sub, MapSubTab::MapCanvas, t("mapSubCanvas"));
+        ui.selectable_value(&mut state.sub, MapSubTab::Locations, t("mapSubLocations"));
+        ui.selectable_value(&mut state.sub, MapSubTab::Handouts, t("handoutLibTitle"));
     });
     ui.separator();
 
@@ -227,10 +227,10 @@ fn show_map_canvas(
 
         ui.add(
             egui::TextEdit::singleline(&mut state.new_map_name)
-                .hint_text("Neue Karte…")
+                .hint_text(t("uiMapNewPlaceholder"))
                 .desired_width(130.0),
         );
-        if ui.button("+ Karte").clicked() && !state.new_map_name.trim().is_empty() {
+        if ui.button(t("uiMapAddShort")).clicked() && !state.new_map_name.trim().is_empty() {
             match db.create_map(state.new_map_name.trim(), "") {
                 Ok(id) => {
                     state.selected_map_id = Some(id);
@@ -241,9 +241,9 @@ fn show_map_canvas(
         }
 
         if let Some(mid) = state.selected_map_id {
-            if ui.button("Bild wählen…").clicked()
+            if ui.button(t("uiMapChooseImage")).clicked()
                 && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Bild", &["png", "jpg", "jpeg", "webp"])
+                    .add_filter(t("fileFilterImages"), &["png", "jpg", "jpeg", "webp"])
                     .pick_file()
                 {
                     match import_image_as_data_url(&path, BILD_KANTE_KARTE) {
@@ -257,7 +257,7 @@ fn show_map_canvas(
                         Err(e) => notify(e, false),
                     }
                 }
-            if active_map_id != Some(mid) && ui.button("Für Spieler aktivieren").clicked() {
+            if active_map_id != Some(mid) && ui.button(t("uiMapActivateForPlayers")).clicked() {
                 let _ = db.set_meta("activeMapId", &mid.to_string());
                 notify("Aktive Karte fürs Spielerfenster gewechselt.".into(), true);
             }
@@ -270,7 +270,7 @@ fn show_map_canvas(
 
     let Some(mid) = state.selected_map_id else {
         ui.add_space(12.0);
-        ui.label(egui::RichText::new("Lege oben eine Karte an und lade ein Kartenbild.").color(colors.text_muted));
+        ui.label(egui::RichText::new(t("uiMapEmptyHint")).color(colors.text_muted));
         return;
     };
     let Some(karte) = maps.iter().find(|m| m.id == mid).cloned() else {
@@ -282,13 +282,13 @@ fn show_map_canvas(
     let mut fog_changed = false;
 
     ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(&mut state.tool, MapTool::Navigate, "Bewegen / Zoom");
-        ui.selectable_value(&mut state.tool, MapTool::FogReveal, "Nebel aufdecken");
-        ui.selectable_value(&mut state.tool, MapTool::FogCover, "Nebel zudecken");
-        ui.selectable_value(&mut state.tool, MapTool::PlaceMarker, "Marker setzen");
+        ui.selectable_value(&mut state.tool, MapTool::Navigate, "Zoom / Pan");
+        ui.selectable_value(&mut state.tool, MapTool::FogReveal, t("fogReveal"));
+        ui.selectable_value(&mut state.tool, MapTool::FogCover, t("fogHide"));
+        ui.selectable_value(&mut state.tool, MapTool::PlaceMarker, t("mapPlaceMarker"));
 
         if matches!(state.tool, MapTool::FogReveal | MapTool::FogCover) {
-            ui.label("Pinsel:");
+            ui.label(format!("{}:", t("fogBrush")));
             ui.add(egui::Slider::new(&mut state.brush_radius, 0.01..=0.25).show_value(false));
         }
 
@@ -296,10 +296,11 @@ fn show_map_canvas(
             if state.marker_target_loc_id.is_none() {
                 state.marker_target_loc_id = locations.first().map(|l| l.id);
             }
+            let no_loc = t("sceneNoLocation");
             let loc_lbl = state
                 .marker_target_loc_id
                 .and_then(|lid| locations.iter().find(|l| l.id == lid))
-                .map_or("— Ort —", |l| l.name.as_str())
+                .map_or(no_loc.as_str(), |l| l.name.as_str())
                 .to_string();
             egui::ComboBox::from_id_salt("map_marker_loc_cb")
                 .selected_text(loc_lbl)
@@ -311,15 +312,15 @@ fn show_map_canvas(
         }
 
         ui.separator();
-        if ui.checkbox(&mut fog.enabled, "Nebel").changed() {
+        if ui.checkbox(&mut fog.enabled, t("fogOn")).changed() {
             fog_changed = true;
         }
-        if ui.small_button("Alles aufdecken").clicked() {
+        if ui.small_button(t("fogRevealAll")).clicked() {
             fog.enabled = true;
             fog.ops = vec![ALLES];
             fog_changed = true;
         }
-        if ui.small_button("Alles zudecken").clicked() {
+        if ui.small_button(t("fogHideAll")).clicked() {
             fog.enabled = true;
             fog.ops.clear();
             fog_changed = true;
@@ -497,8 +498,8 @@ fn show_handouts_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Handouts ({})", handouts.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            ui.label(egui::RichText::new(format!("{} ({})", t("handoutLibTitle"), handouts.len())).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_handout = Some(HandoutForm::default());
             }
         });
@@ -517,7 +518,7 @@ fn show_handouts_view(
             .id_salt("handout_edit_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_handout.take() else {
-                    ui.label(egui::RichText::new("Links ein Handout wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("handoutLibPick")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -539,7 +540,7 @@ fn show_handouts_view(
                             Err(e) => notify(e.to_string(), false),
                         }
                     }
-                    if ui.button("Spielern zeigen").clicked() {
+                    if ui.button(t("handoutShow")).clicked() {
                         let payload = serde_json::to_string(&PlayerHandout {
                             title: form.title.clone(),
                             text: form.text.clone(),
@@ -558,13 +559,13 @@ fn show_handouts_view(
                 });
 
                 ui.horizontal(|ui| {
-                    ui.label("Titel *:");
+                    ui.label(format!("{}:", t("questTitle")));
                     ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(220.0));
                 });
                 ui.horizontal(|ui| {
-                    if ui.button("Bild einbetten…").clicked()
+                    if ui.button(t("uiImageEmbed")).clicked()
                         && let Some(path) = rfd::FileDialog::new()
-                            .add_filter("Bild", &["png", "jpg", "jpeg", "webp"])
+                            .add_filter(t("fileFilterImages"), &["png", "jpg", "jpeg", "webp"])
                             .pick_file()
                         {
                             match import_image_as_data_url(&path, BILD_KANTE_HANDOUT) {
@@ -575,7 +576,7 @@ fn show_handouts_view(
                                 Err(e) => notify(e, false),
                             }
                         }
-                    if !form.image_path.is_empty() && ui.small_button("Bild entfernen").clicked() {
+                    if !form.image_path.is_empty() && ui.small_button(t("uiImageRemove")).clicked() {
                         form.image_path.clear();
                     }
                 });
@@ -585,7 +586,7 @@ fn show_handouts_view(
                         let w = 220.0;
                         ui.add(egui::Image::new(&tex).fit_to_exact_size(egui::vec2(w, w / aspect)));
                     }
-                ui.label("Text:");
+                ui.label(format!("{}:", t("uiTextLabel")));
                 ui.add(egui::TextEdit::multiline(&mut form.text).desired_rows(6).desired_width(f32::INFINITY));
 
                 if keep {
@@ -611,8 +612,9 @@ fn show_locations_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Orte ({})", locations.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            let cnt = locations.len().to_string();
+            ui.label(egui::RichText::new(t_params("locationsCount", &[("n", &cnt)])).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_location = Some(LocationForm::empty());
             }
         });
@@ -621,7 +623,7 @@ fn show_locations_view(
             .show(&mut cols[0], |ui| {
                 for l in &locations {
                     let is_sel = state.selected_location.as_ref().and_then(|s| s.id) == Some(l.id);
-                    let badge = if l.bekannt { "👁 " } else { "" };
+                    let badge = if l.bekannt { "• " } else { "" };
                     if ui
                         .selectable_label(is_sel, format!("{badge}{} [{}]", l.name, l.loc_type))
                         .clicked()
@@ -635,7 +637,7 @@ fn show_locations_view(
             .id_salt("location_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_location.take() else {
-                    ui.label(egui::RichText::new("Links einen Ort wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("mapNoMapLoaded")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -672,14 +674,14 @@ fn show_locations_view(
                         }
                 });
 
-                ui.checkbox(&mut form.bekannt, "Den Spielern bekannt");
+                ui.checkbox(&mut form.bekannt, t("knownToPlayers"));
                 egui::Grid::new("loc_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Name *:");
+                    ui.label(format!("{}:", t("nameRequiredLabel")));
                     ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Typ:");
+                    ui.label(format!("{}:", t("locType")));
                     egui::ComboBox::from_id_salt("loc_type_cb")
-                        .selected_text(&form.loc_type)
+                        .selected_text(t(enum_key(&form.loc_type)))
                         .show_ui(ui, |ui| {
                             for &lt in LOCATION_TYPES {
                                 ui.selectable_value(&mut form.loc_type, lt.into(), t(enum_key(lt)));
@@ -688,18 +690,18 @@ fn show_locations_view(
                     ui.end_row();
                 });
 
-                ui.label("Beschreibung:");
+                ui.label(format!("{}:", t("description")));
                 ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(f32::INFINITY));
-                ui.label("Atmosphäre (Spielertext):");
+                ui.label(format!("{}:", t("uiAtmospherePlayers")));
                 ui.add(egui::TextEdit::multiline(&mut form.atmosphere).desired_rows(2).desired_width(f32::INFINITY));
-                ui.label("Geheimnisse (SL):");
+                ui.label(format!("{}:", t("uiSecretsGm")));
                 ui.add(egui::TextEdit::multiline(&mut form.secrets).desired_rows(2).desired_width(f32::INFINITY));
 
                 // Begegnungstabelle
                 ui.separator();
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("Begegnungstabelle").strong());
-                    if !form.encounters.is_empty() && ui.button("Begegnung auswürfeln").clicked() {
+                    ui.label(egui::RichText::new(t("encTableTitle")).strong());
+                    if !form.encounters.is_empty() && ui.button(t("encTableRoll")).clicked() {
                         let kal = db
                             .get_meta(KALENDER_META_KEY)
                             .ok()

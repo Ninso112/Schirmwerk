@@ -122,9 +122,9 @@ pub fn show_log_tab(
     ui.horizontal_wrapped(|ui| {
         ui.selectable_value(&mut state.sub, LogSubTab::Sessions, t("tabSessions"));
         ui.selectable_value(&mut state.sub, LogSubTab::Notes, t("tabNotes"));
-        ui.selectable_value(&mut state.sub, LogSubTab::Chronicle, "Chronik");
+        ui.selectable_value(&mut state.sub, LogSubTab::Chronicle, t("chronikTitle"));
         ui.selectable_value(&mut state.sub, LogSubTab::Prep, t("tabPrep"));
-        ui.selectable_value(&mut state.sub, LogSubTab::Changelog, "Änderungsprotokoll");
+        ui.selectable_value(&mut state.sub, LogSubTab::Changelog, t("changelogTitle"));
     });
     ui.separator();
 
@@ -151,8 +151,9 @@ fn show_sessions_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Sessions ({})", sessions.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            let cnt = sessions.len().to_string();
+            ui.label(egui::RichText::new(t_params("sessionsCount", &[("n", &cnt)])).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 let next_nr = sessions
                     .iter()
                     .filter_map(|s| s.session_number)
@@ -240,7 +241,7 @@ fn show_sessions_view(
             .id_salt("session_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_session.take() else {
-                    ui.label(egui::RichText::new("Links eine Sitzung wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("pickSession")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -280,22 +281,22 @@ fn show_sessions_view(
                 });
 
                 egui::Grid::new("sess_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Nummer:");
+                    ui.label(format!("{}:", t("uiSessionNumberShort")));
                     ui.add(egui::DragValue::new(&mut form.session_number).range(1..=9999));
                     ui.end_row();
-                    ui.label("Datum:");
+                    ui.label(format!("{}:", t("sessionDate")));
                     ui.add(egui::TextEdit::singleline(&mut form.date).desired_width(140.0));
                     ui.end_row();
-                    ui.label("Anwesend:");
+                    ui.label(format!("{}:", t("uiSessionPresentShort")));
                     ui.add(egui::TextEdit::singleline(&mut form.players_present).desired_width(220.0));
                     ui.end_row();
                 });
 
-                ui.label("Zusammenfassung:");
+                ui.label(format!("{}:", t("sessionSummary")));
                 ui.add(egui::TextEdit::multiline(&mut form.summary).desired_rows(5).desired_width(f32::INFINITY));
-                ui.label("Entscheidungen:");
+                ui.label(format!("{}:", t("sessionDecisions")));
                 ui.add(egui::TextEdit::multiline(&mut form.decisions).desired_rows(3).desired_width(f32::INFINITY));
-                ui.label("Cliffhanger:");
+                ui.label(format!("{}:", t("sessionCliffhanger")));
                 ui.add(egui::TextEdit::multiline(&mut form.cliffhanger).desired_rows(2).desired_width(f32::INFINITY));
 
                 if keep {
@@ -316,8 +317,8 @@ fn show_notes_view(
 
     ui.columns(2, |cols| {
         cols[0].horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("Notizen ({})", notes.len())).strong());
-            if ui.small_button("+ Neu").clicked() {
+            ui.label(egui::RichText::new(format!("{} ({})", t("tabNotes"), notes.len())).strong());
+            if ui.small_button(t("uiNewShort")).clicked() {
                 state.selected_note = Some(NoteForm::empty());
             }
         });
@@ -339,7 +340,7 @@ fn show_notes_view(
             .id_salt("note_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected_note.take() else {
-                    ui.label(egui::RichText::new("Links eine Notiz wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("pickNote")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -380,17 +381,17 @@ fn show_notes_view(
                         }
                 });
                 egui::Grid::new("note_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Titel *:");
+                    ui.label(format!("{}:", t("questTitle")));
                     ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Ordner:");
+                    ui.label(format!("{}:", t("feld_folder")));
                     ui.add(egui::TextEdit::singleline(&mut form.folder).desired_width(160.0));
                     ui.end_row();
-                    ui.label("Tags:");
+                    ui.label(format!("{}:", t("itemTags")));
                     ui.add(egui::TextEdit::singleline(&mut form.tags).desired_width(220.0));
                     ui.end_row();
                 });
-                ui.label("Inhalt:");
+                ui.label(format!("{}:", t("kompContent")));
                 ui.add(
                     egui::TextEdit::multiline(&mut form.content)
                         .desired_rows(10)
@@ -420,11 +421,11 @@ fn show_chronicle_view(
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.new_chronicle_text)
-                .hint_text("Ereignis für die Chronik…")
+                .hint_text(t("chronikPlaceholder"))
                 .desired_width(320.0),
         );
         if kal.enabled {
-            ui.checkbox(&mut state.new_chronicle_use_cal, "Aktuelle Spielweltzeit");
+            ui.checkbox(&mut state.new_chronicle_use_cal, t("kalTitle"));
         }
         if ui.button(t("add")).clicked() && !state.new_chronicle_text.trim().is_empty() {
             let wm = if kal.enabled && state.new_chronicle_use_cal {
@@ -567,9 +568,9 @@ fn show_prep_view(ui: &mut egui::Ui, db: &KampagneDb, colors: &ThemeColors) {
     egui::ScrollArea::vertical()
         .id_salt("prep_scroll")
         .show(ui, |ui| {
-            ui.label(egui::RichText::new("Konsistenzprüfung").strong().color(colors.accent));
+            ui.label(egui::RichText::new(t("uiConsistencyTitle")).strong().color(colors.accent));
             if befunde.is_empty() {
-                ui.colored_label(colors.success, "Keine Widersprüche gefunden.");
+                ui.colored_label(colors.success, t("consistencyNone"));
             } else {
                 for b in &befunde {
                     let params: Vec<(&str, &str)> =
@@ -580,12 +581,12 @@ fn show_prep_view(ui: &mut egui::Ui, db: &KampagneDb, colors: &ThemeColors) {
 
             ui.add_space(10.0);
             ui.label(
-                egui::RichText::new("Lange nicht aufgetauchte Story-NSCs")
+                egui::RichText::new(t("uiForgottenNpcsTitle"))
                     .strong()
                     .color(colors.accent),
             );
             if vergessen.is_empty() {
-                ui.label(egui::RichText::new("Keine vergessenen Story-NSCs.").color(colors.text_muted));
+                ui.label(egui::RichText::new(t("uiForgottenNpcsEmpty")).color(colors.text_muted));
             } else {
                 for n in vergessen {
                     ui.label(format!("• {}", n.name));
@@ -602,7 +603,7 @@ fn show_changelog_view(
 ) {
     let entries: Vec<ChangelogEntry> = db.list_changelog(100).unwrap_or_default();
     if entries.is_empty() {
-        ui.label(egui::RichText::new("Noch keine Änderungen protokolliert.").color(colors.text_muted));
+        ui.label(egui::RichText::new(t("historyEmpty")).color(colors.text_muted));
         return;
     }
 
@@ -623,14 +624,14 @@ fn show_changelog_view(
                     ui.label(format!("{et} #{id_str} ({act})"));
                     ui.label(egui::RichText::new(&e.source).small().color(colors.accent));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button("Wiederholen").clicked() {
+                        if ui.small_button(t("uiRedo")).clicked() {
                             match db.redo_changelog_entry(e.id) {
                                 Ok(r) if r.ok => notify("Wiederhergestellt.".into(), true),
                                 Ok(r) => notify(r.message.unwrap_or_default(), false),
                                 Err(err) => notify(err.to_string(), false),
                             }
                         }
-                        if ui.small_button("Rückgängig").clicked() {
+                        if ui.small_button(t("uiUndoShort")).clicked() {
                             match db.undo_changelog_entry(e.id) {
                                 Ok(r) if r.ok => notify("Rückgängig gemacht.".into(), true),
                                 Ok(r) => notify(r.message.unwrap_or_default(), false),

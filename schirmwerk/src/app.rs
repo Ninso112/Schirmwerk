@@ -60,6 +60,20 @@ impl AppTab {
         AppTab::Log,
     ];
 
+    pub fn from_cli_name(s: &str) -> Option<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "dashboard" => Some(AppTab::Dashboard),
+            "story" => Some(AppTab::Story),
+            "dice" | "wuerfel" => Some(AppTab::Dice),
+            "characters" | "charaktere" => Some(AppTab::Characters),
+            "enemies" | "gegner" => Some(AppTab::Enemies),
+            "items" | "gegenstaende" => Some(AppTab::Items),
+            "map" | "karte" => Some(AppTab::Map),
+            "log" => Some(AppTab::Log),
+            _ => None,
+        }
+    }
+
     pub const fn i18n_key(self) -> &'static str {
         match self {
             AppTab::Dashboard => "tabDashboard",
@@ -129,6 +143,7 @@ impl SchirmwerkApp {
     pub fn new(
         user_data_dir: PathBuf,
         screenshot_path: Option<PathBuf>,
+        initial_tab: Option<AppTab>,
     ) -> Self {
         let fm = CampaignManager::new(&user_data_dir);
         let settings_store = SettingsStore::new(&user_data_dir);
@@ -147,7 +162,7 @@ impl SchirmwerkApp {
             db,
             bestiary,
             active_campaign,
-            active_tab: AppTab::Dashboard,
+            active_tab: initial_tab.unwrap_or(AppTab::Dashboard),
             chat_collapsed: false,
             chat_width: 340.0,
             campaign_dialog: CampaignDialogState::default(),
@@ -496,7 +511,7 @@ impl SchirmwerkApp {
                 if let Err(e) = self.settings_store.save(&self.settings) {
                     self.notify(e.to_string(), ToastKind::Error);
                 } else {
-                    self.notify("Einstellungen gespeichert.", ToastKind::Success);
+                    self.notify(t("settingsSaved"), ToastKind::Success);
                 }
             }
         }
@@ -531,24 +546,23 @@ impl SchirmwerkApp {
             .frame(
                 egui::Frame::new()
                     .fill(colors.bg_subtle)
-                    .inner_margin(egui::Margin::symmetric(14, 10))
+                    .inner_margin(egui::Margin::symmetric(14, 8))
                     .stroke(egui::Stroke::new(1.0, colors.border_subtle)),
             )
             .show(ui, |ui| {
+                // Zeile 1: Titel & Untertitel links, Kampagne & Einstellungen rechts
                 ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.label(
-                            egui::RichText::new(t("headerAppName"))
-                                .heading()
-                                .strong()
-                                .color(colors.accent),
-                        );
-                        ui.label(
-                            egui::RichText::new(t("headerSubtitle"))
-                                .small()
-                                .color(colors.text_muted),
-                        );
-                    });
+                    ui.label(
+                        egui::RichText::new(t("headerAppName"))
+                            .heading()
+                            .strong()
+                            .color(colors.accent),
+                    );
+                    ui.label(
+                        egui::RichText::new(format!("— {}", t("headerSubtitle")))
+                            .small()
+                            .color(colors.text_muted),
+                    );
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button(t("headerSettings")).clicked() {
@@ -556,7 +570,10 @@ impl SchirmwerkApp {
                                 .open_with(&self.settings, &self.settings_store);
                         }
                         if ui
-                            .button(format!("Kampagne: {}", self.active_campaign))
+                            .button(t_params(
+                                "headerCampaignBadge",
+                                &[("name", &self.active_campaign)],
+                            ))
                             .on_hover_text(t_params(
                                 "headerCampaignTitle",
                                 &[("name", &self.active_campaign)],
@@ -567,73 +584,88 @@ impl SchirmwerkApp {
                                 .refresh(&self.fm, &self.active_campaign);
                             self.campaign_dialog.open = true;
                         }
-                        if ui
-                            .button(t("headerSearch"))
-                            .on_hover_text(t("headerSearchTitle"))
-                            .clicked()
-                        {
-                            self.search_dialog.open = true;
-                        }
-                        if ui
-                            .button("Palette")
-                            .on_hover_text("Befehlspalette (Strg+P)")
-                            .clicked()
-                        {
-                            self.palette.open = true;
-                            self.palette.focus_requested = true;
-                        }
-                        if ui
-                            .button(t("eveningTitle"))
-                            .on_hover_text("Abend abschließen")
-                            .clicked()
-                            && let Some(ref db) = self.db {
-                                self.abend_dialog.open_for(db);
-                            }
-                        let handout_aktiv = self
-                            .db
-                            .as_ref()
-                            .and_then(|d| d.get_meta("playerHandout").ok().flatten())
-                            .and_then(|s| lese_player_handout(Some(&s)))
-                            .is_some();
-                        if handout_aktiv && ui.button(t("handoutClear")).clicked()
-                            && let Some(ref db) = self.db {
-                                let _ = db.set_meta("playerHandout", "");
-                            }
-                        let player_lbl = if self.player_open {
-                            t("headerPlayerClose")
-                        } else {
-                            t("headerPlayer")
-                        };
-                        if ui
-                            .selectable_label(self.player_open, player_lbl)
-                            .on_hover_text(t("headerPlayerTitle"))
-                            .clicked()
-                        {
-                            self.player_open = !self.player_open;
-                        }
-                        if ui
-                            .button(t("headerCombat"))
-                            .on_hover_text(t("headerCombatTitle"))
-                            .clicked()
-                        {
-                            if let Some(ref db) = self.db {
-                                self.combat_dialog.open_with_preselect(db, &[]);
-                            } else {
-                                self.notify("Keine Kampagne geöffnet.", ToastKind::Error);
-                            }
-                        }
-
-                        if let Some(ref db) = self.db
-                            && let Ok(raw) = db.get_meta(KALENDER_META_KEY) {
-                                let kal = lese_kalender(raw.as_deref());
-                                if kal.enabled {
-                                    let text = beschreibe_zeit(&kal, &|k, p| t_params(k, p));
-                                    if ui.button(text).clicked() {
-                                        self.active_tab = AppTab::Dashboard;
-                                    }
-                                }
-                            }
                     });
+                });
+
+                ui.add_space(4.0);
+
+                // Zeile 2: Werkzeuge links (umbrechend), Spielwelt-Kalender rechts
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .button(t("headerCombat"))
+                        .on_hover_text(t("headerCombatTitle"))
+                        .clicked()
+                    {
+                        if let Some(ref db) = self.db {
+                            self.combat_dialog.open_with_preselect(db, &[]);
+                        } else {
+                            self.notify(t("playerNoCampaign"), ToastKind::Error);
+                        }
+                    }
+                    let player_lbl = if self.player_open {
+                        t("headerPlayerClose")
+                    } else {
+                        t("headerPlayer")
+                    };
+                    if ui
+                        .selectable_label(self.player_open, player_lbl)
+                        .on_hover_text(t("headerPlayerTitle"))
+                        .clicked()
+                    {
+                        self.player_open = !self.player_open;
+                    }
+                    if ui
+                        .button(t("eveningTitle"))
+                        .on_hover_text(t("eveningButtonTitle"))
+                        .clicked()
+                        && let Some(ref db) = self.db
+                    {
+                        self.abend_dialog.open_for(db);
+                    }
+                    if ui
+                        .button(t("hotkeyLabel_palette"))
+                        .on_hover_text(t("uiPaletteTooltip"))
+                        .clicked()
+                    {
+                        self.palette.open = true;
+                        self.palette.focus_requested = true;
+                    }
+                    if ui
+                        .button(t("headerSearch"))
+                        .on_hover_text(t("headerSearchTitle"))
+                        .clicked()
+                    {
+                        self.search_dialog.open = true;
+                    }
+                    let handout_aktiv = self
+                        .db
+                        .as_ref()
+                        .and_then(|d| d.get_meta("playerHandout").ok().flatten())
+                        .and_then(|s| lese_player_handout(Some(&s)))
+                        .is_some();
+                    if handout_aktiv
+                        && ui.button(t("handoutClear")).clicked()
+                        && let Some(ref db) = self.db
+                    {
+                        let _ = db.set_meta("playerHandout", "");
+                    }
+
+                    if let Some(ref db) = self.db
+                        && let Ok(raw) = db.get_meta(KALENDER_META_KEY)
+                    {
+                        let kal = lese_kalender(raw.as_deref());
+                        if kal.enabled {
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let text = beschreibe_zeit(&kal, &|k, p| t_params(k, p));
+                                if ui
+                                    .button(egui::RichText::new(text).color(colors.accent))
+                                    .clicked()
+                                {
+                                    self.active_tab = AppTab::Dashboard;
+                                }
+                            });
+                        }
+                    }
                 });
             });
     }
@@ -661,10 +693,11 @@ impl SchirmwerkApp {
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let chat_title = t("chatTitle");
                         let chat_label = if self.chat_collapsed {
-                            "<< KI-Chat"
+                            format!("<< {chat_title}")
                         } else {
-                            "KI-Chat >>"
+                            format!("{chat_title} >>")
                         };
                         if ui.small_button(chat_label).clicked() {
                             self.chat_collapsed = !self.chat_collapsed;
@@ -1143,5 +1176,8 @@ mod tests {
             let translated = t(key);
             assert_ne!(translated, key, "Übersetzung fehlt für Tab-Schlüssel {key}");
         }
+        assert_eq!(AppTab::from_cli_name("story"), Some(AppTab::Story));
+        assert_eq!(AppTab::from_cli_name("wuerfel"), Some(AppTab::Dice));
+        assert_eq!(AppTab::from_cli_name("unbekannt"), None);
     }
 }

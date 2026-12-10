@@ -110,26 +110,27 @@ pub fn show_items_tab(
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.filter_text)
-                .hint_text("Gegenstände filtern…")
+                .hint_text(t("itemSearchPlaceholder"))
                 .desired_width(180.0),
         );
+        let all_cats = format!("{}: {}", t("itemCategory"), t("all"));
         egui::ComboBox::from_id_salt("item_cat_filter")
             .selected_text(if state.filter_category.is_empty() {
-                "Alle Arten"
+                all_cats.clone()
             } else {
-                &state.filter_category
+                t(enum_key(&state.filter_category))
             })
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut state.filter_category, String::new(), "Alle Arten");
+                ui.selectable_value(&mut state.filter_category, String::new(), &all_cats);
                 for &c in ITEM_CATEGORIES {
                     ui.selectable_value(&mut state.filter_category, c.into(), t(enum_key(c)));
                 }
             });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("+ Neu").clicked() {
+            if ui.button(t("uiNewShort")).clicked() {
                 state.selected = Some(ItemForm::empty());
             }
-            if ui.button("Bibliothek").clicked() {
+            if ui.button(t("libLibrary")).clicked() {
                 state.bibliothek_open = true;
             }
         });
@@ -177,7 +178,7 @@ pub fn show_items_tab(
             .id_salt("item_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected.take() else {
-                    ui.label(egui::RichText::new("Links einen Gegenstand wählen.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("pickItem")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -211,7 +212,7 @@ pub fn show_items_tab(
                         }
                     }
                     if let (Some(_), Some(b)) = (form.id, bestiary.as_deref())
-                        && ui.button("In Bibliothek").clicked() {
+                        && ui.button(t("libAdd")).clicked() {
                             let inp = ItemVorlageInput {
                                 name: Some(form.name.clone()),
                                 category: Some(form.category.clone()),
@@ -234,43 +235,43 @@ pub fn show_items_tab(
                 });
 
                 egui::Grid::new("item_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Name *:");
+                    ui.label(format!("{}:", t("nameRequiredLabel")));
                     ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Art:");
+                    ui.label(format!("{}:", t("itemCategory")));
                     egui::ComboBox::from_id_salt("item_cat_cb")
-                        .selected_text(&form.category)
+                        .selected_text(t(enum_key(&form.category)))
                         .show_ui(ui, |ui| {
                             for &c in ITEM_CATEGORIES {
-                                ui.selectable_value(&mut form.category, c.into(), c);
+                                ui.selectable_value(&mut form.category, c.into(), t(enum_key(c)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Seltenheit:");
+                    ui.label(format!("{}:", t("itemRarity")));
                     egui::ComboBox::from_id_salt("item_rar_cb")
-                        .selected_text(&form.rarity)
+                        .selected_text(t(enum_key(&form.rarity)))
                         .show_ui(ui, |ui| {
                             for &r in ITEM_RARITIES {
-                                ui.selectable_value(&mut form.rarity, r.into(), r);
+                                ui.selectable_value(&mut form.rarity, r.into(), t(enum_key(r)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Wert / Anzahl:");
+                    ui.label(format!("{}:", t("uiValueQuantity")));
                     ui.horizontal(|ui| {
                         ui.add(egui::TextEdit::singleline(&mut form.value).desired_width(130.0));
                         ui.add(egui::DragValue::new(&mut form.quantity).range(0..=9999));
                     });
                     ui.end_row();
-                    ui.label("Schlagworte:");
+                    ui.label(format!("{}:", t("itemTags")));
                     ui.add(egui::TextEdit::singleline(&mut form.tags).desired_width(220.0));
                     ui.end_row();
                 });
 
-                ui.label("Beschreibung:");
+                ui.label(format!("{}:", t("description")));
                 ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(f32::INFINITY));
-                ui.label("Wirkung:");
+                ui.label(format!("{}:", t("kompEffect")));
                 ui.add(egui::TextEdit::multiline(&mut form.effect).desired_rows(2).desired_width(f32::INFINITY));
-                ui.label("Notizen:");
+                ui.label(format!("{}:", t("notes")));
                 ui.add(egui::TextEdit::multiline(&mut form.notes).desired_rows(2).desired_width(f32::INFINITY));
 
                 if keep {
@@ -303,7 +304,7 @@ fn show_bibliothek_window(
         .list_item_vorlagen(&state.bibliothek_suche, Some(&item_filter))
         .unwrap_or_default();
 
-    egui::Window::new("Gegenstands-Bibliothek")
+    egui::Window::new(t("uiItemLibraryTitle"))
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
@@ -312,7 +313,7 @@ fn show_bibliothek_window(
         .show(ctx, |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut state.bibliothek_suche)
-                    .hint_text("Vorlagen durchsuchen…")
+                    .hint_text(t("libSearch"))
                     .desired_width(f32::INFINITY),
             );
             ui.separator();
@@ -336,7 +337,7 @@ fn show_bibliothek_window(
                                     if ui.small_button(t("delete")).clicked() {
                                         let _ = bestiary.delete_item_vorlage(v.id);
                                     }
-                                    if ui.small_button("Ins Abenteuer").clicked() {
+                                    if ui.small_button(t("uiIntoAdventure")).clicked() {
                                         let mut m = Map::new();
                                         m.insert("name".into(), Value::String(v.name.clone()));
                                         m.insert("category".into(), Value::String(v.category.clone()));
@@ -356,15 +357,15 @@ fn show_bibliothek_window(
             }
 
             ui.separator();
-            ui.label(egui::RichText::new("Neue globale Vorlage").strong());
+            ui.label(egui::RichText::new(t("uiNewGlobalTemplate")).strong());
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.name).hint_text("Name…").desired_width(140.0));
-                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.value).hint_text("Wert").desired_width(80.0));
-                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.tags).hint_text("Tags (z.B. fantasy)").desired_width(140.0));
+                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.name).hint_text(t("name")).desired_width(140.0));
+                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.value).hint_text(t("itemValue")).desired_width(80.0));
+                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.tags).hint_text(t("uiTagsHintExample")).desired_width(140.0));
             });
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.effect).hint_text("Wirkung…").desired_width(200.0));
-                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.description).hint_text("Beschreibung…").desired_width(200.0));
+                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.effect).hint_text(t("kompEffect")).desired_width(200.0));
+                ui.add(egui::TextEdit::singleline(&mut state.new_tpl.description).hint_text(t("description")).desired_width(200.0));
                 if ui.button(t("add")).clicked() && !state.new_tpl.name.trim().is_empty() {
                     let inp = ItemVorlageInput {
                         name: Some(state.new_tpl.name.trim().to_string()),

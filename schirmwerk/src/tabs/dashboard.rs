@@ -355,9 +355,11 @@ pub fn show_dashboard_tab(
                                             &schreibe_spotlight(&spot),
                                         );
                                     }
-                                    let bar = egui::ProgressBar::new(z.anteil as f32)
-                                        .desired_width(80.0);
-                                    ui.add(bar);
+                                    if z.n > 0 {
+                                        let bar = egui::ProgressBar::new(z.anteil as f32)
+                                            .desired_width(80.0);
+                                        ui.add(bar);
+                                    }
                                 });
                             }
 
@@ -527,10 +529,10 @@ pub fn show_dashboard_tab(
                                 ui.horizontal(|ui| {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut state.zeit_eingabe)
-                                            .hint_text("Tag 3 14:30 oder 21:00")
+                                            .hint_text(t("uiCalendarSetPlaceholder"))
                                             .desired_width(150.0),
                                     );
-                                    if ui.small_button("OK").clicked() {
+                                    if ui.small_button(t("ok")).clicked() {
                                         if let Some(neu) =
                                             setze_zeit(&kalender, &state.zeit_eingabe)
                                         {
@@ -559,7 +561,7 @@ pub fn show_dashboard_tab(
                                 ui.colored_label(
                                     colors.danger,
                                     format!(
-                                        "⚠ {}: {} ({})",
+                                        "! {}: {} ({})",
                                         t("deadlineTitle"),
                                         v.title,
                                         zeit_text(v.deadline_minutes.unwrap_or(0), &ui_t)
@@ -571,7 +573,7 @@ pub fn show_dashboard_tab(
                                 let std_rem = ((d - kalender.minuten).max(0) as f64 / 60.0).ceil() as i64;
                                 ui.label(
                                     egui::RichText::new(format!(
-                                        "⏳ {}",
+                                        "• {}",
                                         t_params(
                                             "deadlineNext",
                                             &[

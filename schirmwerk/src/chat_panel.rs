@@ -63,13 +63,7 @@ fn welcome_message() -> UiChatMessage {
     UiChatMessage {
         id: "welcome".into(),
         role: UiChatRole::Assistant,
-        content: [
-            "Willkommen bei **Schirmwerk**.",
-            "",
-            "- Schreibe eine Nachricht und drücke **Enter** zum Senden.",
-            "- **Shift+Enter** macht eine neue Zeile.",
-        ]
-        .join("\n"),
+        content: t("chatWelcome"),
         request_id: None,
         aenderungen: 0,
         created_at: String::new(),
@@ -79,31 +73,31 @@ fn welcome_message() -> UiChatMessage {
 
 const QUICK_PROMPTS: &[(&str, &str)] = &[
     (
-        "Szene",
+        "quickPromptScene",
         "Beschreibe die aktuelle Szene atmosphärisch für die Spieler.",
     ),
     (
-        "NPC",
+        "quickPromptNpc",
         "Lass den wichtigsten NPC der aktuellen Szene sprechen.",
     ),
     (
-        "Encounter",
+        "quickPromptEncounter",
         "Erstelle einen spannenden Zufallsencounter passend zur aktuellen Szene.",
     ),
     (
-        "Hint",
+        "quickPromptHint",
         "Gib einen subtilen Hinweis für die Spieler auf den nächsten Handlungsstrang.",
     ),
     (
-        "Zusammenfassung",
+        "quickPromptSummary",
         "Fasse die bisherigen Ereignisse kurz zusammen.",
     ),
     (
-        "Ort",
+        "quickPromptLocation",
         "Beschreibe den aktuellen Ort detailliert mit Atmosphäre und wichtigen Details.",
     ),
     (
-        "Gegner",
+        "quickPromptEnemy",
         "Erstelle einen interessanten Gegner passend zum aktuellen Spiellevel.",
     ),
 ];
@@ -892,7 +886,7 @@ pub fn show_chat_panel(
                                 match msg.role {
                                     UiChatRole::Assistant => {
                                         let linked = if msg.is_welcome {
-                                            msg.content.clone()
+                                            t("chatWelcome")
                                         } else {
                                             verlinke_namen(&msg.content, &link_entries)
                                         };
@@ -964,9 +958,9 @@ pub fn show_chat_panel(
             let mut clicked_quick: Option<String> = None;
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
-                for (label, prompt) in QUICK_PROMPTS {
+                for (label_key, prompt) in QUICK_PROMPTS {
                     if ui
-                        .add_enabled(!state.is_loading(), egui::Button::new(*label).small())
+                        .add_enabled(!state.is_loading(), egui::Button::new(t(label_key)).small())
                         .on_hover_text(*prompt)
                         .clicked()
                     {
@@ -1190,7 +1184,7 @@ fn show_tool_confirm_modal(
     let mut approve_all = false;
     let mut abort_all = false;
 
-    egui::Window::new("KI-Änderung bestätigen")
+    egui::Window::new(t("confirmToolTitle"))
         .collapsible(false)
         .resizable(true)
         .default_width(460.0)
@@ -1203,7 +1197,7 @@ fn show_tool_confirm_modal(
             );
             ui.add_space(4.0);
             ui.label(
-                egui::RichText::new(format!("Werkzeug: {}", front_preview.function_name))
+                egui::RichText::new(format!("Tool: {}", front_preview.function_name))
                     .small()
                     .color(colors.text_muted),
             );
@@ -1216,14 +1210,14 @@ fn show_tool_confirm_modal(
                 });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Ausführen").clicked() {
+                if ui.button(t("uiConfirmExecute")).clicked() {
                     decision = Some(true);
                 }
-                if ui.button("Alle in dieser Antwort erlauben").clicked() {
+                if ui.button(t("uiConfirmAllowAll")).clicked() {
                     approve_all = true;
                     decision = Some(true);
                 }
-                if ui.button("Ablehnen").clicked() {
+                if ui.button(t("uiConfirmDeny")).clicked() {
                     decision = Some(false);
                 }
                 if ui

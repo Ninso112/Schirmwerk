@@ -17,9 +17,15 @@ Alle nennenswerten Änderungen an Schirmwerk.
   macOS (Apple Silicon) und prüft Clippy vor dem Build.
 
 ### Geändert
-- **Übersetzungen (de/en):** Spielerfenster, Einstellungsdialog und
-  Befehlspalette nutzen durchgehend `t(...)`/`t_params(...)`; alter
-  `Math.random()`-Hinweis in den Sprachdateien bereinigt.
+- **Übersetzungen (de/en):** Gesamte Oberfläche (Haupt-Tabs, Sub-Tabs,
+  Spielerfenster, Einstellungsdialog, Befehlspalette, Kampf-Tracker, Chat-Begrüßung
+  und Schnell-Prompts) durchgehend auf `t(...)`/`t_params(...)` umgestellt;
+  alter `Math.random()`-Hinweis in den Sprachdateien bereinigt.
+- **UI-Feinschliff & Layout-Fixes:** Zweizeilige Kopfleiste verhindert Überlappung
+  mit aktivem Spielwelt-Kalender; Charakter-Übersichtskarten vertikal gerendert
+  mit begrenzter Breite statt Überlauf; rechte Spalte im Würfel-Tab (Gruppenprobe,
+  Namensgenerator) umbrechend; fehlende Emoji-/Pfeil-Glyphen (`□`) durch sauber
+  dargestellte Zeichen ersetzt; optionale `--tab`-CLI-Option für Screenshot-Checks.
 - **Code-Qualität & CI:** Alle Clippy-Warnungen im Workspace behoben und
   `cargo clippy --workspace --all-targets -- -D warnings` in CI aufgenommen.
 

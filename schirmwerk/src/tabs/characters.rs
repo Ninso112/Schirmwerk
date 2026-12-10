@@ -14,7 +14,7 @@ use schirmwerk_core::db::{
     RuhmeshalleInput,
 };
 use schirmwerk_core::dice::{evaluate_w100_detailed, roll_die};
-use schirmwerk_core::i18n::{enum_key, t};
+use schirmwerk_core::i18n::{enum_key, t, t_params};
 use schirmwerk_core::inventory::{finde_im_katalog, inventar_ergaenzen, KatalogEintragRef};
 use schirmwerk_core::portraits::{data_url_zu_bytes, png_zu_data_url, PORTRAIT_HOEHE};
 use schirmwerk_core::regelwerk::{
@@ -287,9 +287,21 @@ fn show_character_overview(
             if characters.is_empty() {
                 ui.label(egui::RichText::new(t("charEmpty")).color(colors.text_muted));
             } else {
+                let avail = ui.available_width();
+                let num_cols = if avail >= 860.0 {
+                    3
+                } else if avail >= 520.0 {
+                    2
+                } else {
+                    1
+                };
+                let gap = 12.0;
+                let card_w = ((avail - gap * (num_cols as f32 - 1.0)) / num_cols as f32).max(220.0);
+                let inner_w = (card_w - 26.0).max(180.0);
+
                 egui::Grid::new("char_cards_grid")
-                    .num_columns(3)
-                    .spacing([12.0, 12.0])
+                    .num_columns(num_cols)
+                    .spacing([gap, gap])
                     .show(ui, |ui| {
                         for (idx, c) in characters.iter().enumerate() {
                             let pct = if c.hp_max > 0 {
@@ -311,62 +323,70 @@ fn show_character_overview(
                                 .corner_radius(8)
                                 .inner_margin(egui::Margin::same(12))
                                 .show(ui, |ui| {
-                                    ui.set_min_width(240.0);
-                                    ui.horizontal(|ui| {
-                                        if let Some(tex) =
-                                            get_or_load_portrait(ui.ctx(), state, db, "character", c.id)
-                                        {
-                                            ui.add(
-                                                egui::Image::new(&tex)
-                                                    .fit_to_exact_size(egui::vec2(42.0, 42.0))
-                                                    .corner_radius(6),
-                                            );
-                                        }
-                                        ui.vertical(|ui| {
-                                            ui.label(egui::RichText::new(&c.name).strong().size(15.0));
-                                            if !c.profession.is_empty() {
-                                                ui.label(
-                                                    egui::RichText::new(&c.profession)
-                                                        .small()
-                                                        .color(colors.text_muted),
+                                    ui.vertical(|ui| {
+                                        ui.set_width(inner_w);
+                                        ui.horizontal(|ui| {
+                                            if let Some(tex) =
+                                                get_or_load_portrait(ui.ctx(), state, db, "character", c.id)
+                                            {
+                                                ui.add(
+                                                    egui::Image::new(&tex)
+                                                        .fit_to_exact_size(egui::vec2(42.0, 42.0))
+                                                        .corner_radius(6),
                                                 );
                                             }
-                                        });
-                                    });
-                                    ui.add_space(4.0);
-                                    ui.add(
-                                        egui::ProgressBar::new(pct)
-                                            .fill(bar_color)
-                                            .text(format!("LP {} / {}", c.hp_current, c.hp_max)),
-                                    );
-                                    let top = top_skills(&c.skills, 3);
-                                    if !top.is_empty() {
-                                        ui.add_space(4.0);
-                                        for (sk, val) in top {
-                                            ui.horizontal(|ui| {
-                                                ui.label(egui::RichText::new(sk).small());
-                                                ui.with_layout(
-                                                    egui::Layout::right_to_left(egui::Align::Center),
-                                                    |ui| {
-                                                        ui.label(
-                                                            egui::RichText::new(val.to_string())
-                                                                .small()
-                                                                .color(colors.accent),
-                                                        );
-                                                    },
-                                                );
+                                            ui.vertical(|ui| {
+                                                ui.label(egui::RichText::new(&c.name).strong().size(15.0));
+                                                if !c.profession.is_empty() {
+                                                    ui.label(
+                                                        egui::RichText::new(&c.profession)
+                                                            .small()
+                                                            .color(colors.text_muted),
+                                                    );
+                                                }
                                             });
+                                        });
+                                        ui.add_space(4.0);
+                                        ui.add(
+                                            egui::ProgressBar::new(pct)
+                                                .fill(bar_color)
+                                                .desired_width(inner_w)
+                                                .text(format!(
+                                                    "{} {} / {}",
+                                                    t("kompHp"),
+                                                    c.hp_current,
+                                                    c.hp_max
+                                                )),
+                                        );
+                                        let top = top_skills(&c.skills, 3);
+                                        if !top.is_empty() {
+                                            ui.add_space(4.0);
+                                            for (sk, val) in top {
+                                                ui.horizontal(|ui| {
+                                                    ui.label(egui::RichText::new(sk).small());
+                                                    ui.with_layout(
+                                                        egui::Layout::right_to_left(egui::Align::Center),
+                                                        |ui| {
+                                                            ui.label(
+                                                                egui::RichText::new(val.to_string())
+                                                                    .small()
+                                                                    .color(colors.accent),
+                                                            );
+                                                        },
+                                                    );
+                                                });
+                                            }
                                         }
-                                    }
-                                    ui.add_space(4.0);
-                                    if ui.small_button(t("edit")).clicked() {
-                                        state.selected = Some(CharacterForm::from_model(c));
-                                    }
+                                        ui.add_space(4.0);
+                                        if ui.small_button(t("edit")).clicked() {
+                                            state.selected = Some(CharacterForm::from_model(c));
+                                        }
+                                    });
                                 });
                             if resp.response.clicked() {
                                 state.selected = Some(CharacterForm::from_model(c));
                             }
-                            if (idx + 1) % 3 == 0 {
+                            if (idx + 1) % num_cols == 0 {
                                 ui.end_row();
                             }
                         }
@@ -377,7 +397,7 @@ fn show_character_overview(
             if !hall.is_empty() {
                 ui.add_space(16.0);
                 ui.separator();
-                ui.label(egui::RichText::new("Ruhmeshalle").heading().color(colors.accent));
+                ui.label(egui::RichText::new(t("hallTitleShort")).heading().color(colors.accent));
                 ui.add_space(6.0);
                 for h in &hall {
                     egui::Frame::new()
@@ -388,9 +408,9 @@ fn show_character_overview(
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 let art_label = if h.art == "ruhestand" {
-                                    "Im Ruhestand"
+                                    t("hallKind_ruhestand")
                                 } else {
-                                    "Verstorben"
+                                    t("hallKind_tot")
                                 };
                                 ui.label(egui::RichText::new(&h.name).strong());
                                 ui.label(
@@ -404,7 +424,7 @@ fn show_character_overview(
                                         if ui.small_button(t("delete")).clicked() {
                                             let _ = delete_ruhmeshalle(db, h.id);
                                         }
-                                        if ui.small_button("Zurückholen").clicked() {
+                                        if ui.small_button(t("hallRestore")).clicked() {
                                             match hole_zurueck(db, h.id) {
                                                 Ok(_) => notify(
                                                     format!("„{}“ zurückgeholt.", h.name),
@@ -461,7 +481,7 @@ fn show_character_sheet(
                 if ui.button(t("delete")).clicked() {
                     state.delete_confirm = Some(cid);
                 }
-                if ui.button("In Ruhmeshalle").clicked() {
+                if ui.button(t("uiHallOpenButton")).clicked() {
                     state.farewell_dialog = Some(FarewellState {
                         character_id: cid,
                         name: form.name.clone(),
@@ -531,9 +551,9 @@ fn show_character_sheet(
                                 );
                             }
                             ui.vertical(|ui| {
-                                if ui.small_button("Porträt wählen…").clicked()
+                                if ui.small_button(t("portraitChoose")).clicked()
                                     && let Some(path) = rfd::FileDialog::new()
-                                        .add_filter("Bild", &["png", "jpg", "jpeg", "webp"])
+                                        .add_filter(t("fileFilterImages"), &["png", "jpg", "jpeg", "webp"])
                                         .pick_file()
                                     {
                                         match encode_portrait(&path) {
@@ -545,7 +565,7 @@ fn show_character_sheet(
                                             Err(e) => notify(e, false),
                                         }
                                     }
-                                if ui.small_button("Porträt entfernen").clicked() {
+                                if ui.small_button(t("uiPortraitRemove")).clicked() {
                                     let _ = db.delete_portrait("character", cid);
                                     state.portrait_textures.remove(&format!("character:{cid}"));
                                 }
@@ -553,23 +573,23 @@ fn show_character_sheet(
                         }
                     });
                     egui::Grid::new("char_base_grid").num_columns(2).show(ui, |ui| {
-                        ui.label("Name *:");
+                        ui.label(format!("{}:", t("nameRequiredLabel")));
                         ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(220.0));
                         ui.end_row();
-                        ui.label("Beruf:");
+                        ui.label(format!("{}:", t("charProfessionLabel")));
                         ui.add(egui::TextEdit::singleline(&mut form.profession).desired_width(220.0));
                         ui.end_row();
-                        ui.label("Alter:");
+                        ui.label(format!("{}:", t("charAgeLabel")));
                         ui.add(egui::TextEdit::singleline(&mut form.age).desired_width(80.0));
                         ui.end_row();
                     });
-                    ui.checkbox(&mut form.is_player_character, "Spielercharakter");
+                    ui.checkbox(&mut form.is_player_character, t("netzCharacters"));
                 });
 
                 cols[1].group(|ui| {
                     ui.label(egui::RichText::new(t("lifePoints")).strong());
                     ui.horizontal(|ui| {
-                        ui.label("Aktuell:");
+                        ui.label(format!("{}:", t("current")));
                         if ui.small_button("−5").clicked() {
                             form.hp_current = (form.hp_current - 5).max(0);
                         }
@@ -584,7 +604,7 @@ fn show_character_sheet(
                             form.hp_current = (form.hp_current + 5).min(form.hp_max);
                         }
                         ui.label("/");
-                        ui.label("Max:");
+                        ui.label(format!("{}:", t("max")));
                         ui.add(egui::DragValue::new(&mut form.hp_max).range(1..=1000));
                     });
                     ui.add_space(6.0);
@@ -618,7 +638,7 @@ fn show_character_sheet(
                                 let v = form.geistesblitz_verbraucht.entry(key.to_string()).or_insert(0);
                                 *v = (*v + 1).min(max);
                             }
-                            if ui.add_enabled(rest < max, egui::Button::new("↺").small()).clicked() {
+                            if ui.add_enabled(rest < max, egui::Button::new("+").small()).clicked() {
                                 let v = form.geistesblitz_verbraucht.entry(key.to_string()).or_insert(0);
                                 *v = (*v - 1).max(0);
                             }
@@ -646,17 +666,23 @@ fn show_character_sheet(
                     form.vor_nachteile.remove(i);
                 }
                 ui.horizontal(|ui| {
+                    let adv = t("charAdvantage");
+                    let dis = t("charDisadvantage");
                     egui::ComboBox::from_id_salt("char_vn_art")
                         .selected_text(if form.new_perk_art == VorNachteilArt::Nachteil {
-                            "Nachteil"
+                            &dis
                         } else {
-                            "Vorteil"
+                            &adv
                         })
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut form.new_perk_art, VorNachteilArt::Vorteil, "Vorteil");
-                            ui.selectable_value(&mut form.new_perk_art, VorNachteilArt::Nachteil, "Nachteil");
+                            ui.selectable_value(&mut form.new_perk_art, VorNachteilArt::Vorteil, &adv);
+                            ui.selectable_value(&mut form.new_perk_art, VorNachteilArt::Nachteil, &dis);
                         });
-                    ui.add(egui::TextEdit::singleline(&mut form.new_perk_text).hint_text("Text…").desired_width(180.0));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut form.new_perk_text)
+                            .hint_text(t("charPerkText"))
+                            .desired_width(180.0),
+                    );
                     ui.add(egui::DragValue::new(&mut form.new_perk_punkte).range(0..=200));
                     if ui.small_button(t("add")).clicked() && !form.new_perk_text.trim().is_empty() {
                         form.vor_nachteile.push(VorNachteil {
@@ -705,7 +731,7 @@ fn show_character_sheet(
                                 cols[idx].horizontal(|ui| {
                                     ui.label(sk_name);
                                     ui.add(egui::DragValue::new(sk_val).range(0..=100));
-                                    if ui.small_button("🎲").on_hover_text("Probe würfeln").clicked()
+                                    if ui.small_button("W100").on_hover_text(t("uiRollCheck")).clicked()
                                         && let Ok(roll) = roll_die(100) {
                                             let ev = evaluate_w100_detailed(roll as i64, *sk_val, false);
                                             let _ = db.append_dice_log(
@@ -718,7 +744,7 @@ fn show_character_sheet(
                                                 false,
                                             );
                                             state.last_probe = Some(format!(
-                                                "{} — {sk_name} ({sk_val}): {roll} → {}",
+                                                "{} — {sk_name} ({sk_val}): {roll} -> {}",
                                                 form.name,
                                                 ev.kind.log_text()
                                             ));
@@ -792,7 +818,7 @@ fn show_character_sheet(
 
                 // Persönliche Ziele
                 cols[1].group(|ui| {
-                    ui.label(egui::RichText::new("Persönliche Ziele").strong());
+                    ui.label(egui::RichText::new(t("goalsTitle")).strong());
                     let mut rem_ziel = None;
                     for (idx, z) in form.ziele.iter_mut().enumerate() {
                         ui.horizontal(|ui| {
@@ -815,7 +841,7 @@ fn show_character_sheet(
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut form.new_ziel)
-                                .hint_text("Neues Ziel…")
+                                .hint_text(t("goalNew"))
                                 .desired_width(200.0),
                         );
                         if ui.small_button(t("add")).clicked() && !form.new_ziel.trim().is_empty() {
@@ -831,7 +857,7 @@ fn show_character_sheet(
             // Beziehungen + Notizen
             ui.columns(2, |cols| {
                 cols[0].group(|ui| {
-                    ui.label(egui::RichText::new("Beziehungen").strong());
+                    ui.label(egui::RichText::new(t("charRelations")).strong());
                     let mut rem_rel = None;
                     for (idx, rel) in form.relationships.iter().enumerate() {
                         let target_name = match rel.typ {
@@ -900,7 +926,7 @@ fn show_character_sheet(
                             });
                         ui.add(
                             egui::TextEdit::singleline(&mut form.new_rel_text)
-                                .hint_text("Beschreibung…")
+                                .hint_text(t("charRelationPlaceholder"))
                                 .desired_width(120.0),
                         );
                         if ui.small_button(t("add")).clicked() && form.new_rel_id > 0 {
@@ -952,9 +978,9 @@ fn show_assistent_window(
         .show(ctx, |ui| {
             let ber = berechne_charakter(&wiz.entwurf);
             ui.horizontal(|ui| {
-                ui.label("Name *:");
+                ui.label(format!("{}:", t("nameRequiredLabel")));
                 ui.add(egui::TextEdit::singleline(&mut wiz.name).desired_width(180.0));
-                ui.label("Beruf:");
+                ui.label(format!("{}:", t("charProfessionLabel")));
                 ui.add(egui::TextEdit::singleline(&mut wiz.profession).desired_width(160.0));
             });
             ui.label(
@@ -967,7 +993,7 @@ fn show_assistent_window(
             );
             ui.label(
                 egui::RichText::new(format!(
-                    "Begabungen → Wissen: {} · Soziales: {} · Handeln: {}",
+                    "Begabungen: Wissen {} · Soziales {} · Handeln {}",
                     ber.begabungen.get("Wissen").copied().unwrap_or(0),
                     ber.begabungen.get("Soziales").copied().unwrap_or(0),
                     ber.begabungen.get("Handeln").copied().unwrap_or(0),
@@ -990,11 +1016,11 @@ fn show_assistent_window(
                     });
                 ui.add(
                     egui::TextEdit::singleline(&mut wiz.new_skill_name)
-                        .hint_text("Fähigkeit…")
+                        .hint_text(t("wizSkill"))
                         .desired_width(160.0),
                 );
                 ui.add(egui::DragValue::new(&mut wiz.new_skill_punkte).range(0..=100));
-                ui.checkbox(&mut wiz.new_skill_ohne_bonus, "ohne Bonus");
+                ui.checkbox(&mut wiz.new_skill_ohne_bonus, t("wizNoBonus"));
                 if ui.small_button(t("add")).clicked() && !wiz.new_skill_name.trim().is_empty() {
                     wiz.entwurf
                         .faehigkeiten
@@ -1035,17 +1061,23 @@ fn show_assistent_window(
             ui.separator();
             ui.label(egui::RichText::new(t("charPerks")).strong());
             ui.horizontal(|ui| {
+                let adv = t("charAdvantage");
+                let dis = t("charDisadvantage");
                 egui::ComboBox::from_id_salt("wiz_vn_art")
                     .selected_text(if wiz.new_vn_art == VorNachteilArt::Nachteil {
-                        "Nachteil"
+                        &dis
                     } else {
-                        "Vorteil"
+                        &adv
                     })
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut wiz.new_vn_art, VorNachteilArt::Vorteil, "Vorteil");
-                        ui.selectable_value(&mut wiz.new_vn_art, VorNachteilArt::Nachteil, "Nachteil");
+                        ui.selectable_value(&mut wiz.new_vn_art, VorNachteilArt::Vorteil, &adv);
+                        ui.selectable_value(&mut wiz.new_vn_art, VorNachteilArt::Nachteil, &dis);
                     });
-                ui.add(egui::TextEdit::singleline(&mut wiz.new_vn_text).hint_text("Vor-/Nachteil…").desired_width(160.0));
+                ui.add(
+                    egui::TextEdit::singleline(&mut wiz.new_vn_text)
+                        .hint_text(t("charPerks"))
+                        .desired_width(160.0),
+                );
                 ui.add(egui::DragValue::new(&mut wiz.new_vn_punkte).range(0..=200));
                 if ui.small_button(t("add")).clicked() && !wiz.new_vn_text.trim().is_empty() {
                     wiz.entwurf.vor_nachteile.push(VorNachteil {
@@ -1149,10 +1181,7 @@ fn show_steigerung_window(
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
             if kandidaten.is_empty() {
-                ui.label(
-                    egui::RichText::new("Seit der letzten Sitzung wurden noch keine Charakter-Proben gewürfelt.")
-                        .color(colors.text_muted),
-                );
+                ui.label(egui::RichText::new(t("advanceEmpty")).color(colors.text_muted));
             } else {
                 egui::ScrollArea::vertical()
                     .id_salt("steigerung_scroll")
@@ -1221,30 +1250,30 @@ fn show_farewell_window(
     let mut open = true;
     let mut done = false;
 
-    egui::Window::new(format!("Abschied — {}", fw.name))
+    egui::Window::new(t_params("hallFarewellTitle", &[("name", &fw.name)]))
         .open(&mut open)
         .collapsible(false)
         .default_width(420.0)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut fw.art, "tot".into(), "Verstorben");
-                ui.selectable_value(&mut fw.art, "ruhestand".into(), "Im Ruhestand");
+                ui.selectable_value(&mut fw.art, "tot".into(), t("hallKind_tot"));
+                ui.selectable_value(&mut fw.art, "ruhestand".into(), t("hallKind_ruhestand"));
             });
             ui.horizontal(|ui| {
-                ui.label("Datum:");
+                ui.label(format!("{}:", t("hallDate")));
                 ui.add(egui::TextEdit::singleline(&mut fw.datum).desired_width(140.0));
             });
-            ui.label("Letzte Worte:");
+            ui.label(format!("{}:", t("hallLastWords")));
             ui.add(egui::TextEdit::singleline(&mut fw.letzte_worte).desired_width(f32::INFINITY));
-            ui.label("Taten:");
+            ui.label(format!("{}:", t("hallDeeds")));
             ui.add(
                 egui::TextEdit::multiline(&mut fw.taten)
                     .desired_rows(3)
                     .desired_width(f32::INFINITY),
             );
             ui.horizontal(|ui| {
-                if ui.button("In Ruhmeshalle aufnehmen").clicked() {
+                if ui.button(t("uiHallAddButton")).clicked() {
                     let input = RuhmeshalleInput {
                         art: Some(fw.art.clone()),
                         datum: Some(fw.datum.clone()),

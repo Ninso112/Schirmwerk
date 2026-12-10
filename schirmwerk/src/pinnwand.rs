@@ -73,7 +73,7 @@ pub fn show_pinnwand_panel(
             ui.separator();
 
             let Some(db) = db else {
-                ui.label(egui::RichText::new("Keine Kampagne.").color(colors.text_muted));
+                ui.label(egui::RichText::new(t("uiNoCampaignShort")).color(colors.text_muted));
                 return;
             };
 

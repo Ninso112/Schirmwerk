@@ -11,7 +11,7 @@ use schirmwerk_core::dice::{
     roll_formula, GruppenprobeCharakter, GruppenprobeErgebnis, ProbeKind, RollResult,
     W100Evaluation,
 };
-use schirmwerk_core::i18n::{t, t_params};
+use schirmwerk_core::i18n::{enum_key, t, t_params};
 use schirmwerk_core::namen::{erzeuge_name, KULTUREN};
 use schirmwerk_core::patzer::{patzer_folge, PatzerTabelle};
 use schirmwerk_core::random_tables::{eintraege_aus_text, tabellen_log_eintrag, wuerfle_tabelle};
@@ -267,7 +267,7 @@ pub fn show_dice_tab(
                         let parts: Vec<String> = res
                             .results
                             .iter()
-                            .map(|r| format!("W{}→{}", r.sides, r.roll))
+                            .map(|r| format!("W{}={}", r.sides, r.roll))
                             .collect();
                         let mod_txt = if res.modifier > 0 {
                             format!(" +{}", res.modifier)
@@ -291,18 +291,21 @@ pub fn show_dice_tab(
                     ui.add_space(4.0);
 
                     let bekannte_skills = alle_skill_namen(characters.iter().map(|c| &c.skills));
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut state.group_skill)
                                 .hint_text(t("groupCheckPlaceholder"))
-                                .desired_width(180.0),
+                                .desired_width(140.0),
                         );
                         egui::ComboBox::from_id_salt("group_skill_pick")
-                            .selected_text("Vorschlag…")
-                            .width(120.0)
+                            .selected_text(t("diceSuggestion"))
+                            .width(105.0)
                             .show_ui(ui, |ui| {
                                 for beg in ["Handeln", "Wissen", "Soziales"] {
-                                    if ui.selectable_label(state.group_skill == beg, beg).clicked() {
+                                    if ui
+                                        .selectable_label(state.group_skill == beg, t(enum_key(beg)))
+                                        .clicked()
+                                    {
                                         state.group_skill = beg.to_string();
                                     }
                                 }
@@ -488,18 +491,19 @@ pub fn show_dice_tab(
 
                 // Namensgenerator
                 card_frame(colors).show(&mut cols[1], |ui| {
-                    ui.label(egui::RichText::new("Namensgenerator").strong());
+                    ui.label(egui::RichText::new(t("namesTitle")).strong());
                     ui.add_space(4.0);
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         let kultur = KULTUREN.get(state.kultur_idx).copied().unwrap_or(KULTUREN[0]);
                         egui::ComboBox::from_id_salt("name_kultur_combo")
-                            .selected_text(kultur)
+                            .width(150.0)
+                            .selected_text(t(&format!("culture_{kultur}")))
                             .show_ui(ui, |ui| {
                                 for (idx, k) in KULTUREN.iter().enumerate() {
-                                    ui.selectable_value(&mut state.kultur_idx, idx, *k);
+                                    ui.selectable_value(&mut state.kultur_idx, idx, t(&format!("culture_{k}")));
                                 }
                             });
-                        if ui.button("Würfeln").clicked() {
+                        if ui.button(t("diceRollButton")).clicked() {
                             let kultur_id = KULTUREN.get(state.kultur_idx).copied().unwrap_or("mittelalter");
                             let mut liste = Vec::new();
                             for _ in 0..5 {
@@ -513,12 +517,12 @@ pub fn show_dice_tab(
                         ui.horizontal_wrapped(|ui| {
                             for name in &state.generated_names {
                                 if ui
-                                    .small_button(format!("📋 {name}"))
-                                    .on_hover_text("In die Zwischenablage kopieren")
+                                    .small_button(name)
+                                    .on_hover_text(t("namesCopyTitle"))
                                     .clicked()
                                 {
                                     ui.ctx().copy_text(name.clone());
-                                    notify(format!("„{name}“ kopiert."), true);
+                                    notify(t_params("namesCopied", &[("name", name)]), true);
                                 }
                             }
                         });
@@ -534,7 +538,7 @@ pub fn show_dice_tab(
                     ui.label(egui::RichText::new(t("diceLogCardTitle")).strong());
                     ui.add(
                         egui::TextEdit::singleline(&mut state.log_filter_char)
-                            .hint_text("Charakter filtern…")
+                            .hint_text(t("uiFilterCharacter"))
                             .desired_width(160.0),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -556,7 +560,7 @@ pub fn show_dice_tab(
                                 ui.label(format!("({})", entry.skill_name));
                             }
                             ui.label(
-                                egui::RichText::new(format!("{} → {}", entry.formula, entry.roll_result))
+                                egui::RichText::new(format!("{} -> {}", entry.formula, entry.roll_result))
                                     .color(colors.accent),
                             );
                             if let Some(sv) = entry.skill_value {

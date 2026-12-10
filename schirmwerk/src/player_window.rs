@@ -300,7 +300,7 @@ pub fn show_player_viewport(
                                 let (stufe, pct, bar_col) = hp_stufe(p.hp_current, p.hp_max, &colors);
                                 ui.horizontal(|ui| {
                                     if aktiv {
-                                        ui.label(egui::RichText::new("▶").color(colors.accent));
+                                        ui.label(egui::RichText::new(">").strong().color(colors.accent));
                                     }
                                     ui.label(egui::RichText::new(&p.name).strong());
                                     ui.add(

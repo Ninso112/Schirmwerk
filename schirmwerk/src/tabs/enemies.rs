@@ -186,39 +186,41 @@ pub fn show_enemies_tab(
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.filter_text)
-                .hint_text("NSCs durchsuchen…")
+                .hint_text(t("placeholderNPCSearch"))
                 .desired_width(180.0),
         );
+        let all_cat = format!("{}: {}", t("category"), t("all"));
         egui::ComboBox::from_id_salt("npc_cat_filter")
             .selected_text(if state.filter_category.is_empty() {
-                "Alle Kategorien"
+                all_cat.clone()
             } else {
-                &state.filter_category
+                t(enum_key(&state.filter_category))
             })
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut state.filter_category, String::new(), "Alle Kategorien");
+                ui.selectable_value(&mut state.filter_category, String::new(), &all_cat);
                 for &c in NPC_CATEGORIES {
                     ui.selectable_value(&mut state.filter_category, c.to_string(), t(enum_key(c)));
                 }
             });
+        let all_disp = format!("{}: {}", t("dispositionLabel"), t("all"));
         egui::ComboBox::from_id_salt("npc_disp_filter")
             .selected_text(if state.filter_disposition.is_empty() {
-                "Alle Haltungen"
+                all_disp.clone()
             } else {
-                &state.filter_disposition
+                t(enum_key(&state.filter_disposition))
             })
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut state.filter_disposition, String::new(), "Alle Haltungen");
+                ui.selectable_value(&mut state.filter_disposition, String::new(), &all_disp);
                 for &d in NPC_DISPOSITIONS {
                     ui.selectable_value(&mut state.filter_disposition, d.to_string(), t(enum_key(d)));
                 }
             });
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("+ Neu").clicked() {
+            if ui.button(t("uiNewShort")).clicked() {
                 state.selected = Some(NpcForm::empty());
             }
-            if ui.button("Bestiarium").clicked() {
+            if ui.button(t("bestiaryOpen")).clicked() {
                 state.bestiary_dialog.open = true;
             }
         });
@@ -253,7 +255,7 @@ pub fn show_enemies_tab(
                 } else {
                     for n in filtered {
                         let is_sel = state.selected.as_ref().and_then(|s| s.id) == Some(n.id);
-                        let badge = if n.bekannt { "👁 " } else { "" };
+                        let badge = if n.bekannt { "• " } else { "" };
                         let label = format!(
                             "{badge}{} — {} (LP {}/{})",
                             n.name, n.role, n.hp_current, n.hp_max
@@ -270,7 +272,7 @@ pub fn show_enemies_tab(
             .id_salt("npc_editor_scroll")
             .show(&mut cols[1], |ui| {
                 let Some(mut form) = state.selected.take() else {
-                    ui.label(egui::RichText::new("Links einen NSC wählen oder + Neu klicken.").color(colors.text_muted));
+                    ui.label(egui::RichText::new(t("uiPickNpc")).color(colors.text_muted));
                     return;
                 };
                 let mut keep = true;
@@ -342,51 +344,52 @@ pub fn show_enemies_tab(
                     });
                 }
 
-                ui.checkbox(&mut form.bekannt, "Den Spielern bekannt");
+                ui.checkbox(&mut form.bekannt, t("knownToPlayers"));
                 egui::Grid::new("npc_form_grid").num_columns(2).show(ui, |ui| {
-                    ui.label("Name *:");
+                    ui.label(format!("{}:", t("nameRequiredLabel")));
                     ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Rolle:");
+                    ui.label(format!("{}:", t("npcRoleLabel")));
                     ui.add(egui::TextEdit::singleline(&mut form.role).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Kategorie:");
+                    ui.label(format!("{}:", t("category")));
                     egui::ComboBox::from_id_salt("npc_form_cat")
-                        .selected_text(&form.category)
+                        .selected_text(t(enum_key(&form.category)))
                         .show_ui(ui, |ui| {
                             for &c in NPC_CATEGORIES {
-                                ui.selectable_value(&mut form.category, c.to_string(), c);
+                                ui.selectable_value(&mut form.category, c.to_string(), t(enum_key(c)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Haltung:");
+                    ui.label(format!("{}:", t("dispositionLabel")));
                     egui::ComboBox::from_id_salt("npc_form_disp")
-                        .selected_text(&form.disposition)
+                        .selected_text(t(enum_key(&form.disposition)))
                         .show_ui(ui, |ui| {
                             for &d in NPC_DISPOSITIONS {
-                                ui.selectable_value(&mut form.disposition, d.to_string(), d);
+                                ui.selectable_value(&mut form.disposition, d.to_string(), t(enum_key(d)));
                             }
                         });
                     ui.end_row();
-                    ui.label("Fraktion:");
+                    ui.label(format!("{}:", t("faction")));
                     ui.add(egui::TextEdit::singleline(&mut form.faction).desired_width(220.0));
                     ui.end_row();
-                    ui.label("Ort:");
+                    ui.label(format!("{}:", t("sceneOrt")));
+                    let no_loc = t("sceneNoLocation");
                     let loc_label = form
                         .location_id
                         .and_then(|lid| locations.iter().find(|l| l.id == lid))
-                        .map_or("— Kein Ort —", |l| l.name.as_str())
+                        .map_or(no_loc.as_str(), |l| l.name.as_str())
                         .to_string();
                     egui::ComboBox::from_id_salt("npc_form_loc")
                         .selected_text(loc_label)
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut form.location_id, None, "— Kein Ort —");
+                            ui.selectable_value(&mut form.location_id, None, &no_loc);
                             for l in &locations {
                                 ui.selectable_value(&mut form.location_id, Some(l.id), &l.name);
                             }
                         });
                     ui.end_row();
-                    ui.label("LP (aktuell / max):");
+                    ui.label(format!("{}:", t("uiHpCurrentMax")));
                     ui.horizontal(|ui| {
                         ui.add(egui::DragValue::new(&mut form.hp_current).range(0..=5000));
                         ui.label("/");
@@ -395,23 +398,23 @@ pub fn show_enemies_tab(
                     ui.end_row();
                 });
 
-                ui.label("Beschreibung:");
+                ui.label(format!("{}:", t("description")));
                 ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(2).desired_width(f32::INFINITY));
-                ui.label("Motivation:");
+                ui.label(format!("{}:", t("motivation")));
                 ui.add(egui::TextEdit::singleline(&mut form.motivation).desired_width(f32::INFINITY));
-                ui.label("Besonderheiten:");
+                ui.label(format!("{}:", t("npcSpecialsLabel")));
                 ui.add(egui::TextEdit::multiline(&mut form.specials).desired_rows(2).desired_width(f32::INFINITY));
-                ui.label("SL-Notizen:");
+                ui.label(format!("{}:", t("storyDM")));
                 ui.add(egui::TextEdit::multiline(&mut form.notes).desired_rows(2).desired_width(f32::INFINITY));
 
                 // Angriffe mit Direktwurf
                 ui.separator();
-                ui.label(egui::RichText::new("Angriffe").strong());
+                ui.label(egui::RichText::new(t("npcAttacks")).strong());
                 let mut rem_atk = None;
                 for (i, a) in form.attacks.iter().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(format!("{} ({})", a.name, a.damage));
-                        if ui.small_button("🎲").clicked() {
+                        if ui.small_button(t("diceRollButton")).clicked() {
                             match roll_formula(&a.damage) {
                                 Ok(res) => state.last_roll = Some(format!("{} — {}: {}", form.name, a.name, res.total)),
                                 Err(e) => notify(e.to_string(), false),
@@ -426,7 +429,7 @@ pub fn show_enemies_tab(
                     form.attacks.remove(i);
                 }
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut form.new_atk_name).hint_text("Angriff…").desired_width(120.0));
+                    ui.add(egui::TextEdit::singleline(&mut form.new_atk_name).hint_text(t("placeholderAttackNameOptional")).desired_width(120.0));
                     ui.add(egui::TextEdit::singleline(&mut form.new_atk_dmg).hint_text("1W10+2").desired_width(80.0));
                     if ui.small_button(t("add")).clicked() && !form.new_atk_name.trim().is_empty() {
                         form.attacks.push(Angriff {
@@ -440,7 +443,7 @@ pub fn show_enemies_tab(
 
                 // Flache NSC-Skills
                 ui.separator();
-                ui.label(egui::RichText::new("Skills").strong());
+                ui.label(egui::RichText::new(t("skills")).strong());
                 let mut rem_sk = None;
                 for (k, v) in &mut form.skills {
                     if let Some(mut num) = v.as_i64() {
@@ -459,7 +462,7 @@ pub fn show_enemies_tab(
                     form.skills.remove(&k);
                 }
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut form.new_skill_name).hint_text("Skill…").desired_width(120.0));
+                    ui.add(egui::TextEdit::singleline(&mut form.new_skill_name).hint_text(t("placeholderSkillNew")).desired_width(120.0));
                     ui.add(egui::DragValue::new(&mut form.new_skill_val).range(0..=100));
                     if ui.small_button(t("add")).clicked() && !form.new_skill_name.trim().is_empty() {
                         form.skills.insert(form.new_skill_name.trim().to_string(), Value::from(form.new_skill_val));
@@ -507,7 +510,7 @@ fn show_bestiary_window(
     };
     let templates = bestiary.list_templates(&filter).unwrap_or_default();
 
-    egui::Window::new("Bestiarium")
+    egui::Window::new(t("bestiaryTitle"))
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
@@ -515,6 +518,7 @@ fn show_bestiary_window(
         .default_height(480.0)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
+            let all_label = t("all");
             ui.horizontal(|ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut state.bestiary_dialog.suche)
@@ -522,9 +526,13 @@ fn show_bestiary_window(
                         .desired_width(180.0),
                 );
                 egui::ComboBox::from_id_salt("best_setting_f")
-                    .selected_text(&state.bestiary_dialog.filter_setting)
+                    .selected_text(if state.bestiary_dialog.filter_setting == "Alle" {
+                        &all_label
+                    } else {
+                        &state.bestiary_dialog.filter_setting
+                    })
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut state.bestiary_dialog.filter_setting, "Alle".into(), "Alle");
+                        ui.selectable_value(&mut state.bestiary_dialog.filter_setting, "Alle".into(), &all_label);
                         for f in &facets.settings {
                             ui.selectable_value(
                                 &mut state.bestiary_dialog.filter_setting,
@@ -534,9 +542,13 @@ fn show_bestiary_window(
                         }
                     });
                 egui::ComboBox::from_id_salt("best_diff_f")
-                    .selected_text(&state.bestiary_dialog.filter_difficulty)
+                    .selected_text(if state.bestiary_dialog.filter_difficulty == "Alle" {
+                        &all_label
+                    } else {
+                        &state.bestiary_dialog.filter_difficulty
+                    })
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut state.bestiary_dialog.filter_difficulty, "Alle".into(), "Alle");
+                        ui.selectable_value(&mut state.bestiary_dialog.filter_difficulty, "Alle".into(), &all_label);
                         for &d in TEMPLATE_DIFFICULTIES {
                             ui.selectable_value(&mut state.bestiary_dialog.filter_difficulty, d.into(), d);
                         }
@@ -574,19 +586,19 @@ fn show_bestiary_window(
                         let mut keep_tpl = true;
 
                         egui::Grid::new("best_tpl_grid").num_columns(2).show(ui, |ui| {
-                            ui.label("Name *:");
+                            ui.label(format!("{}:", t("nameRequiredLabel")));
                             ui.add(egui::TextEdit::singleline(&mut tpl.name).desired_width(200.0));
                             ui.end_row();
-                            ui.label("Setting:");
+                            ui.label(format!("{}:", t("bestiarySetting")));
                             ui.add(egui::TextEdit::singleline(&mut tpl.setting).desired_width(200.0));
                             ui.end_row();
-                            ui.label("Gattung:");
+                            ui.label(format!("{}:", t("bestiarySpecies")));
                             ui.add(egui::TextEdit::singleline(&mut tpl.species).desired_width(200.0));
                             ui.end_row();
-                            ui.label("LP:");
+                            ui.label(format!("{}:", t("kompHp")));
                             ui.add(egui::DragValue::new(&mut tpl.hp).range(1..=5000));
                             ui.end_row();
-                            ui.label("Schwierigkeit:");
+                            ui.label(format!("{}:", t("bestiaryDifficulty")));
                             egui::ComboBox::from_id_salt("best_tpl_diff")
                                 .selected_text(&tpl.difficulty)
                                 .show_ui(ui, |ui| {
@@ -595,13 +607,13 @@ fn show_bestiary_window(
                                     }
                                 });
                             ui.end_row();
-                            ui.label("Schlagworte:");
+                            ui.label(format!("{}:", t("bestiaryTags")));
                             ui.add(egui::TextEdit::singleline(&mut tpl.tags).desired_width(200.0));
                             ui.end_row();
                         });
-                        ui.label("Beschreibung:");
+                        ui.label(format!("{}:", t("description")));
                         ui.add(egui::TextEdit::multiline(&mut tpl.description).desired_rows(2).desired_width(f32::INFINITY));
-                        ui.label("Besonderheiten:");
+                        ui.label(format!("{}:", t("npcSpecialsLabel")));
                         ui.add(egui::TextEdit::multiline(&mut tpl.specials).desired_rows(2).desired_width(f32::INFINITY));
 
                         ui.horizontal(|ui| {
@@ -628,9 +640,9 @@ fn show_bestiary_window(
                         if let Some(tid) = tpl.id {
                             ui.separator();
                             ui.horizontal(|ui| {
-                                ui.label("Ins Abenteuer einsetzen:");
+                                ui.label(format!("{}:", t("uiInsertIntoAdventure")));
                                 ui.add(egui::DragValue::new(&mut state.bestiary_dialog.spawn_count).range(1..=20));
-                                if ui.button("Einsetzen + Kampf").clicked() {
+                                if ui.button(t("uiInsertAndCombat")).clicked() {
                                     let existing_names: Vec<String> = db
                                         .get_all_npcs()
                                         .unwrap_or_default()

@@ -199,7 +199,7 @@ fn show_kampagnen_tab(
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.neuer_name)
-                .hint_text("Name der neuen Kampagne…")
+                .hint_text(t("uiCampaignNewPlaceholder"))
                 .desired_width(220.0),
         );
         egui::ComboBox::from_id_salt("camp_vorlage_combo")

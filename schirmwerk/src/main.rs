@@ -13,11 +13,12 @@ use std::path::PathBuf;
 
 use schirmwerk_core::settings::default_user_data_dir;
 
-use app::SchirmwerkApp;
+use app::{AppTab, SchirmwerkApp};
 
-fn parse_args() -> (Option<PathBuf>, Option<PathBuf>) {
+fn parse_args() -> (Option<PathBuf>, Option<PathBuf>, Option<AppTab>) {
     let mut screenshot_path = None;
     let mut data_dir = None;
+    let mut initial_tab = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -31,14 +32,19 @@ fn parse_args() -> (Option<PathBuf>, Option<PathBuf>) {
                     data_dir = Some(PathBuf::from(p));
                 }
             }
+            "--tab" => {
+                if let Some(t) = args.next() {
+                    initial_tab = AppTab::from_cli_name(&t);
+                }
+            }
             _ => {}
         }
     }
-    (screenshot_path, data_dir)
+    (screenshot_path, data_dir, initial_tab)
 }
 
 fn main() -> eframe::Result<()> {
-    let (screenshot_path, data_dir_arg) = parse_args();
+    let (screenshot_path, data_dir_arg, initial_tab) = parse_args();
     let user_data_dir = data_dir_arg.unwrap_or_else(default_user_data_dir);
 
     let options = eframe::NativeOptions {
@@ -52,6 +58,12 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Schirmwerk",
         options,
-        Box::new(move |_cc| Ok(Box::new(SchirmwerkApp::new(user_data_dir, screenshot_path)))),
+        Box::new(move |_cc| {
+            Ok(Box::new(SchirmwerkApp::new(
+                user_data_dir,
+                screenshot_path,
+                initial_tab,
+            )))
+        }),
     )
 }

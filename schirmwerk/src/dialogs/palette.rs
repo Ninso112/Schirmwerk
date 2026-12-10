@@ -113,7 +113,7 @@ pub fn show_command_palette(
                     .max_height(260.0)
                     .show(ui, |ui| {
                         if hits.is_empty() {
-                            ui.label(egui::RichText::new("Keine Treffer.").color(colors.text_muted));
+                            ui.label(egui::RichText::new(t("noResults")).color(colors.text_muted));
                         } else {
                             for h in hits {
                                 ui.label(h);
@@ -461,7 +461,7 @@ pub fn show_quick_note_dialog(
         return;
     }
     let mut open = state.open;
-    egui::Window::new("Schnellnotiz")
+    egui::Window::new(t("quickNoteTitle"))
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
@@ -470,7 +470,7 @@ pub fn show_quick_note_dialog(
         .show(ctx, |ui| {
             let r_title = ui.add(
                 egui::TextEdit::singleline(&mut state.title)
-                    .hint_text("Titel (optional — sonst aus Text)")
+                    .hint_text(t("uiQuickNoteTitlePlaceholder"))
                     .desired_width(f32::INFINITY),
             );
             if state.focus_requested {
@@ -480,7 +480,7 @@ pub fn show_quick_note_dialog(
             ui.add_space(4.0);
             ui.add(
                 egui::TextEdit::multiline(&mut state.content)
-                    .hint_text("Notizinhalt…")
+                    .hint_text(t("uiQuickNoteBodyPlaceholder"))
                     .desired_rows(5)
                     .desired_width(f32::INFINITY),
             );

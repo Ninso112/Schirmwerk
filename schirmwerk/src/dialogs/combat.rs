@@ -374,7 +374,7 @@ fn show_combat_phase(
             state.current_turn_index = next_idx;
             state.persist_if_active(db);
         }
-        if ui.button("Zug aufschieben").clicked()
+        if ui.button(t("combatDelay")).clicked()
             && let Some((neu, idx)) = schiebe_zug_auf(&state.participants, state.current_turn_index) {
                 let wer = state.participants[state.current_turn_index].name.clone();
                 state.participants = neu;
@@ -429,7 +429,7 @@ fn show_combat_phase(
                         colors.warning,
                         format!("Moral-Probe fällig (Wert {}):", moral.wert),
                     );
-                    if ui.button("Moral würfeln").clicked()
+                    if ui.button(t("combatMoraleRoll")).clicked()
                         && let Ok(wurf) = roll_die(100) {
                             let res = moral_probe(moral.wert, wurf as i64);
                             let txt = if res.haelt {
@@ -444,7 +444,7 @@ fn show_combat_phase(
                             notify(txt, !res.haelt);
                             state.moral = None;
                         }
-                    if ui.small_button("Ignorieren").clicked() {
+                    if ui.small_button(t("combatMoraleSkip")).clicked() {
                         state.moral = None;
                     }
                 });
@@ -456,18 +456,18 @@ fn show_combat_phase(
         if !state.auswahl.is_empty() {
             ui.label(format!("{} gewählt:", state.auswahl.len()));
             ui.add(egui::DragValue::new(&mut state.sammel_wert).range(1..=200));
-            if ui.small_button("−Schaden").clicked() {
+            if ui.small_button(t("uiCombatDamageShort")).clicked() {
                 let d = -state.sammel_wert;
                 let keys = state.auswahl.clone();
                 apply_hp_change(state, db, npcs, |k| keys.contains(k), d, notify);
             }
-            if ui.small_button("+Heilung").clicked() {
+            if ui.small_button(t("uiCombatHealShort")).clicked() {
                 let d = state.sammel_wert;
                 let keys = state.auswahl.clone();
                 apply_hp_change(state, db, npcs, |k| keys.contains(k), d, notify);
             }
         }
-        ui.label("Effekt-Dauer (Runden, 0 = ∞):");
+        ui.label(format!("{}:", t("uiCombatEffectDuration")));
         egui::ComboBox::from_id_salt("combat_eff_dur")
             .selected_text(if state.neue_dauer == 0 {
                 "∞".to_string()
@@ -515,7 +515,7 @@ fn show_combat_phase(
                                     }
                                 }
                                 if active {
-                                    ui.label(egui::RichText::new("▶").color(colors.accent));
+                                    ui.label(egui::RichText::new(">").strong().color(colors.accent));
                                 }
                                 ui.label(egui::RichText::new(&p.name).strong());
                                 ui.label(
@@ -524,11 +524,11 @@ fn show_combat_phase(
                                         .color(colors.text_muted),
                                 );
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if idx + 1 < len && ui.small_button("↓").clicked() {
+                                    if idx + 1 < len && ui.small_button("v").clicked() {
                                         let next_k = state.participants[idx + 1].key();
                                         move_op = Some((next_k, key.clone()));
                                     }
-                                    if idx > 0 && ui.small_button("↑").clicked() {
+                                    if idx > 0 && ui.small_button("^").clicked() {
                                         let prev_k = state.participants[idx - 1].key();
                                         move_op = Some((key.clone(), prev_k));
                                     }
@@ -614,8 +614,8 @@ fn show_combat_phase(
         // Kampf-Log
         cols[1].group(|ui| {
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("Kampf-Log").strong());
-                ui.label("Ab Runde:");
+                ui.label(egui::RichText::new(t("combatLogTitle")).strong());
+                ui.label(format!("{}:", t("uiCombatFromRound")));
                 ui.add(egui::DragValue::new(&mut state.log_round_filter).range(1..=state.round.max(1)));
             });
             ui.separator();
@@ -644,12 +644,12 @@ fn show_beute_phase(
     colors: &ThemeColors,
     notify: &mut dyn FnMut(String, bool),
 ) {
-    ui.label(egui::RichText::new("Beute verteilen").heading().color(colors.accent));
+    ui.label(egui::RichText::new(t("lootTitle")).heading().color(colors.accent));
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.neue_beute_name)
-                .hint_text("Gegenstand / Beutestück…")
+                .hint_text(t("lootPlaceholder"))
                 .desired_width(240.0),
         );
         if ui.button(t("add")).clicked() && !state.neue_beute_name.trim().is_empty() {
@@ -690,7 +690,7 @@ fn show_beute_phase(
 
     ui.separator();
     ui.horizontal(|ui| {
-        if ui.button("Beute übernehmen & schließen").clicked() {
+        if ui.button(t("uiLootApplyClose")).clicked() {
             let katalog: Vec<Item> = db.get_all_items().unwrap_or_default();
             let kat_refs: Vec<KatalogEintragRef<'_>> = katalog
                 .iter()
@@ -731,7 +731,7 @@ fn show_beute_phase(
             state.open = false;
             notify("Beute verteilt.".to_string(), true);
         }
-        if ui.button("Überspringen").clicked() {
+        if ui.button(t("uiSkip")).clicked() {
             state.beute_zeilen.clear();
             state.phase = CombatPhase::Setup;
             state.open = false;
@@ -818,7 +818,7 @@ fn apply_hp_change(
         *p = neu;
         state.combat_log.push(CombatLogEntry {
             text: format!(
-                "{}: LP {} → {} ({:+})",
+                "{}: LP {} -> {} ({:+})",
                 p.name, alt, p.hp_current, delta
             ),
             round: state.round,
